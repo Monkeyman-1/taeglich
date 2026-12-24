@@ -120,6 +120,18 @@ Topics that contain `o` or `c` cards lead the new-card rotation every day
 (`SKILL_KINDS` in `buildSession`), so each session has some sentence work next
 to the new words. The word topics take turns behind them.
 
+### The feed
+
+The feed (`/* ---------- feed ---------- */` in `index.html`) picks its own words
+from `vocab.json`, so new words join it with no code change. Two optional extras:
+
+- Give a drawable word an emoji in `FEED_PIC`. Words with a picture come first.
+- Riddles are in `FEED_HOOKS` and short rules in `FEED_RULES`. A riddle `id` is
+  saved against progress, so never reuse or change one.
+
+Feed progress is `save.feed`. It counts towards the streak, XP and day stats but
+must not write `save.prog`: tapping an option is easier than typing the word.
+
 ## Hard constraints
 
 **The app is one HTML file.** No build step, no bundler, no npm dependencies at
