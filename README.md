@@ -51,6 +51,25 @@ workflow only fires for the branches listed in `.github/workflows/deploy.yml`,
 and GitHub Pages will only publish from the repository's **default** branch —
 a push to any other branch builds nothing, however healthy the commit looks.
 
+## Reminders on your phone
+
+A web app cannot wake itself up, so reminders are sent from outside: the
+`Reminders` workflow pushes to the phone through Chrome, even with the app closed.
+
+1. In the app, open **Einstellungen → Erinnerungen**, tap **Handy verbinden**,
+   choose your times, then **Code kopieren**.
+2. On GitHub, **Settings → Secrets and variables → Actions → New repository
+   secret**. Name it `PUSH_CODE` and paste the code.
+3. **Actions → Reminders → Run workflow** sends a test push straight away.
+
+Changed a time, switched a reminder on or off, or reinstalled the app? Copy the
+code again and update the secret. To stop all pushes, delete the secret.
+
+GitHub may start scheduled runs late, so a reminder can occasionally be delayed
+or missed. It also switches schedules off after 60 days without repository
+activity; re-enable it on the Actions page. If the phone loses its subscription,
+the workflow run fails with a message saying to reconnect.
+
 ## Sound
 
 Every cue the app plays is defined in one place: the `CUES` table in the

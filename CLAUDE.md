@@ -22,7 +22,7 @@ deploy if either fails.
 | `vocab.json` | The word list. **Add words here, never in `index.html`** |
 | `sw.js` | Service worker: offline support and update delivery |
 | `tools/` | Validators run locally and in CI |
-| `.github/workflows/` | `check.yml` on every branch, `deploy.yml` on `main` |
+| `.github/workflows/` | `check.yml` on every branch, `deploy.yml` on `main`, `reminders.yml` hourly |
 
 ## Adding words — the common task
 
@@ -146,6 +146,12 @@ load, so old saves gain new fields. Renaming or removing one is not: it destroys
 history that only exists on that person's device. Treat missing fields as
 expected and fall back gracefully (see `dayStatsFor`, which handles days
 recorded before per-day stats existed).
+
+**Reminders depend on a code the user pasted into GitHub.** `PushSetup` in
+`index.html` builds it, `tools/send-reminder.mjs` reads it from the `PUSH_CODE`
+secret, and `sw.js` writes the notification text. Keep `save.notif.push`, the
+code's `v: 1` format and the `push` handler working, or reminders stop silently
+until the user sets them up again.
 
 ## Adding a feature
 

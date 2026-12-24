@@ -908,6 +908,117 @@ async function registerReminders() {
   } catch (e) {}
 }
 
+/* ---------- push reminders (sent by .github/workflows/reminders.yml) ---------- */
+const REPO_URL = "https://github.com/Monkeyman-1/taeglich";
+const b64url = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const pushSupported = () => typeof window !== "undefined" && "PushManager" in window && "serviceWorker" in navigator;
+async function currentPushEndpoint() {
+  const reg = await navigator.serviceWorker.ready;
+  const sub = await reg.pushManager.getSubscription();
+  return sub ? sub.endpoint : null;
+}
+// This phone makes its own key pair, so the only secret is the code it hands over.
+async function subscribePush() {
+  const reg = await navigator.serviceWorker.ready;
+  const old = await reg.pushManager.getSubscription();
+  if (old) await old.unsubscribe();
+  const pair = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign"]);
+  const { kty, crv, x, y, d } = await crypto.subtle.exportKey("jwk", pair.privateKey);
+  const sub = await reg.pushManager.subscribe({
+    userVisibleOnly: true,
+    applicationServerKey: await crypto.subtle.exportKey("raw", pair.publicKey)
+  });
+  return { endpoint: sub.endpoint, key: { kty, crv, x, y, d } };
+}
+function pushCode(notif) {
+  return b64url(new TextEncoder().encode(JSON.stringify({
+    v: 1,
+    endpoint: notif.push.endpoint,
+    key: notif.push.key,
+    tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    daily: notif.dailyOn ? notif.dailyTime || "18:00" : null,
+    streak: !!notif.streakOn
+  })));
+}
+async function lastPushAt() {
+  try {
+    const db = await idbOpen();
+    return await new Promise(res => {
+      const rq = db.transaction("state", "readonly").objectStore("state").get("lastPush");
+      rq.onsuccess = () => res(rq.result || null);
+      rq.onerror = () => res(null);
+    });
+  } catch (e) {
+    return null;
+  }
+}
+function PushSetup({ save, commit, ensurePermission }) {
+  const e = React.createElement;
+  const [live, setLive] = useState(undefined);
+  const [last, setLast] = useState(null);
+  const [msg, setMsg] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const push = save.notif.push;
+  useEffect(() => {
+    if (!pushSupported()) return;
+    const refresh = () => {
+      currentPushEndpoint().then(setLive).catch(() => setLive(null));
+      lastPushAt().then(setLast);
+    };
+    refresh();
+    document.addEventListener("visibilitychange", refresh);
+    return () => document.removeEventListener("visibilitychange", refresh);
+  }, []);
+  const note = { color: C.muted, fontSize: 12, marginTop: 8, lineHeight: 1.5 };
+  if (!pushSupported()) return e("div", { style: note }, "This browser can't receive push reminders. Open the app in Chrome on Android.");
+  const setPush = next => commit(s => ({ ...s, notif: { ...s.notif, ...next } }));
+  async function connect() {
+    setBusy(true);
+    setMsg(null);
+    try {
+      if (!(await ensurePermission())) {
+        setMsg("Notifications are blocked. Allow them for this app in Android settings, then try again.");
+      } else {
+        const p = await subscribePush();
+        setLive(p.endpoint);
+        // connecting means wanting reminders, so don't leave both switched off
+        const off = !save.notif.dailyOn && !save.notif.streakOn;
+        setPush(off ? { push: p, dailyOn: true, streakOn: true } : { push: p });
+      }
+    } catch (err) {
+      setMsg("Connecting failed. Check your internet connection and try again.");
+    }
+    setBusy(false);
+  }
+  const connected = !!push && live !== null && (live === undefined || live === push.endpoint);
+  if (!connected) return e("div", { className: "mt-3" },
+    e(Key, { tone: "solid", wide: true, onClick: connect, disabled: busy }, "Handy verbinden · connect this phone"),
+    e("div", { style: note }, msg || (push ? "The connection was lost. Connect again, then update the code on GitHub." : "Gets reminders to you even when the app is closed. One-time setup, about two minutes.")));
+  const code = pushCode(save.notif);
+  const isCurrent = push.copied === code;
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(code);
+      setPush({ push: { ...push, copied: code } });
+      setMsg(null);
+    } catch (err) {
+      setMsg("Copying was blocked. Tap the button again.");
+    }
+  }
+  const link = (href, label) => e("a", {
+    href: href, target: "_blank", rel: "noopener",
+    style: { color: C.signal, textDecoration: "underline" }
+  }, label);
+  return e("div", { className: "mt-3" },
+    e(Key, { tone: isCurrent ? undefined : "solid", wide: true, onClick: copy }, isCurrent ? "Kopiert · copy code again" : "Code kopieren · copy code"),
+    e("div", { style: note }, msg || (push.copied && !isCurrent
+      ? "Your reminder settings changed. Copy the new code and update PUSH_CODE on GitHub."
+      : "Set your reminder times below first. Treat the code like a password.")),
+    e("div", { style: note }, "1. ", link(REPO_URL + "/settings/secrets/actions", "Open GitHub secrets"), " and add (or edit) a repository secret named PUSH_CODE. Paste the code as its value."),
+    e("div", { style: note }, "2. ", link(REPO_URL + "/actions/workflows/reminders.yml", "Open Reminders"), ", tap Run workflow, and close this app. A notification should arrive within a minute or two."),
+    e("div", { style: note }, last ? "Last push received: " + new Date(last).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" }) : "No push received yet."));
+}
+
 /* ---------- speech ---------- */
 function useSpeech() {
   const voice = useRef(null);
@@ -1664,6 +1775,8 @@ function App() {
       if (!s) return;
       if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
       if (!s.notif.dailyOn && !s.notif.streakOn) return;
+      // once push is set up, a reminder for opening the app is just noise
+      if (s.notif.push && s.notif.push.copied) return;
       const today = todayKey();
       if (s.notif.lastNotified === today || s.lastDay === today) return;
       const now = new Date();
@@ -3343,6 +3456,7 @@ function Settings({
     const p = await Notification.requestPermission();
     setPerm(p);
     if (p === "granted") registerReminders();
+    return p === "granted";
   }
   async function toggleDaily(on) {
     if (on && perm !== "granted") await enableNotifications();
@@ -3496,7 +3610,11 @@ function Settings({
       marginTop: 8,
       lineHeight: 1.5
     }
-  }, "Local reminders, no server involved. Reliable on Android once the app is installed and used a few times; not supported on iOS Safari."), /*#__PURE__*/React.createElement("div", {
+  }, "Reminders that reach your phone while the app is closed."), /*#__PURE__*/React.createElement(PushSetup, {
+    save: save,
+    commit: commit,
+    ensurePermission: enableNotifications
+  }), /*#__PURE__*/React.createElement("div", {
     className: "mt-3 flex items-center gap-2"
   }, /*#__PURE__*/React.createElement("div", {
     style: {
