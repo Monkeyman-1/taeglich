@@ -1,6 +1,3414 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
+  "units": [
+    {
+      "u": 1,
+      "name": "Hallo",
+      "en": "Say hello",
+      "em": "👋"
+    },
+    {
+      "u": 2,
+      "name": "Ich und du",
+      "en": "You and me",
+      "em": "🙋"
+    },
+    {
+      "u": 3,
+      "name": "Im Café",
+      "en": "Food and drink",
+      "em": "☕"
+    },
+    {
+      "u": 4,
+      "name": "Im Zoo",
+      "en": "Animals",
+      "em": "🐶"
+    },
+    {
+      "u": 5,
+      "name": "Familie",
+      "en": "Family",
+      "em": "👪"
+    },
+    {
+      "u": 6,
+      "name": "Eins, zwei, drei",
+      "en": "Count to six",
+      "em": "🔢"
+    },
+    {
+      "u": 7,
+      "name": "Bis zwölf",
+      "en": "Count to twelve",
+      "em": "🕛"
+    },
+    {
+      "u": 8,
+      "name": "Farben",
+      "en": "Colours",
+      "em": "🎨"
+    },
+    {
+      "u": 9,
+      "name": "Zuhause",
+      "en": "At home",
+      "em": "🏠"
+    },
+    {
+      "u": 10,
+      "name": "Groß und klein",
+      "en": "Big and small",
+      "em": "🐘"
+    },
+    {
+      "u": 11,
+      "name": "Mein Körper",
+      "en": "My body",
+      "em": "🖐️"
+    },
+    {
+      "u": 12,
+      "name": "Im Park",
+      "en": "Outside",
+      "em": "🌳"
+    },
+    {
+      "u": 13,
+      "name": "Los geht's",
+      "en": "Doing things",
+      "em": "🏃"
+    },
+    {
+      "u": 14,
+      "name": "Lecker!",
+      "en": "Tasty things",
+      "em": "🍰"
+    },
+    {
+      "u": 15,
+      "name": "In der Stadt",
+      "en": "In the city",
+      "em": "🚌"
+    },
+    {
+      "u": 16,
+      "name": "Fragen",
+      "en": "Ask questions",
+      "em": "❓"
+    },
+    {
+      "u": 17,
+      "name": "Heute",
+      "en": "Days and time",
+      "em": "📅"
+    },
+    {
+      "u": 18,
+      "name": "Kleidung",
+      "en": "Clothes",
+      "em": "👕"
+    },
+    {
+      "u": 19,
+      "name": "Gefühle",
+      "en": "Feelings",
+      "em": "😊"
+    },
+    {
+      "u": 20,
+      "name": "Im Späti",
+      "en": "At the corner shop",
+      "em": "🏪"
+    }
+  ],
+  "tips": [
+    {
+      "id": "t01",
+      "lv": "A1",
+      "u": 2,
+      "title": "I am, you are",
+      "lines": [
+        "\"To be\" changes with the person, just like English: I am, you are, he is."
+      ],
+      "ex": [
+        [
+          "ich bin",
+          "I am"
+        ],
+        [
+          "du bist",
+          "you are"
+        ],
+        [
+          "er ist · sie ist",
+          "he is · she is"
+        ]
+      ],
+      "q": [
+        {
+          "de": "Ich ___ hier.",
+          "en": "I am here.",
+          "opts": [
+            "bin",
+            "bist",
+            "ist"
+          ],
+          "ans": "bin"
+        },
+        {
+          "de": "Du ___ hier.",
+          "en": "You are here.",
+          "opts": [
+            "bist",
+            "bin",
+            "ist"
+          ],
+          "ans": "bist"
+        },
+        {
+          "de": "Er ___ hier.",
+          "en": "He is here.",
+          "opts": [
+            "ist",
+            "bin",
+            "bist"
+          ],
+          "ans": "ist"
+        },
+        {
+          "de": "Sie ___ Anna.",
+          "en": "She is Anna.",
+          "opts": [
+            "ist",
+            "bist",
+            "bin"
+          ],
+          "ans": "ist"
+        }
+      ]
+    },
+    {
+      "id": "t02",
+      "lv": "A1",
+      "u": 3,
+      "title": "Three words for \"the\"",
+      "lines": [
+        "German has three words for \"the\": der, die and das. Every noun owns one of them.",
+        "Learn the colour with the word: der is blue, die is pink, das is green."
+      ],
+      "ex": [
+        [
+          "der Kaffee",
+          "the coffee"
+        ],
+        [
+          "die Milch",
+          "the milk"
+        ],
+        [
+          "das Wasser",
+          "the water"
+        ]
+      ],
+      "q": [
+        {
+          "de": "___ Kaffee",
+          "en": "the coffee",
+          "opts": [
+            "der",
+            "die",
+            "das"
+          ],
+          "ans": "der"
+        },
+        {
+          "de": "___ Milch",
+          "en": "the milk",
+          "opts": [
+            "die",
+            "der",
+            "das"
+          ],
+          "ans": "die"
+        },
+        {
+          "de": "___ Wasser",
+          "en": "the water",
+          "opts": [
+            "das",
+            "der",
+            "die"
+          ],
+          "ans": "das"
+        },
+        {
+          "de": "___ Brot",
+          "en": "the bread",
+          "opts": [
+            "das",
+            "der",
+            "die"
+          ],
+          "ans": "das"
+        },
+        {
+          "de": "___ Tee",
+          "en": "the tea",
+          "opts": [
+            "der",
+            "die",
+            "das"
+          ],
+          "ans": "der"
+        }
+      ]
+    },
+    {
+      "id": "t03",
+      "lv": "A1",
+      "u": 4,
+      "title": "a = ein or eine",
+      "lines": [
+        "der and das words take ein. die words take eine."
+      ],
+      "ex": [
+        [
+          "der Hund → ein Hund",
+          "a dog"
+        ],
+        [
+          "das Pferd → ein Pferd",
+          "a horse"
+        ],
+        [
+          "die Katze → eine Katze",
+          "a cat"
+        ]
+      ],
+      "q": [
+        {
+          "de": "Das ist ___ Hund.",
+          "en": "This is a dog.",
+          "opts": [
+            "ein",
+            "eine"
+          ],
+          "ans": "ein"
+        },
+        {
+          "de": "Das ist ___ Katze.",
+          "en": "This is a cat.",
+          "opts": [
+            "eine",
+            "ein"
+          ],
+          "ans": "eine"
+        },
+        {
+          "de": "Das ist ___ Pferd.",
+          "en": "This is a horse.",
+          "opts": [
+            "ein",
+            "eine"
+          ],
+          "ans": "ein"
+        },
+        {
+          "de": "Das ist ___ Kuh.",
+          "en": "This is a cow.",
+          "opts": [
+            "eine",
+            "ein"
+          ],
+          "ans": "eine"
+        }
+      ]
+    },
+    {
+      "id": "t04",
+      "lv": "A1",
+      "u": 5,
+      "title": "Men are der, women are die",
+      "lines": [
+        "For people, \"the\" nearly always follows the person: men take der, women take die."
+      ],
+      "ex": [
+        [
+          "der Vater, der Bruder",
+          "father, brother"
+        ],
+        [
+          "die Mutter, die Schwester",
+          "mother, sister"
+        ]
+      ],
+      "q": [
+        {
+          "de": "___ Bruder",
+          "en": "the brother",
+          "opts": [
+            "der",
+            "die",
+            "das"
+          ],
+          "ans": "der"
+        },
+        {
+          "de": "___ Schwester",
+          "en": "the sister",
+          "opts": [
+            "die",
+            "der",
+            "das"
+          ],
+          "ans": "die"
+        },
+        {
+          "de": "___ Vater",
+          "en": "the father",
+          "opts": [
+            "der",
+            "die",
+            "das"
+          ],
+          "ans": "der"
+        },
+        {
+          "de": "___ Mutter",
+          "en": "the mother",
+          "opts": [
+            "die",
+            "der",
+            "das"
+          ],
+          "ans": "die"
+        }
+      ]
+    },
+    {
+      "id": "t05",
+      "lv": "A1",
+      "u": 5,
+      "title": "my = mein or meine",
+      "lines": [
+        "It works just like ein. der and das words take mein, die words take meine."
+      ],
+      "ex": [
+        [
+          "der Bruder → mein Bruder",
+          "my brother"
+        ],
+        [
+          "die Mutter → meine Mutter",
+          "my mother"
+        ]
+      ],
+      "q": [
+        {
+          "de": "Das ist ___ Mutter.",
+          "en": "This is my mother.",
+          "opts": [
+            "meine",
+            "mein"
+          ],
+          "ans": "meine"
+        },
+        {
+          "de": "Das ist ___ Vater.",
+          "en": "This is my father.",
+          "opts": [
+            "mein",
+            "meine"
+          ],
+          "ans": "mein"
+        },
+        {
+          "de": "Das ist ___ Katze.",
+          "en": "This is my cat.",
+          "opts": [
+            "meine",
+            "mein"
+          ],
+          "ans": "meine"
+        },
+        {
+          "de": "Das ist ___ Kind.",
+          "en": "This is my child.",
+          "opts": [
+            "mein",
+            "meine"
+          ],
+          "ans": "mein"
+        }
+      ]
+    },
+    {
+      "id": "t06",
+      "lv": "A1",
+      "u": 7,
+      "title": "13 to 19 are easy",
+      "lines": [
+        "Take the small number and add zehn (ten). Two lose a bit: sechzehn and siebzehn."
+      ],
+      "ex": [
+        [
+          "drei + zehn = dreizehn",
+          "13"
+        ],
+        [
+          "acht + zehn = achtzehn",
+          "18"
+        ]
+      ],
+      "q": [
+        {
+          "de": "14 = ___",
+          "en": "fourteen",
+          "opts": [
+            "vierzehn",
+            "vierzig",
+            "zehnvier"
+          ],
+          "ans": "vierzehn"
+        },
+        {
+          "de": "15 = ___",
+          "en": "fifteen",
+          "opts": [
+            "fünfzehn",
+            "fünfzig",
+            "fünf"
+          ],
+          "ans": "fünfzehn"
+        },
+        {
+          "de": "16 = ___",
+          "en": "sixteen",
+          "opts": [
+            "sechzehn",
+            "sechszehn",
+            "sechzig"
+          ],
+          "ans": "sechzehn"
+        },
+        {
+          "de": "19 = ___",
+          "en": "nineteen",
+          "opts": [
+            "neunzehn",
+            "neunzig",
+            "neun"
+          ],
+          "ans": "neunzehn"
+        }
+      ]
+    },
+    {
+      "id": "t07",
+      "lv": "A1",
+      "u": 9,
+      "title": "Ends in -e? Go with die",
+      "lines": [
+        "Most things that end in -e are die words, roughly nine out of ten.",
+        "So when you don't know, you no longer have to guess."
+      ],
+      "ex": [
+        [
+          "die Lampe",
+          "the lamp"
+        ],
+        [
+          "die Katze",
+          "the cat"
+        ],
+        [
+          "die Farbe",
+          "the colour"
+        ]
+      ],
+      "q": [
+        {
+          "de": "___ Lampe",
+          "en": "the lamp",
+          "opts": [
+            "die",
+            "der",
+            "das"
+          ],
+          "ans": "die"
+        },
+        {
+          "de": "___ Katze",
+          "en": "the cat",
+          "opts": [
+            "die",
+            "der",
+            "das"
+          ],
+          "ans": "die"
+        },
+        {
+          "de": "___ Farbe",
+          "en": "the colour",
+          "opts": [
+            "die",
+            "der",
+            "das"
+          ],
+          "ans": "die"
+        },
+        {
+          "de": "___ Schokolade",
+          "en": "the chocolate (new word, use the rule)",
+          "opts": [
+            "die",
+            "der",
+            "das"
+          ],
+          "ans": "die"
+        },
+        {
+          "de": "___ Straße",
+          "en": "the street",
+          "opts": [
+            "die",
+            "der",
+            "das"
+          ],
+          "ans": "die"
+        }
+      ]
+    },
+    {
+      "id": "t08",
+      "lv": "A1",
+      "u": 10,
+      "title": "nicht = not",
+      "lines": [
+        "To say something is not big, put nicht right before big."
+      ],
+      "ex": [
+        [
+          "Das Haus ist groß.",
+          "The house is big."
+        ],
+        [
+          "Das Haus ist nicht groß.",
+          "The house is not big."
+        ]
+      ],
+      "q": [
+        {
+          "de": "Der Tee ist ___ warm.",
+          "en": "The tea is not warm.",
+          "opts": [
+            "nicht",
+            "nein",
+            "null"
+          ],
+          "ans": "nicht"
+        },
+        {
+          "de": "Ich bin ___ alt.",
+          "en": "I am not old.",
+          "opts": [
+            "nicht",
+            "nein",
+            "und"
+          ],
+          "ans": "nicht"
+        },
+        {
+          "de": "Das ist ___ gut.",
+          "en": "That is not good.",
+          "opts": [
+            "nicht",
+            "null",
+            "nein"
+          ],
+          "ans": "nicht"
+        }
+      ]
+    },
+    {
+      "id": "t09",
+      "lv": "A1",
+      "u": 12,
+      "title": "Ends in -chen? Always das",
+      "lines": [
+        "-chen makes a word small and cute, and it always turns the word into das. No exceptions."
+      ],
+      "ex": [
+        [
+          "die Katze → das Kätzchen",
+          "cat → kitten"
+        ],
+        [
+          "das Brot → das Brötchen",
+          "bread → bread roll"
+        ]
+      ],
+      "q": [
+        {
+          "de": "___ Kätzchen",
+          "en": "the kitten",
+          "opts": [
+            "das",
+            "der",
+            "die"
+          ],
+          "ans": "das"
+        },
+        {
+          "de": "___ Brötchen",
+          "en": "the bread roll",
+          "opts": [
+            "das",
+            "der",
+            "die"
+          ],
+          "ans": "das"
+        },
+        {
+          "de": "___ Mädchen",
+          "en": "the girl",
+          "opts": [
+            "das",
+            "der",
+            "die"
+          ],
+          "ans": "das"
+        },
+        {
+          "de": "___ Hündchen",
+          "en": "the little dog",
+          "opts": [
+            "das",
+            "der",
+            "die"
+          ],
+          "ans": "das"
+        }
+      ]
+    },
+    {
+      "id": "t10",
+      "lv": "A1",
+      "u": 13,
+      "title": "Verb endings",
+      "lines": [
+        "The end of the verb tells you who is doing it: ich takes -e, du takes -st, wir takes -en."
+      ],
+      "ex": [
+        [
+          "ich spiele",
+          "I play"
+        ],
+        [
+          "du spielst",
+          "you play"
+        ],
+        [
+          "wir spielen",
+          "we play"
+        ]
+      ],
+      "q": [
+        {
+          "de": "Ich ___ Deutsch.",
+          "en": "I am learning German.",
+          "opts": [
+            "lerne",
+            "lernst",
+            "lernen"
+          ],
+          "ans": "lerne"
+        },
+        {
+          "de": "Du ___ Deutsch.",
+          "en": "You are learning German.",
+          "opts": [
+            "lernst",
+            "lerne",
+            "lernen"
+          ],
+          "ans": "lernst"
+        },
+        {
+          "de": "Wir ___ Kaffee.",
+          "en": "We are making coffee.",
+          "opts": [
+            "machen",
+            "mache",
+            "machst"
+          ],
+          "ans": "machen"
+        },
+        {
+          "de": "Ich ___ nach Hause.",
+          "en": "I am going home.",
+          "opts": [
+            "gehe",
+            "gehst",
+            "gehen"
+          ],
+          "ans": "gehe"
+        }
+      ]
+    },
+    {
+      "id": "t11",
+      "lv": "A1",
+      "u": 14,
+      "title": "I have, you have",
+      "lines": [
+        "haben (to have) is a bit odd: du and er lose the b. German also \"has\" hunger."
+      ],
+      "ex": [
+        [
+          "ich habe",
+          "I have"
+        ],
+        [
+          "du hast",
+          "you have"
+        ],
+        [
+          "er hat · sie hat",
+          "he has · she has"
+        ]
+      ],
+      "q": [
+        {
+          "de": "Ich ___ Hunger.",
+          "en": "I am hungry.",
+          "opts": [
+            "habe",
+            "hast",
+            "hat"
+          ],
+          "ans": "habe"
+        },
+        {
+          "de": "Du ___ ein Auto.",
+          "en": "You have a car.",
+          "opts": [
+            "hast",
+            "habe",
+            "hat"
+          ],
+          "ans": "hast"
+        },
+        {
+          "de": "Er ___ ein Haus.",
+          "en": "He has a house.",
+          "opts": [
+            "hat",
+            "habe",
+            "hast"
+          ],
+          "ans": "hat"
+        },
+        {
+          "de": "Wir ___ ein Baby.",
+          "en": "We have a baby.",
+          "opts": [
+            "haben",
+            "habe",
+            "hat"
+          ],
+          "ans": "haben"
+        }
+      ]
+    },
+    {
+      "id": "t12",
+      "lv": "A1",
+      "u": 15,
+      "title": "The verb sits in seat two",
+      "lines": [
+        "The verb is always the second piece of a sentence. Start with today, and \"I\" moves behind the verb."
+      ],
+      "ex": [
+        [
+          "Ich gehe heute.",
+          "I am going today."
+        ],
+        [
+          "Heute gehe ich.",
+          "Today I am going."
+        ]
+      ],
+      "q": [
+        {
+          "de": "Heute ___",
+          "en": "Today I am going home.",
+          "opts": [
+            "gehe ich nach Hause.",
+            "ich gehe nach Hause.",
+            "nach Hause ich gehe."
+          ],
+          "ans": "gehe ich nach Hause."
+        },
+        {
+          "de": "Jetzt ___",
+          "en": "Now we are eating.",
+          "opts": [
+            "essen wir.",
+            "wir essen.",
+            "wir isst."
+          ],
+          "ans": "essen wir."
+        },
+        {
+          "de": "Hier ___",
+          "en": "Here is the station.",
+          "opts": [
+            "ist der Bahnhof.",
+            "der Bahnhof ist.",
+            "der ist Bahnhof."
+          ],
+          "ans": "ist der Bahnhof."
+        }
+      ]
+    },
+    {
+      "id": "t13",
+      "lv": "A1",
+      "u": 16,
+      "title": "Asking questions",
+      "lines": [
+        "Question word first, verb straight after. No question word? Then the verb goes first."
+      ],
+      "ex": [
+        [
+          "Wo ist der Bus?",
+          "Where is the bus?"
+        ],
+        [
+          "Ist der Bus hier?",
+          "Is the bus here?"
+        ]
+      ],
+      "q": [
+        {
+          "de": "___ der Hund?",
+          "en": "Where is the dog?",
+          "opts": [
+            "Wo ist",
+            "Wo der",
+            "Ist wo"
+          ],
+          "ans": "Wo ist"
+        },
+        {
+          "de": "___ müde?",
+          "en": "Are you tired?",
+          "opts": [
+            "Bist du",
+            "Du bist",
+            "Wer bist"
+          ],
+          "ans": "Bist du"
+        },
+        {
+          "de": "___ das?",
+          "en": "Who is that?",
+          "opts": [
+            "Wer ist",
+            "Ist wer",
+            "Wo ist"
+          ],
+          "ans": "Wer ist"
+        },
+        {
+          "de": "___ du?",
+          "en": "Where do you come from?",
+          "opts": [
+            "Woher kommst",
+            "Kommst woher",
+            "Wo kommst"
+          ],
+          "ans": "Woher kommst"
+        }
+      ]
+    },
+    {
+      "id": "t14",
+      "lv": "A1",
+      "u": 17,
+      "title": "Days and weather are der",
+      "lines": [
+        "All days, months, seasons and most weather words take der."
+      ],
+      "ex": [
+        [
+          "der Montag",
+          "Monday"
+        ],
+        [
+          "der Regen",
+          "the rain"
+        ],
+        [
+          "der Sommer",
+          "the summer"
+        ]
+      ],
+      "q": [
+        {
+          "de": "___ Montag",
+          "en": "Monday",
+          "opts": [
+            "der",
+            "die",
+            "das"
+          ],
+          "ans": "der"
+        },
+        {
+          "de": "___ Regen",
+          "en": "the rain",
+          "opts": [
+            "der",
+            "die",
+            "das"
+          ],
+          "ans": "der"
+        },
+        {
+          "de": "___ Winter",
+          "en": "the winter (use the rule)",
+          "opts": [
+            "der",
+            "die",
+            "das"
+          ],
+          "ans": "der"
+        },
+        {
+          "de": "___ Schnee",
+          "en": "the snow",
+          "opts": [
+            "der",
+            "die",
+            "das"
+          ],
+          "ans": "der"
+        },
+        {
+          "de": "___ Januar",
+          "en": "January (use the rule)",
+          "opts": [
+            "der",
+            "die",
+            "das"
+          ],
+          "ans": "der"
+        }
+      ]
+    },
+    {
+      "id": "t15",
+      "lv": "A1",
+      "u": 18,
+      "title": "no = kein or keine",
+      "lines": [
+        "To say \"no car\" or \"not a car\", put a k in front of ein: kein, keine."
+      ],
+      "ex": [
+        [
+          "Ich habe ein Auto.",
+          "I have a car."
+        ],
+        [
+          "Ich habe kein Auto.",
+          "I have no car."
+        ]
+      ],
+      "q": [
+        {
+          "de": "Ich habe ___ Auto.",
+          "en": "I have no car.",
+          "opts": [
+            "kein",
+            "keine",
+            "nicht"
+          ],
+          "ans": "kein"
+        },
+        {
+          "de": "Ich habe ___ Jacke.",
+          "en": "I have no jacket.",
+          "opts": [
+            "keine",
+            "kein",
+            "nein"
+          ],
+          "ans": "keine"
+        },
+        {
+          "de": "Das ist ___ Hund.",
+          "en": "That is not a dog.",
+          "opts": [
+            "kein",
+            "keine",
+            "nein"
+          ],
+          "ans": "kein"
+        },
+        {
+          "de": "Ich habe ___ Tasche.",
+          "en": "I have no bag.",
+          "opts": [
+            "keine",
+            "kein",
+            "nicht"
+          ],
+          "ans": "keine"
+        }
+      ]
+    },
+    {
+      "id": "t16",
+      "lv": "A1",
+      "u": 20,
+      "title": "der turns into den",
+      "lines": [
+        "When you do something to a der word, der becomes den. die and das stay the same."
+      ],
+      "ex": [
+        [
+          "Der Hund ist hier.",
+          "The dog is here."
+        ],
+        [
+          "Ich sehe den Hund.",
+          "I see the dog."
+        ]
+      ],
+      "q": [
+        {
+          "de": "Ich sehe ___ Bus.",
+          "en": "I see the bus.",
+          "opts": [
+            "den",
+            "der",
+            "das"
+          ],
+          "ans": "den"
+        },
+        {
+          "de": "Ich sehe ___ Katze.",
+          "en": "I see the cat.",
+          "opts": [
+            "die",
+            "der",
+            "den"
+          ],
+          "ans": "die"
+        },
+        {
+          "de": "Wir kaufen ___ Tisch.",
+          "en": "We are buying the table.",
+          "opts": [
+            "den",
+            "der",
+            "die"
+          ],
+          "ans": "den"
+        },
+        {
+          "de": "Ich sehe ___ Haus.",
+          "en": "I see the house.",
+          "opts": [
+            "das",
+            "den",
+            "der"
+          ],
+          "ans": "das"
+        }
+      ]
+    },
+    {
+      "id": "t17",
+      "lv": "A1",
+      "d": 2,
+      "title": "Ends in -ung? Always die",
+      "lines": [
+        "Words ending in -ung, -heit and -keit always take die."
+      ],
+      "ex": [
+        [
+          "die Wohnung",
+          "the flat"
+        ],
+        [
+          "die Rechnung",
+          "the bill"
+        ]
+      ],
+      "q": [
+        {
+          "de": "___ Wohnung",
+          "en": "the flat",
+          "opts": [
+            "die",
+            "der",
+            "das"
+          ],
+          "ans": "die"
+        },
+        {
+          "de": "___ Rechnung",
+          "en": "the bill",
+          "opts": [
+            "die",
+            "der",
+            "das"
+          ],
+          "ans": "die"
+        },
+        {
+          "de": "___ Zeitung",
+          "en": "the newspaper",
+          "opts": [
+            "die",
+            "der",
+            "das"
+          ],
+          "ans": "die"
+        },
+        {
+          "de": "___ Freiheit",
+          "en": "freedom",
+          "opts": [
+            "die",
+            "der",
+            "das"
+          ],
+          "ans": "die"
+        }
+      ]
+    },
+    {
+      "id": "t18",
+      "lv": "A1",
+      "d": 2,
+      "title": "can, must, want: two verbs",
+      "lines": [
+        "The small verb takes seat two. The main verb waits at the very end, unchanged."
+      ],
+      "ex": [
+        [
+          "Ich kann Deutsch sprechen.",
+          "I can speak German."
+        ],
+        [
+          "Ich muss heute arbeiten.",
+          "I have to work today."
+        ]
+      ],
+      "q": [
+        {
+          "de": "Ich kann ___",
+          "en": "I can speak German.",
+          "opts": [
+            "Deutsch sprechen.",
+            "sprechen Deutsch.",
+            "Deutsch spreche."
+          ],
+          "ans": "Deutsch sprechen."
+        },
+        {
+          "de": "Wir müssen ___",
+          "en": "We have to go home.",
+          "opts": [
+            "nach Hause gehen.",
+            "gehen nach Hause.",
+            "nach Hause geht."
+          ],
+          "ans": "nach Hause gehen."
+        },
+        {
+          "de": "Ich will ___",
+          "en": "I want to sleep now.",
+          "opts": [
+            "jetzt schlafen.",
+            "schlafen jetzt.",
+            "jetzt schlafe."
+          ],
+          "ans": "jetzt schlafen."
+        }
+      ]
+    },
+    {
+      "id": "t19",
+      "lv": "A1",
+      "d": 3,
+      "title": "mit changes the word",
+      "lines": [
+        "After mit (with), der and das become dem, and die becomes der."
+      ],
+      "ex": [
+        [
+          "der Bus → mit dem Bus",
+          "by bus"
+        ],
+        [
+          "die Bahn → mit der Bahn",
+          "by train"
+        ]
+      ],
+      "q": [
+        {
+          "de": "Ich fahre mit ___ Bus.",
+          "en": "I go by bus.",
+          "opts": [
+            "dem",
+            "der",
+            "den"
+          ],
+          "ans": "dem"
+        },
+        {
+          "de": "Ich fahre mit ___ Auto.",
+          "en": "I go by car.",
+          "opts": [
+            "dem",
+            "das",
+            "der"
+          ],
+          "ans": "dem"
+        },
+        {
+          "de": "Ich spiele mit ___ Katze.",
+          "en": "I am playing with the cat.",
+          "opts": [
+            "der",
+            "die",
+            "dem"
+          ],
+          "ans": "der"
+        },
+        {
+          "de": "Ich gehe mit ___ Hund.",
+          "en": "I am walking with the dog.",
+          "opts": [
+            "dem",
+            "der",
+            "den"
+          ],
+          "ans": "dem"
+        }
+      ]
+    },
+    {
+      "id": "t20",
+      "lv": "A2",
+      "d": 1,
+      "title": "Talking about yesterday",
+      "lines": [
+        "Use haben in seat two and put the past form at the end. Most past forms are ge- plus -t."
+      ],
+      "ex": [
+        [
+          "Ich kaufe Brot.",
+          "I buy bread."
+        ],
+        [
+          "Ich habe Brot gekauft.",
+          "I bought bread."
+        ]
+      ],
+      "q": [
+        {
+          "de": "Ich habe Kaffee ___.",
+          "en": "I made coffee.",
+          "opts": [
+            "gemacht",
+            "machen",
+            "mache"
+          ],
+          "ans": "gemacht"
+        },
+        {
+          "de": "Ich ___ Brot gekauft.",
+          "en": "I bought bread.",
+          "opts": [
+            "habe",
+            "bin",
+            "hat"
+          ],
+          "ans": "habe"
+        },
+        {
+          "de": "Wir haben Deutsch ___.",
+          "en": "We learned German.",
+          "opts": [
+            "gelernt",
+            "lernen",
+            "lernt"
+          ],
+          "ans": "gelernt"
+        }
+      ]
+    },
+    {
+      "id": "t21",
+      "lv": "A2",
+      "d": 1,
+      "title": "Moving? Use sein",
+      "lines": [
+        "If you went from one place to another, use bin, bist, ist instead of haben."
+      ],
+      "ex": [
+        [
+          "Ich bin nach Berlin gefahren.",
+          "I went to Berlin."
+        ],
+        [
+          "Er ist nach Hause gegangen.",
+          "He went home."
+        ]
+      ],
+      "q": [
+        {
+          "de": "Ich ___ nach Hause gegangen.",
+          "en": "I went home.",
+          "opts": [
+            "bin",
+            "habe",
+            "ist"
+          ],
+          "ans": "bin"
+        },
+        {
+          "de": "Ich ___ Brot gekauft.",
+          "en": "I bought bread.",
+          "opts": [
+            "habe",
+            "bin",
+            "ist"
+          ],
+          "ans": "habe"
+        },
+        {
+          "de": "Er ___ nach Köln gefahren.",
+          "en": "He went to Cologne.",
+          "opts": [
+            "ist",
+            "hat",
+            "habe"
+          ],
+          "ans": "ist"
+        }
+      ]
+    },
+    {
+      "id": "t22",
+      "lv": "A2",
+      "d": 2,
+      "title": "weil kicks the verb to the end",
+      "lines": [
+        "After weil (because), dass (that) and wenn (if, when), the verb goes to the very end."
+      ],
+      "ex": [
+        [
+          "Ich bin müde.",
+          "I am tired."
+        ],
+        [
+          "…, weil ich müde bin.",
+          "…, because I am tired."
+        ]
+      ],
+      "q": [
+        {
+          "de": "Ich schlafe, weil ich ___",
+          "en": "I am sleeping because I am tired.",
+          "opts": [
+            "müde bin.",
+            "bin müde.",
+            "müde ist."
+          ],
+          "ans": "müde bin."
+        },
+        {
+          "de": "Ich glaube, dass er ___",
+          "en": "I think that he is ill.",
+          "opts": [
+            "krank ist.",
+            "ist krank.",
+            "krank sein."
+          ],
+          "ans": "krank ist."
+        },
+        {
+          "de": "Wenn ich Zeit ___, komme ich.",
+          "en": "If I have time, I'll come.",
+          "opts": [
+            "habe",
+            "hat",
+            "haben"
+          ],
+          "ans": "habe"
+        }
+      ]
+    },
+    {
+      "id": "t23",
+      "lv": "A2",
+      "d": 3,
+      "title": "Going there or being there",
+      "lines": [
+        "Moving to a place: den, die, das. Already being there: dem, der, dem."
+      ],
+      "ex": [
+        [
+          "Ich gehe in den Park.",
+          "I am going to the park."
+        ],
+        [
+          "Ich bin in dem Park.",
+          "I am in the park."
+        ]
+      ],
+      "q": [
+        {
+          "de": "Ich gehe in ___ Park.",
+          "en": "I am going to the park.",
+          "opts": [
+            "den",
+            "dem",
+            "der"
+          ],
+          "ans": "den"
+        },
+        {
+          "de": "Ich bin in ___ Stadt.",
+          "en": "I am in the city.",
+          "opts": [
+            "der",
+            "die",
+            "den"
+          ],
+          "ans": "der"
+        },
+        {
+          "de": "Die Lampe steht auf ___ Tisch.",
+          "en": "The lamp is on the table.",
+          "opts": [
+            "dem",
+            "den",
+            "der"
+          ],
+          "ans": "dem"
+        }
+      ]
+    },
+    {
+      "id": "t24",
+      "lv": "B1",
+      "d": 1,
+      "title": "although and still",
+      "lines": [
+        "obwohl (although) sends the verb to the end. trotzdem (still) takes seat one and the verb comes straight after."
+      ],
+      "ex": [
+        [
+          "Obwohl es regnet, gehe ich raus.",
+          "Although it is raining, I'm going out."
+        ],
+        [
+          "Es regnet. Trotzdem gehe ich raus.",
+          "It's raining. Still, I'm going out."
+        ]
+      ],
+      "q": [
+        {
+          "de": "___ es regnet, gehe ich raus.",
+          "en": "Although it is raining, I'm going out.",
+          "opts": [
+            "Obwohl",
+            "Trotzdem",
+            "Weil"
+          ],
+          "ans": "Obwohl"
+        },
+        {
+          "de": "Ich bin müde. ___ lerne ich.",
+          "en": "I am tired. Still, I am studying.",
+          "opts": [
+            "Trotzdem",
+            "Obwohl",
+            "Dass"
+          ],
+          "ans": "Trotzdem"
+        },
+        {
+          "de": "Obwohl ich müde ___, lerne ich.",
+          "en": "Although I am tired, I am studying.",
+          "opts": [
+            "bin",
+            "ist",
+            "habe"
+          ],
+          "ans": "bin"
+        }
+      ]
+    },
+    {
+      "id": "t25",
+      "lv": "B1",
+      "d": 2,
+      "title": "in order to = um … zu",
+      "lines": [
+        "Say why you do something with um at the start and zu plus the verb at the end."
+      ],
+      "ex": [
+        [
+          "Ich lerne, um in Berlin zu arbeiten.",
+          "I study in order to work in Berlin."
+        ]
+      ],
+      "q": [
+        {
+          "de": "Ich spare, ___ ein Auto zu kaufen.",
+          "en": "I am saving up to buy a car.",
+          "opts": [
+            "um",
+            "für",
+            "weil"
+          ],
+          "ans": "um"
+        },
+        {
+          "de": "Ich komme, um dir ___",
+          "en": "I am coming to help you.",
+          "opts": [
+            "zu helfen.",
+            "helfen.",
+            "helfen zu."
+          ],
+          "ans": "zu helfen."
+        },
+        {
+          "de": "Wir gehen raus, um Fußball ___",
+          "en": "We are going out to play football.",
+          "opts": [
+            "zu spielen.",
+            "spielen.",
+            "spielen zu."
+          ],
+          "ans": "zu spielen."
+        }
+      ]
+    },
+    {
+      "id": "t26",
+      "lv": "B1",
+      "d": 3,
+      "title": "The -er has to show up",
+      "lines": [
+        "der already shows the -er, so the describing word only takes -e. ein hides it, so the describing word shows it."
+      ],
+      "ex": [
+        [
+          "der nette Mann",
+          "the nice man"
+        ],
+        [
+          "ein netter Mann",
+          "a nice man"
+        ]
+      ],
+      "q": [
+        {
+          "de": "der ___ Mann",
+          "en": "the nice man",
+          "opts": [
+            "nette",
+            "netter",
+            "nettes"
+          ],
+          "ans": "nette"
+        },
+        {
+          "de": "ein ___ Mann",
+          "en": "a nice man",
+          "opts": [
+            "netter",
+            "nette",
+            "nettes"
+          ],
+          "ans": "netter"
+        },
+        {
+          "de": "ein ___ Haus",
+          "en": "a big house",
+          "opts": [
+            "großes",
+            "große",
+            "großer"
+          ],
+          "ans": "großes"
+        },
+        {
+          "de": "das ___ Haus",
+          "en": "the big house",
+          "opts": [
+            "große",
+            "großes",
+            "großer"
+          ],
+          "ans": "große"
+        }
+      ]
+    }
+  ],
   "items": [
+    {
+      "id": "b001",
+      "t": "d",
+      "de": "Hallo",
+      "en": "hello",
+      "lv": "A1",
+      "tp": "Hallo",
+      "u": 1,
+      "em": "👋",
+      "s": [
+        "Hallo, Anna!",
+        "Hello, Anna!",
+        "Hallo"
+      ]
+    },
+    {
+      "id": "b002",
+      "t": "d",
+      "de": "Tschüss",
+      "en": "bye",
+      "lv": "A1",
+      "tp": "Hallo",
+      "u": 1,
+      "em": "🏃",
+      "s": [
+        "Tschüss, Anna!",
+        "Bye, Anna!",
+        "Tschüss"
+      ]
+    },
+    {
+      "id": "b003",
+      "t": "d",
+      "de": "ja",
+      "en": "yes",
+      "lv": "A1",
+      "tp": "Hallo",
+      "u": 1,
+      "em": "✅",
+      "s": [
+        "Ja, gut!",
+        "Yes, good!",
+        "Ja"
+      ]
+    },
+    {
+      "id": "b004",
+      "t": "d",
+      "de": "nein",
+      "en": "no",
+      "lv": "A1",
+      "tp": "Hallo",
+      "u": 1,
+      "em": "❌",
+      "s": [
+        "Nein, danke!",
+        "No, thanks!",
+        "Nein"
+      ]
+    },
+    {
+      "id": "b005",
+      "t": "d",
+      "de": "danke",
+      "en": "thank you",
+      "lv": "A1",
+      "tp": "Hallo",
+      "u": 1,
+      "em": "🙏",
+      "s": [
+        "Ja, danke!",
+        "Yes, thank you!",
+        "danke"
+      ]
+    },
+    {
+      "id": "b006",
+      "t": "d",
+      "de": "bitte",
+      "en": "please",
+      "lv": "A1",
+      "tp": "Hallo",
+      "u": 1,
+      "em": "🥺",
+      "s": [
+        "Ja, bitte!",
+        "Yes, please!",
+        "bitte"
+      ]
+    },
+    {
+      "id": "b007",
+      "t": "d",
+      "de": "und",
+      "en": "and",
+      "lv": "A1",
+      "tp": "Hallo",
+      "u": 1,
+      "em": "➕",
+      "s": [
+        "Hallo und danke!",
+        "Hello and thank you!",
+        "und"
+      ]
+    },
+    {
+      "id": "b008",
+      "t": "d",
+      "de": "ich",
+      "en": "I",
+      "lv": "A1",
+      "tp": "Ich und du",
+      "u": 2,
+      "em": "🙋",
+      "s": [
+        "Hier bin ich!",
+        "Here I am!",
+        "ich"
+      ]
+    },
+    {
+      "id": "b009",
+      "t": "d",
+      "de": "du",
+      "en": "you",
+      "lv": "A1",
+      "tp": "Ich und du",
+      "u": 2,
+      "em": "🫵",
+      "s": [
+        "Bist du Anna?",
+        "Are you Anna?",
+        "du"
+      ]
+    },
+    {
+      "id": "b010",
+      "t": "d",
+      "de": "er",
+      "en": "he",
+      "lv": "A1",
+      "tp": "Ich und du",
+      "u": 2,
+      "em": "👨",
+      "s": [
+        "Er ist hier.",
+        "He is here.",
+        "Er"
+      ]
+    },
+    {
+      "id": "b011",
+      "t": "d",
+      "de": "sie",
+      "en": "she",
+      "lv": "A1",
+      "tp": "Ich und du",
+      "u": 2,
+      "em": "👩",
+      "s": [
+        "Sie ist hier.",
+        "She is here.",
+        "Sie"
+      ]
+    },
+    {
+      "id": "b012",
+      "t": "d",
+      "de": "wir",
+      "en": "we",
+      "lv": "A1",
+      "tp": "Ich und du",
+      "u": 2,
+      "em": "👫",
+      "s": [
+        "Wir sind hier.",
+        "We are here.",
+        "Wir"
+      ]
+    },
+    {
+      "id": "b013",
+      "t": "d",
+      "de": "hier",
+      "en": "here",
+      "lv": "A1",
+      "tp": "Ich und du",
+      "u": 2,
+      "em": "📍",
+      "s": [
+        "Ich bin hier.",
+        "I am here.",
+        "hier"
+      ]
+    },
+    {
+      "id": "b014",
+      "t": "d",
+      "de": "bin",
+      "en": "am (ich bin = I am)",
+      "lv": "A1",
+      "tp": "Ich und du",
+      "u": 2,
+      "s": [
+        "Ich bin Max.",
+        "I am Max.",
+        "bin"
+      ]
+    },
+    {
+      "id": "b015",
+      "t": "d",
+      "de": "bist",
+      "en": "are (du bist = you are)",
+      "lv": "A1",
+      "tp": "Ich und du",
+      "u": 2,
+      "s": [
+        "Du bist gut!",
+        "You are good!",
+        "bist"
+      ]
+    },
+    {
+      "id": "b016",
+      "t": "d",
+      "de": "ist",
+      "en": "is",
+      "lv": "A1",
+      "tp": "Ich und du",
+      "u": 2,
+      "s": [
+        "Das ist Anna.",
+        "This is Anna.",
+        "ist"
+      ]
+    },
+    {
+      "id": "b017",
+      "t": "n",
+      "art": "der",
+      "de": "Kaffee",
+      "en": "coffee",
+      "lv": "A1",
+      "tp": "Im Café",
+      "u": 3,
+      "em": "☕",
+      "s": [
+        "Der Kaffee ist gut.",
+        "The coffee is good.",
+        "Kaffee"
+      ]
+    },
+    {
+      "id": "b018",
+      "t": "n",
+      "art": "der",
+      "de": "Tee",
+      "en": "tea",
+      "lv": "A1",
+      "tp": "Im Café",
+      "u": 3,
+      "em": "🍵",
+      "s": [
+        "Ich trinke Tee.",
+        "I drink tea.",
+        "Tee"
+      ]
+    },
+    {
+      "id": "b019",
+      "t": "n",
+      "art": "der",
+      "de": "Apfel",
+      "en": "apple",
+      "lv": "A1",
+      "tp": "Im Café",
+      "u": 3,
+      "em": "🍎",
+      "s": [
+        "Der Apfel ist gut.",
+        "The apple is good.",
+        "Apfel"
+      ]
+    },
+    {
+      "id": "b020",
+      "t": "n",
+      "art": "der",
+      "de": "Hund",
+      "en": "dog",
+      "lv": "A1",
+      "tp": "Im Zoo",
+      "u": 4,
+      "em": "🐶",
+      "s": [
+        "Der Hund ist hier.",
+        "The dog is here.",
+        "Hund"
+      ]
+    },
+    {
+      "id": "b021",
+      "t": "n",
+      "art": "die",
+      "de": "Katze",
+      "en": "cat",
+      "lv": "A1",
+      "tp": "Im Zoo",
+      "u": 4,
+      "em": "🐱",
+      "s": [
+        "Die Katze trinkt Milch.",
+        "The cat drinks milk.",
+        "Katze"
+      ]
+    },
+    {
+      "id": "b022",
+      "t": "n",
+      "art": "der",
+      "de": "Vogel",
+      "en": "bird",
+      "lv": "A1",
+      "tp": "Im Zoo",
+      "u": 4,
+      "em": "🐦",
+      "s": [
+        "Der Vogel ist hier.",
+        "The bird is here.",
+        "Vogel"
+      ]
+    },
+    {
+      "id": "b023",
+      "t": "n",
+      "art": "der",
+      "de": "Fisch",
+      "en": "fish",
+      "lv": "A1",
+      "tp": "Im Zoo",
+      "u": 4,
+      "em": "🐟",
+      "s": [
+        "Wir essen Fisch.",
+        "We eat fish.",
+        "Fisch"
+      ]
+    },
+    {
+      "id": "b024",
+      "t": "n",
+      "art": "das",
+      "de": "Pferd",
+      "en": "horse",
+      "lv": "A1",
+      "tp": "Im Zoo",
+      "u": 4,
+      "em": "🐴",
+      "s": [
+        "Das Pferd trinkt Wasser.",
+        "The horse drinks water.",
+        "Pferd"
+      ]
+    },
+    {
+      "id": "b025",
+      "t": "n",
+      "art": "die",
+      "de": "Maus",
+      "en": "mouse",
+      "lv": "A1",
+      "tp": "Im Zoo",
+      "u": 4,
+      "em": "🐭",
+      "s": [
+        "Die Katze und die Maus.",
+        "The cat and the mouse.",
+        "Maus"
+      ]
+    },
+    {
+      "id": "b026",
+      "t": "n",
+      "art": "die",
+      "de": "Kuh",
+      "en": "cow",
+      "lv": "A1",
+      "tp": "Im Zoo",
+      "u": 4,
+      "em": "🐮",
+      "s": [
+        "Die Kuh trinkt Wasser.",
+        "The cow drinks water.",
+        "Kuh"
+      ]
+    },
+    {
+      "id": "b027",
+      "t": "n",
+      "art": "das",
+      "de": "Tier",
+      "en": "animal",
+      "lv": "A1",
+      "tp": "Im Zoo",
+      "u": 4,
+      "em": "🐾",
+      "s": [
+        "Der Hund ist ein Tier.",
+        "The dog is an animal.",
+        "Tier"
+      ]
+    },
+    {
+      "id": "b028",
+      "t": "n",
+      "art": "die",
+      "de": "Mutter",
+      "en": "mother",
+      "lv": "A1",
+      "tp": "Familie",
+      "u": 5,
+      "em": "🤱",
+      "s": [
+        "Meine Mutter ist hier.",
+        "My mother is here.",
+        "Mutter"
+      ]
+    },
+    {
+      "id": "b029",
+      "t": "n",
+      "art": "der",
+      "de": "Vater",
+      "en": "father",
+      "lv": "A1",
+      "tp": "Familie",
+      "u": 5,
+      "em": "👨‍🍼",
+      "s": [
+        "Mein Vater trinkt Kaffee.",
+        "My father drinks coffee.",
+        "Vater"
+      ]
+    },
+    {
+      "id": "b030",
+      "t": "n",
+      "art": "der",
+      "de": "Bruder",
+      "en": "brother",
+      "lv": "A1",
+      "tp": "Familie",
+      "u": 5,
+      "em": "👦",
+      "s": [
+        "Das ist mein Bruder.",
+        "This is my brother.",
+        "Bruder"
+      ]
+    },
+    {
+      "id": "b031",
+      "t": "n",
+      "art": "die",
+      "de": "Schwester",
+      "en": "sister",
+      "lv": "A1",
+      "tp": "Familie",
+      "u": 5,
+      "em": "👧",
+      "s": [
+        "Das ist meine Schwester.",
+        "This is my sister.",
+        "Schwester"
+      ]
+    },
+    {
+      "id": "b032",
+      "t": "n",
+      "art": "das",
+      "de": "Baby",
+      "en": "baby",
+      "lv": "A1",
+      "tp": "Familie",
+      "u": 5,
+      "em": "👶",
+      "s": [
+        "Das Baby trinkt Milch.",
+        "The baby drinks milk.",
+        "Baby"
+      ]
+    },
+    {
+      "id": "b033",
+      "t": "d",
+      "de": "eins",
+      "en": "one",
+      "lv": "A1",
+      "tp": "Eins, zwei, drei",
+      "u": 6,
+      "em": "1️⃣",
+      "s": [
+        "Eins, zwei, drei!",
+        "One, two, three!",
+        "Eins"
+      ]
+    },
+    {
+      "id": "b034",
+      "t": "d",
+      "de": "zwei",
+      "en": "two",
+      "lv": "A1",
+      "tp": "Eins, zwei, drei",
+      "u": 6,
+      "em": "2️⃣",
+      "s": [
+        "Zwei Kaffee, bitte!",
+        "Two coffees, please!",
+        "Zwei"
+      ]
+    },
+    {
+      "id": "b035",
+      "t": "d",
+      "de": "drei",
+      "en": "three",
+      "lv": "A1",
+      "tp": "Eins, zwei, drei",
+      "u": 6,
+      "em": "3️⃣",
+      "s": [
+        "Drei Tee, bitte!",
+        "Three teas, please!",
+        "Drei"
+      ]
+    },
+    {
+      "id": "b036",
+      "t": "d",
+      "de": "vier",
+      "en": "four",
+      "lv": "A1",
+      "tp": "Eins, zwei, drei",
+      "u": 6,
+      "em": "4️⃣",
+      "s": [
+        "Zwei und zwei ist vier.",
+        "Two and two is four.",
+        "vier"
+      ]
+    },
+    {
+      "id": "b037",
+      "t": "d",
+      "de": "fünf",
+      "en": "five",
+      "lv": "A1",
+      "tp": "Eins, zwei, drei",
+      "u": 6,
+      "em": "5️⃣",
+      "s": [
+        "Zwei und drei ist fünf.",
+        "Two and three is five.",
+        "fünf"
+      ]
+    },
+    {
+      "id": "b038",
+      "t": "d",
+      "de": "sechs",
+      "en": "six",
+      "lv": "A1",
+      "tp": "Eins, zwei, drei",
+      "u": 6,
+      "em": "6️⃣",
+      "s": [
+        "Drei und drei ist sechs.",
+        "Three and three is six.",
+        "sechs"
+      ]
+    },
+    {
+      "id": "b039",
+      "t": "d",
+      "de": "sieben",
+      "en": "seven",
+      "lv": "A1",
+      "tp": "Bis zwölf",
+      "u": 7,
+      "em": "7️⃣",
+      "s": [
+        "Drei und vier ist sieben.",
+        "Three and four is seven.",
+        "sieben"
+      ]
+    },
+    {
+      "id": "b040",
+      "t": "d",
+      "de": "acht",
+      "en": "eight",
+      "lv": "A1",
+      "tp": "Bis zwölf",
+      "u": 7,
+      "em": "8️⃣",
+      "s": [
+        "Vier und vier ist acht.",
+        "Four and four is eight.",
+        "acht"
+      ]
+    },
+    {
+      "id": "b041",
+      "t": "d",
+      "de": "neun",
+      "en": "nine",
+      "lv": "A1",
+      "tp": "Bis zwölf",
+      "u": 7,
+      "em": "9️⃣",
+      "s": [
+        "Vier und fünf ist neun.",
+        "Four and five is nine.",
+        "neun"
+      ]
+    },
+    {
+      "id": "b042",
+      "t": "d",
+      "de": "zehn",
+      "en": "ten",
+      "lv": "A1",
+      "tp": "Bis zwölf",
+      "u": 7,
+      "em": "🔟",
+      "s": [
+        "Fünf und fünf ist zehn.",
+        "Five and five is ten.",
+        "zehn"
+      ]
+    },
+    {
+      "id": "b043",
+      "t": "d",
+      "de": "elf",
+      "en": "eleven",
+      "lv": "A1",
+      "tp": "Bis zwölf",
+      "u": 7,
+      "em": "🕚",
+      "s": [
+        "Fünf und sechs ist elf.",
+        "Five and six is eleven.",
+        "elf"
+      ]
+    },
+    {
+      "id": "b044",
+      "t": "d",
+      "de": "zwölf",
+      "en": "twelve",
+      "lv": "A1",
+      "tp": "Bis zwölf",
+      "u": 7,
+      "em": "🕛",
+      "s": [
+        "Sechs und sechs ist zwölf.",
+        "Six and six is twelve.",
+        "zwölf"
+      ]
+    },
+    {
+      "id": "b045",
+      "t": "d",
+      "de": "null",
+      "en": "zero",
+      "lv": "A1",
+      "tp": "Bis zwölf",
+      "u": 7,
+      "em": "0️⃣",
+      "s": [
+        "Drei, zwei, eins, null!",
+        "Three, two, one, zero!",
+        "null"
+      ]
+    },
+    {
+      "id": "b046",
+      "t": "a",
+      "de": "rot",
+      "en": "red",
+      "lv": "A1",
+      "tp": "Farben",
+      "u": 8,
+      "em": "🔴",
+      "s": [
+        "Der Apfel ist rot.",
+        "The apple is red.",
+        "rot"
+      ]
+    },
+    {
+      "id": "b047",
+      "t": "a",
+      "de": "blau",
+      "en": "blue",
+      "lv": "A1",
+      "tp": "Farben",
+      "u": 8,
+      "em": "🔵",
+      "s": [
+        "Das Wasser ist blau.",
+        "The water is blue.",
+        "blau"
+      ]
+    },
+    {
+      "id": "b048",
+      "t": "a",
+      "de": "grün",
+      "en": "green",
+      "lv": "A1",
+      "tp": "Farben",
+      "u": 8,
+      "em": "🟢",
+      "s": [
+        "Der Tee ist grün.",
+        "The tea is green.",
+        "grün"
+      ]
+    },
+    {
+      "id": "b049",
+      "t": "a",
+      "de": "gelb",
+      "en": "yellow",
+      "lv": "A1",
+      "tp": "Farben",
+      "u": 8,
+      "em": "🟡",
+      "s": [
+        "Der Vogel ist gelb.",
+        "The bird is yellow.",
+        "gelb"
+      ]
+    },
+    {
+      "id": "b050",
+      "t": "a",
+      "de": "schwarz",
+      "en": "black",
+      "lv": "A1",
+      "tp": "Farben",
+      "u": 8,
+      "em": "⚫",
+      "s": [
+        "Der Kaffee ist schwarz.",
+        "The coffee is black.",
+        "schwarz"
+      ]
+    },
+    {
+      "id": "b051",
+      "t": "a",
+      "de": "weiß",
+      "en": "white",
+      "lv": "A1",
+      "tp": "Farben",
+      "u": 8,
+      "em": "⚪",
+      "s": [
+        "Die Milch ist weiß.",
+        "The milk is white.",
+        "weiß"
+      ]
+    },
+    {
+      "id": "b052",
+      "t": "a",
+      "de": "braun",
+      "en": "brown",
+      "lv": "A1",
+      "tp": "Farben",
+      "u": 8,
+      "em": "🟤",
+      "s": [
+        "Das Pferd ist braun.",
+        "The horse is brown.",
+        "braun"
+      ]
+    },
+    {
+      "id": "b053",
+      "t": "n",
+      "art": "die",
+      "de": "Farbe",
+      "en": "colour",
+      "lv": "A1",
+      "tp": "Farben",
+      "u": 8,
+      "em": "🎨",
+      "s": [
+        "Rot ist eine Farbe.",
+        "Red is a colour.",
+        "Farbe"
+      ]
+    },
+    {
+      "id": "b054",
+      "t": "n",
+      "art": "das",
+      "de": "Haus",
+      "en": "house",
+      "lv": "A1",
+      "tp": "Zuhause",
+      "u": 9,
+      "em": "🏠",
+      "s": [
+        "Das ist mein Haus.",
+        "This is my house.",
+        "Haus"
+      ]
+    },
+    {
+      "id": "b055",
+      "t": "n",
+      "art": "das",
+      "de": "Bett",
+      "en": "bed",
+      "lv": "A1",
+      "tp": "Zuhause",
+      "u": 9,
+      "em": "🛏️",
+      "s": [
+        "Das Bett ist weiß.",
+        "The bed is white.",
+        "Bett"
+      ]
+    },
+    {
+      "id": "b056",
+      "t": "n",
+      "art": "der",
+      "de": "Tisch",
+      "en": "table",
+      "lv": "A1",
+      "tp": "Zuhause",
+      "u": 9,
+      "s": [
+        "Der Tisch ist braun.",
+        "The table is brown.",
+        "Tisch"
+      ]
+    },
+    {
+      "id": "b057",
+      "t": "n",
+      "art": "der",
+      "de": "Stuhl",
+      "en": "chair",
+      "lv": "A1",
+      "tp": "Zuhause",
+      "u": 9,
+      "em": "🪑",
+      "s": [
+        "Der Stuhl ist blau.",
+        "The chair is blue.",
+        "Stuhl"
+      ]
+    },
+    {
+      "id": "b058",
+      "t": "n",
+      "art": "die",
+      "de": "Lampe",
+      "en": "lamp",
+      "lv": "A1",
+      "tp": "Zuhause",
+      "u": 9,
+      "em": "💡",
+      "s": [
+        "Die Lampe ist gelb.",
+        "The lamp is yellow.",
+        "Lampe"
+      ]
+    },
+    {
+      "id": "b059",
+      "t": "n",
+      "art": "der",
+      "de": "Kopf",
+      "en": "head",
+      "lv": "A1",
+      "tp": "Mein Körper",
+      "u": 11,
+      "em": "🗣️",
+      "s": [
+        "Mein Kopf ist groß.",
+        "My head is big.",
+        "Kopf"
+      ]
+    },
+    {
+      "id": "b060",
+      "t": "n",
+      "art": "die",
+      "de": "Hand",
+      "en": "hand",
+      "lv": "A1",
+      "tp": "Mein Körper",
+      "u": 11,
+      "em": "✋",
+      "s": [
+        "Meine Hand ist kalt.",
+        "My hand is cold.",
+        "Hand"
+      ]
+    },
+    {
+      "id": "b061",
+      "t": "n",
+      "art": "das",
+      "de": "Auge",
+      "en": "eye",
+      "lv": "A1",
+      "tp": "Mein Körper",
+      "u": 11,
+      "em": "👁️",
+      "s": [
+        "Das Auge ist blau.",
+        "The eye is blue.",
+        "Auge"
+      ]
+    },
+    {
+      "id": "b062",
+      "t": "n",
+      "art": "die",
+      "de": "Nase",
+      "en": "nose",
+      "lv": "A1",
+      "tp": "Mein Körper",
+      "u": 11,
+      "em": "👃",
+      "s": [
+        "Meine Nase ist rot.",
+        "My nose is red.",
+        "Nase"
+      ]
+    },
+    {
+      "id": "b063",
+      "t": "n",
+      "art": "der",
+      "de": "Mund",
+      "en": "mouth",
+      "lv": "A1",
+      "tp": "Mein Körper",
+      "u": 11,
+      "em": "👄",
+      "s": [
+        "Mein Mund ist klein.",
+        "My mouth is small.",
+        "Mund"
+      ]
+    },
+    {
+      "id": "b064",
+      "t": "n",
+      "art": "das",
+      "de": "Ohr",
+      "en": "ear",
+      "lv": "A1",
+      "tp": "Mein Körper",
+      "u": 11,
+      "em": "👂",
+      "s": [
+        "Mein Ohr ist kalt.",
+        "My ear is cold.",
+        "Ohr"
+      ]
+    },
+    {
+      "id": "b065",
+      "t": "n",
+      "art": "der",
+      "de": "Fuß",
+      "en": "foot",
+      "lv": "A1",
+      "tp": "Mein Körper",
+      "u": 11,
+      "em": "🦶",
+      "s": [
+        "Mein Fuß ist groß.",
+        "My foot is big.",
+        "Fuß"
+      ]
+    },
+    {
+      "id": "b066",
+      "t": "n",
+      "art": "das",
+      "de": "Herz",
+      "en": "heart",
+      "lv": "A1",
+      "tp": "Mein Körper",
+      "u": 11,
+      "em": "❤️",
+      "s": [
+        "Das Herz ist rot.",
+        "The heart is red.",
+        "Herz"
+      ]
+    },
+    {
+      "id": "b067",
+      "t": "n",
+      "art": "die",
+      "de": "Sonne",
+      "en": "sun",
+      "lv": "A1",
+      "tp": "Im Park",
+      "u": 12,
+      "em": "☀️",
+      "s": [
+        "Die Sonne ist warm.",
+        "The sun is warm.",
+        "Sonne"
+      ]
+    },
+    {
+      "id": "b068",
+      "t": "n",
+      "art": "der",
+      "de": "Regen",
+      "en": "rain",
+      "lv": "A1",
+      "tp": "Im Park",
+      "u": 12,
+      "em": "🌧️",
+      "s": [
+        "Der Regen ist kalt.",
+        "The rain is cold.",
+        "Regen"
+      ]
+    },
+    {
+      "id": "b069",
+      "t": "n",
+      "art": "der",
+      "de": "Schnee",
+      "en": "snow",
+      "lv": "A1",
+      "tp": "Im Park",
+      "u": 12,
+      "em": "❄️",
+      "s": [
+        "Der Schnee ist weiß.",
+        "The snow is white.",
+        "Schnee"
+      ]
+    },
+    {
+      "id": "b070",
+      "t": "n",
+      "art": "der",
+      "de": "Mond",
+      "en": "moon",
+      "lv": "A1",
+      "tp": "Im Park",
+      "u": 12,
+      "em": "🌙",
+      "s": [
+        "Der Mond ist schön.",
+        "The moon is beautiful.",
+        "Mond"
+      ]
+    },
+    {
+      "id": "b071",
+      "t": "n",
+      "art": "der",
+      "de": "Baum",
+      "en": "tree",
+      "lv": "A1",
+      "tp": "Im Park",
+      "u": 12,
+      "em": "🌳",
+      "s": [
+        "Der Baum ist alt.",
+        "The tree is old.",
+        "Baum"
+      ]
+    },
+    {
+      "id": "b072",
+      "t": "n",
+      "art": "die",
+      "de": "Blume",
+      "en": "flower",
+      "lv": "A1",
+      "tp": "Im Park",
+      "u": 12,
+      "em": "🌸",
+      "s": [
+        "Die Blume ist gelb.",
+        "The flower is yellow.",
+        "Blume"
+      ]
+    },
+    {
+      "id": "b073",
+      "t": "n",
+      "art": "der",
+      "de": "Himmel",
+      "en": "sky",
+      "lv": "A1",
+      "tp": "Im Park",
+      "u": 12,
+      "em": "🌌",
+      "s": [
+        "Der Himmel ist blau.",
+        "The sky is blue.",
+        "Himmel"
+      ]
+    },
+    {
+      "id": "b074",
+      "t": "v",
+      "de": "haben",
+      "en": "to have",
+      "lv": "A1",
+      "tp": "Los geht's",
+      "u": 13,
+      "s": [
+        "Wir haben ein Haus.",
+        "We have a house.",
+        "haben"
+      ]
+    },
+    {
+      "id": "b075",
+      "t": "n",
+      "art": "das",
+      "de": "Ei",
+      "en": "egg",
+      "lv": "A1",
+      "tp": "Lecker!",
+      "u": 14,
+      "em": "🥚",
+      "s": [
+        "Ich esse ein Ei.",
+        "I am eating an egg.",
+        "Ei"
+      ]
+    },
+    {
+      "id": "b076",
+      "t": "n",
+      "art": "der",
+      "de": "Käse",
+      "en": "cheese",
+      "lv": "A1",
+      "tp": "Lecker!",
+      "u": 14,
+      "em": "🧀",
+      "s": [
+        "Der Käse ist gelb.",
+        "The cheese is yellow.",
+        "Käse"
+      ]
+    },
+    {
+      "id": "b077",
+      "t": "n",
+      "art": "der",
+      "de": "Kuchen",
+      "en": "cake",
+      "lv": "A1",
+      "tp": "Lecker!",
+      "u": 14,
+      "em": "🍰",
+      "s": [
+        "Der Kuchen ist gut.",
+        "The cake is good.",
+        "Kuchen"
+      ]
+    },
+    {
+      "id": "b078",
+      "t": "n",
+      "art": "die",
+      "de": "Suppe",
+      "en": "soup",
+      "lv": "A1",
+      "tp": "Lecker!",
+      "u": 14,
+      "em": "🍲",
+      "s": [
+        "Die Suppe ist warm.",
+        "The soup is warm.",
+        "Suppe"
+      ]
+    },
+    {
+      "id": "b079",
+      "t": "n",
+      "art": "die",
+      "de": "Banane",
+      "en": "banana",
+      "lv": "A1",
+      "tp": "Lecker!",
+      "u": 14,
+      "em": "🍌",
+      "s": [
+        "Die Banane ist gelb.",
+        "The banana is yellow.",
+        "Banane"
+      ]
+    },
+    {
+      "id": "b080",
+      "t": "n",
+      "art": "die",
+      "de": "Tomate",
+      "en": "tomato",
+      "lv": "A1",
+      "tp": "Lecker!",
+      "u": 14,
+      "em": "🍅",
+      "s": [
+        "Die Tomate ist rot.",
+        "The tomato is red.",
+        "Tomate"
+      ]
+    },
+    {
+      "id": "b081",
+      "t": "n",
+      "art": "das",
+      "de": "Bier",
+      "en": "beer",
+      "lv": "A1",
+      "tp": "Lecker!",
+      "u": 14,
+      "em": "🍺",
+      "s": [
+        "Ein Bier, bitte!",
+        "A beer, please!",
+        "Bier"
+      ]
+    },
+    {
+      "id": "b082",
+      "t": "n",
+      "art": "der",
+      "de": "Bus",
+      "en": "bus",
+      "lv": "A1",
+      "tp": "In der Stadt",
+      "u": 15,
+      "em": "🚌",
+      "s": [
+        "Der Bus ist gelb.",
+        "The bus is yellow.",
+        "Bus"
+      ]
+    },
+    {
+      "id": "b083",
+      "t": "n",
+      "art": "das",
+      "de": "Fahrrad",
+      "en": "bike",
+      "lv": "A1",
+      "tp": "In der Stadt",
+      "u": 15,
+      "em": "🚲",
+      "s": [
+        "Das ist mein Fahrrad.",
+        "This is my bike.",
+        "Fahrrad"
+      ]
+    },
+    {
+      "id": "b084",
+      "t": "d",
+      "de": "links",
+      "en": "left",
+      "lv": "A1",
+      "tp": "In der Stadt",
+      "u": 15,
+      "em": "⬅️",
+      "s": [
+        "Der Bahnhof ist links.",
+        "The station is on the left.",
+        "links"
+      ]
+    },
+    {
+      "id": "b085",
+      "t": "d",
+      "de": "rechts",
+      "en": "right",
+      "lv": "A1",
+      "tp": "In der Stadt",
+      "u": 15,
+      "em": "➡️",
+      "s": [
+        "Der Bus ist rechts.",
+        "The bus is on the right.",
+        "rechts"
+      ]
+    },
+    {
+      "id": "b086",
+      "t": "d",
+      "de": "wer",
+      "en": "who",
+      "lv": "A1",
+      "tp": "Fragen",
+      "u": 16,
+      "s": [
+        "Wer ist das?",
+        "Who is that?",
+        "Wer"
+      ]
+    },
+    {
+      "id": "b087",
+      "t": "d",
+      "de": "was",
+      "en": "what",
+      "lv": "A1",
+      "tp": "Fragen",
+      "u": 16,
+      "s": [
+        "Was ist das?",
+        "What is that?",
+        "Was"
+      ]
+    },
+    {
+      "id": "b088",
+      "t": "d",
+      "de": "wo",
+      "en": "where",
+      "lv": "A1",
+      "tp": "Fragen",
+      "u": 16,
+      "s": [
+        "Wo ist der Hund?",
+        "Where is the dog?",
+        "Wo"
+      ]
+    },
+    {
+      "id": "b089",
+      "t": "d",
+      "de": "wie",
+      "en": "how",
+      "lv": "A1",
+      "tp": "Fragen",
+      "u": 16,
+      "s": [
+        "Wie alt bist du?",
+        "How old are you?",
+        "Wie"
+      ]
+    },
+    {
+      "id": "b090",
+      "t": "d",
+      "de": "wann",
+      "en": "when",
+      "lv": "A1",
+      "tp": "Fragen",
+      "u": 16,
+      "s": [
+        "Wann kommt der Bus?",
+        "When is the bus coming?",
+        "Wann"
+      ]
+    },
+    {
+      "id": "b091",
+      "t": "d",
+      "de": "warum",
+      "en": "why",
+      "lv": "A1",
+      "tp": "Fragen",
+      "u": 16,
+      "s": [
+        "Warum bist du hier?",
+        "Why are you here?",
+        "Warum"
+      ]
+    },
+    {
+      "id": "b092",
+      "t": "d",
+      "de": "woher",
+      "en": "where from",
+      "lv": "A1",
+      "tp": "Fragen",
+      "u": 16,
+      "s": [
+        "Woher kommst du?",
+        "Where do you come from?",
+        "Woher"
+      ]
+    },
+    {
+      "id": "b093",
+      "t": "d",
+      "de": "heute",
+      "en": "today",
+      "lv": "A1",
+      "tp": "Heute",
+      "u": 17,
+      "em": "📅",
+      "s": [
+        "Heute ist Montag.",
+        "Today is Monday.",
+        "Heute"
+      ]
+    },
+    {
+      "id": "b094",
+      "t": "d",
+      "de": "morgen",
+      "en": "tomorrow",
+      "lv": "A1",
+      "tp": "Heute",
+      "u": 17,
+      "em": "⏭️",
+      "s": [
+        "Morgen ist Freitag.",
+        "Tomorrow is Friday.",
+        "Morgen"
+      ]
+    },
+    {
+      "id": "b095",
+      "t": "d",
+      "de": "gestern",
+      "en": "yesterday",
+      "lv": "A1",
+      "tp": "Heute",
+      "u": 17,
+      "em": "⏮️",
+      "s": [
+        "Gestern war Montag.",
+        "Yesterday was Monday.",
+        "Gestern"
+      ]
+    },
+    {
+      "id": "b096",
+      "t": "d",
+      "de": "jetzt",
+      "en": "now",
+      "lv": "A1",
+      "tp": "Heute",
+      "u": 17,
+      "em": "⏱️",
+      "s": [
+        "Wir schlafen jetzt.",
+        "We are sleeping now.",
+        "jetzt"
+      ]
+    },
+    {
+      "id": "b097",
+      "t": "n",
+      "art": "die",
+      "de": "Nacht",
+      "en": "night",
+      "lv": "A1",
+      "tp": "Heute",
+      "u": 17,
+      "em": "🌃",
+      "s": [
+        "Gute Nacht!",
+        "Good night!",
+        "Nacht"
+      ]
+    },
+    {
+      "id": "b098",
+      "t": "n",
+      "art": "der",
+      "de": "Montag",
+      "en": "Monday",
+      "lv": "A1",
+      "tp": "Heute",
+      "u": 17,
+      "s": [
+        "Montag, Dienstag, Mittwoch.",
+        "Monday, Tuesday, Wednesday.",
+        "Montag"
+      ]
+    },
+    {
+      "id": "b099",
+      "t": "n",
+      "art": "der",
+      "de": "Freitag",
+      "en": "Friday",
+      "lv": "A1",
+      "tp": "Heute",
+      "u": 17,
+      "s": [
+        "Heute ist Freitag.",
+        "Today is Friday.",
+        "Freitag"
+      ]
+    },
+    {
+      "id": "b100",
+      "t": "n",
+      "art": "der",
+      "de": "Schuh",
+      "en": "shoe",
+      "lv": "A1",
+      "tp": "Kleidung",
+      "u": 18,
+      "em": "👟",
+      "s": [
+        "Der Schuh ist neu.",
+        "The shoe is new.",
+        "Schuh"
+      ]
+    },
+    {
+      "id": "b101",
+      "t": "n",
+      "art": "die",
+      "de": "Hose",
+      "en": "trousers",
+      "lv": "A1",
+      "tp": "Kleidung",
+      "u": 18,
+      "em": "👖",
+      "s": [
+        "Die Hose ist blau.",
+        "The trousers are blue.",
+        "Hose"
+      ]
+    },
+    {
+      "id": "b102",
+      "t": "n",
+      "art": "das",
+      "de": "Hemd",
+      "en": "shirt",
+      "lv": "A1",
+      "tp": "Kleidung",
+      "u": 18,
+      "em": "👔",
+      "s": [
+        "Das Hemd ist weiß.",
+        "The shirt is white.",
+        "Hemd"
+      ]
+    },
+    {
+      "id": "b103",
+      "t": "n",
+      "art": "die",
+      "de": "Jacke",
+      "en": "jacket",
+      "lv": "A1",
+      "tp": "Kleidung",
+      "u": 18,
+      "em": "🧥",
+      "s": [
+        "Meine Jacke ist warm.",
+        "My jacket is warm.",
+        "Jacke"
+      ]
+    },
+    {
+      "id": "b104",
+      "t": "n",
+      "art": "der",
+      "de": "Hut",
+      "en": "hat",
+      "lv": "A1",
+      "tp": "Kleidung",
+      "u": 18,
+      "em": "🎩",
+      "s": [
+        "Der Hut ist schwarz.",
+        "The hat is black.",
+        "Hut"
+      ]
+    },
+    {
+      "id": "b105",
+      "t": "n",
+      "art": "die",
+      "de": "Tasche",
+      "en": "bag",
+      "lv": "A1",
+      "tp": "Kleidung",
+      "u": 18,
+      "em": "👜",
+      "s": [
+        "Die Tasche ist groß.",
+        "The bag is big.",
+        "Tasche"
+      ]
+    },
+    {
+      "id": "b106",
+      "t": "n",
+      "art": "die",
+      "de": "Brille",
+      "en": "glasses",
+      "lv": "A1",
+      "tp": "Kleidung",
+      "u": 18,
+      "em": "👓",
+      "s": [
+        "Wo ist meine Brille?",
+        "Where are my glasses?",
+        "Brille"
+      ]
+    },
+    {
+      "id": "b107",
+      "t": "n",
+      "art": "das",
+      "de": "Kleid",
+      "en": "dress",
+      "lv": "A1",
+      "tp": "Kleidung",
+      "u": 18,
+      "em": "👗",
+      "s": [
+        "Das Kleid ist rot.",
+        "The dress is red.",
+        "Kleid"
+      ]
+    },
+    {
+      "id": "b108",
+      "t": "a",
+      "de": "traurig",
+      "en": "sad",
+      "lv": "A1",
+      "tp": "Gefühle",
+      "u": 19,
+      "em": "😢",
+      "s": [
+        "Warum bist du traurig?",
+        "Why are you sad?",
+        "traurig"
+      ]
+    },
+    {
+      "id": "b109",
+      "t": "v",
+      "de": "lachen",
+      "en": "to laugh",
+      "lv": "A1",
+      "tp": "Gefühle",
+      "u": 19,
+      "em": "😂",
+      "s": [
+        "Die Kinder lachen.",
+        "The children are laughing.",
+        "lachen"
+      ]
+    },
+    {
+      "id": "b110",
+      "t": "v",
+      "de": "lieben",
+      "en": "to love",
+      "lv": "A1",
+      "tp": "Gefühle",
+      "u": 19,
+      "em": "😍",
+      "s": [
+        "Wir lieben Berlin.",
+        "We love Berlin.",
+        "lieben"
+      ]
+    },
+    {
+      "id": "b111",
+      "t": "n",
+      "art": "der",
+      "de": "Laden",
+      "en": "shop",
+      "lv": "A1",
+      "tp": "Im Späti",
+      "u": 20,
+      "em": "🏪",
+      "s": [
+        "Der Laden ist klein.",
+        "The shop is small.",
+        "Laden"
+      ]
+    },
+    {
+      "id": "b112",
+      "t": "a",
+      "de": "offen",
+      "en": "open",
+      "lv": "A1",
+      "tp": "Im Späti",
+      "u": 20,
+      "em": "🔓",
+      "s": [
+        "Der Laden ist offen.",
+        "The shop is open.",
+        "offen"
+      ]
+    },
+    {
+      "id": "b113",
+      "t": "n",
+      "art": "die",
+      "de": "Flasche",
+      "en": "bottle",
+      "lv": "A1",
+      "tp": "Im Späti",
+      "u": 20,
+      "em": "🍾",
+      "s": [
+        "Eine Flasche Wasser, bitte!",
+        "A bottle of water, please!",
+        "Flasche"
+      ]
+    },
     {
       "id": "n01",
       "t": "n",
@@ -13,7 +3421,8 @@
         "Ich habe morgen einen Termin beim Amt.",
         "I have an appointment at the office tomorrow.",
         "Termin"
-      ]
+      ],
+      "d": 3
     },
     {
       "id": "n02",
@@ -27,7 +3436,8 @@
         "Wir suchen eine Wohnung in der Nähe.",
         "We're looking for a flat nearby.",
         "Wohnung"
-      ]
+      ],
+      "d": 3
     },
     {
       "id": "n03",
@@ -41,7 +3451,8 @@
         "Das Amt ist nur vormittags geöffnet.",
         "The office is only open in the mornings.",
         "Amt"
-      ]
+      ],
+      "d": 3
     },
     {
       "id": "n04",
@@ -55,7 +3466,8 @@
         "Die Anmeldung beim Bürgeramt ist Pflicht.",
         "Registering at the citizens' office is mandatory.",
         "Anmeldung"
-      ]
+      ],
+      "d": 3
     },
     {
       "id": "n05",
@@ -69,7 +3481,8 @@
         "Ich muss einen Antrag stellen.",
         "I have to submit an application.",
         "Antrag"
-      ]
+      ],
+      "d": 3
     },
     {
       "id": "n06",
@@ -83,7 +3496,8 @@
         "Ohne Krankenkasse geht in Deutschland nichts.",
         "Nothing works in Germany without health insurance.",
         "Krankenkasse"
-      ]
+      ],
+      "d": 3
     },
     {
       "id": "n07",
@@ -97,7 +3511,8 @@
         "Bitte unterschreiben Sie den Vertrag.",
         "Please sign the contract.",
         "Vertrag"
-      ]
+      ],
+      "d": 3
     },
     {
       "id": "n08",
@@ -111,7 +3526,8 @@
         "Die Miete ist am Ersten fällig.",
         "The rent is due on the first.",
         "Miete"
-      ]
+      ],
+      "d": 3
     },
     {
       "id": "n09",
@@ -125,7 +3541,8 @@
         "Ich habe ein Konto bei einer deutschen Bank eröffnet.",
         "I opened an account with a German bank.",
         "Konto"
-      ]
+      ],
+      "d": 3
     },
     {
       "id": "n10",
@@ -139,7 +3556,8 @@
         "Zeigen Sie mir bitte Ihren Ausweis.",
         "Please show me your ID.",
         "Ausweis"
-      ]
+      ],
+      "d": 3
     },
     {
       "id": "n11",
@@ -153,7 +3571,8 @@
         "Die Steuern kommen direkt vom Gehalt.",
         "The taxes come straight out of your salary.",
         "Steuern"
-      ]
+      ],
+      "d": 3
     },
     {
       "id": "n12",
@@ -167,7 +3586,8 @@
         "Mein Gehalt kommt am Monatsende.",
         "My salary arrives at the end of the month.",
         "Gehalt"
-      ]
+      ],
+      "d": 3
     },
     {
       "id": "n13",
@@ -181,7 +3601,8 @@
         "Die Rechnung kommt per Post.",
         "The bill comes by post.",
         "Rechnung"
-      ]
+      ],
+      "d": 3
     },
     {
       "id": "n14",
@@ -192,10 +3613,12 @@
       "lv": "A1",
       "tp": "Alltag",
       "s": [
-        "Der Bahnhof ist zehn Minuten zu Fuß.",
-        "The station is ten minutes on foot.",
+        "Wir gehen zum Bahnhof.",
+        "We are going to the station.",
         "Bahnhof"
-      ]
+      ],
+      "u": 15,
+      "em": "🚉"
     },
     {
       "id": "n15",
@@ -209,7 +3632,8 @@
         "Meine Bewerbung ist schon raus.",
         "My application has already gone out.",
         "Bewerbung"
-      ]
+      ],
+      "d": 3
     },
     {
       "id": "n16",
@@ -223,7 +3647,8 @@
         "Das Vorstellungsgespräch dauert eine Stunde.",
         "The job interview lasts an hour.",
         "Vorstellungsgespräch"
-      ]
+      ],
+      "d": 3
     },
     {
       "id": "n17",
@@ -237,7 +3662,8 @@
         "Der Betrieb hat zweihundert Mitarbeiter.",
         "The company has two hundred employees.",
         "Betrieb"
-      ]
+      ],
+      "d": 3
     },
     {
       "id": "n18",
@@ -251,7 +3677,8 @@
         "Die Besprechung beginnt um neun.",
         "The meeting starts at nine.",
         "Besprechung"
-      ]
+      ],
+      "d": 3
     },
     {
       "id": "n19",
@@ -265,7 +3692,8 @@
         "Die Frist läuft am Freitag ab.",
         "The deadline expires on Friday.",
         "Frist"
-      ]
+      ],
+      "d": 3
     },
     {
       "id": "n20",
@@ -279,7 +3707,8 @@
         "Mein Kollege hilft mir dabei.",
         "My colleague is helping me with it.",
         "Kollege"
-      ]
+      ],
+      "d": 3
     },
     {
       "id": "n21",
@@ -293,7 +3722,8 @@
         "Ich habe Erfahrung mit mobilen Robotern.",
         "I have experience with mobile robots.",
         "Erfahrung"
-      ]
+      ],
+      "d": 3
     },
     {
       "id": "n22",
@@ -307,7 +3737,8 @@
         "Ich schicke Ihnen ein Angebot.",
         "I'll send you a quote.",
         "Angebot"
-      ]
+      ],
+      "d": 3
     },
     {
       "id": "n23",
@@ -321,7 +3752,8 @@
         "Der Roboter steht in der Werkstatt.",
         "The robot is in the workshop.",
         "Werkstatt"
-      ]
+      ],
+      "d": 3
     },
     {
       "id": "n24",
@@ -335,7 +3767,8 @@
         "Gib mir bitte das Werkzeug.",
         "Pass me the tool, please.",
         "Werkzeug"
-      ]
+      ],
+      "d": 3
     },
     {
       "id": "n25",
@@ -349,7 +3782,8 @@
         "Die Schraube ist zu locker.",
         "The screw is too loose.",
         "Schraube"
-      ]
+      ],
+      "d": 3
     },
     {
       "id": "n26",
@@ -363,7 +3797,8 @@
         "Das Zahnrad greift nicht richtig.",
         "The gear isn't meshing properly.",
         "Zahnrad"
-      ]
+      ],
+      "d": 3
     },
     {
       "id": "n27",
@@ -377,7 +3812,8 @@
         "Der Motor läuft ruhig.",
         "The motor runs quietly.",
         "Motor"
-      ]
+      ],
+      "d": 3
     },
     {
       "id": "n28",
@@ -391,7 +3827,8 @@
         "Die Steuerung reagiert zu langsam.",
         "The control system responds too slowly.",
         "Steuerung"
-      ]
+      ],
+      "d": 3
     },
     {
       "id": "n29",
@@ -405,7 +3842,8 @@
         "Der Sensor misst die Temperatur.",
         "The sensor measures the temperature.",
         "Sensor"
-      ]
+      ],
+      "d": 3
     },
     {
       "id": "n30",
@@ -419,7 +3857,8 @@
         "Die Messung war ungenau.",
         "The measurement was imprecise.",
         "Messung"
-      ]
+      ],
+      "d": 3
     },
     {
       "id": "n31",
@@ -433,7 +3872,8 @@
         "Der Versuch hat funktioniert.",
         "The test worked.",
         "Versuch"
-      ]
+      ],
+      "d": 3
     },
     {
       "id": "n32",
@@ -447,7 +3887,8 @@
         "Auf der Zeichnung fehlt eine Maßangabe.",
         "A dimension is missing from the drawing.",
         "Zeichnung"
-      ]
+      ],
+      "d": 3
     },
     {
       "id": "n33",
@@ -461,7 +3902,8 @@
         "Das Bauteil ist aus Aluminium.",
         "The component is made of aluminium.",
         "Bauteil"
-      ]
+      ],
+      "d": 3
     },
     {
       "id": "n34",
@@ -475,7 +3917,8 @@
         "Welcher Werkstoff ist am besten?",
         "Which material is best?",
         "Werkstoff"
-      ]
+      ],
+      "d": 3
     },
     {
       "id": "n35",
@@ -489,7 +3932,8 @@
         "Die Festigkeit reicht nicht aus.",
         "The strength isn't sufficient.",
         "Festigkeit"
-      ]
+      ],
+      "d": 3
     },
     {
       "id": "v01",
@@ -502,7 +3946,8 @@
         "Ich muss mich beim Bürgeramt anmelden.",
         "I have to register at the citizens' office.",
         "anmelden"
-      ]
+      ],
+      "d": 3
     },
     {
       "id": "v02",
@@ -515,7 +3960,8 @@
         "Wir beantragen eine Aufenthaltserlaubnis.",
         "We're applying for a residence permit.",
         "beantragen"
-      ]
+      ],
+      "d": 3
     },
     {
       "id": "v03",
@@ -528,7 +3974,8 @@
         "Unterschreiben Sie bitte hier.",
         "Please sign here.",
         "Unterschreiben"
-      ]
+      ],
+      "d": 3
     },
     {
       "id": "v04",
@@ -541,7 +3988,8 @@
         "Die Firma stellt zwei Ingenieure ein.",
         "The company is hiring two engineers.",
         "stellt"
-      ]
+      ],
+      "d": 3
     },
     {
       "id": "v05",
@@ -554,7 +4002,8 @@
         "Ich habe zum Monatsende gekündigt.",
         "I handed in my notice for the end of the month.",
         "gekündigt"
-      ]
+      ],
+      "d": 3
     },
     {
       "id": "v06",
@@ -567,7 +4016,8 @@
         "Der Sensor funktioniert nicht.",
         "The sensor isn't working.",
         "funktioniert"
-      ]
+      ],
+      "d": 3
     },
     {
       "id": "v07",
@@ -580,7 +4030,8 @@
         "Wir messen den Abstand.",
         "We're measuring the distance.",
         "messen"
-      ]
+      ],
+      "d": 3
     },
     {
       "id": "v08",
@@ -593,7 +4044,8 @@
         "Ich berechne die Kraft.",
         "I'm calculating the force.",
         "berechne"
-      ]
+      ],
+      "d": 3
     },
     {
       "id": "v09",
@@ -606,7 +4058,8 @@
         "Wir entwickeln einen neuen Antrieb.",
         "We're developing a new drive system.",
         "entwickeln"
-      ]
+      ],
+      "d": 3
     },
     {
       "id": "v10",
@@ -619,7 +4072,8 @@
         "Schließ bitte das Kabel an.",
         "Please plug in the cable.",
         "an"
-      ]
+      ],
+      "d": 3
     },
     {
       "id": "v11",
@@ -632,7 +4086,8 @@
         "Schalte die Maschine ein.",
         "Switch the machine on.",
         "ein"
-      ]
+      ],
+      "d": 3
     },
     {
       "id": "v12",
@@ -645,7 +4100,8 @@
         "Bitte schalte den Motor aus.",
         "Please switch the motor off.",
         "aus"
-      ]
+      ],
+      "d": 3
     },
     {
       "id": "v13",
@@ -658,7 +4114,8 @@
         "Kannst du mir das erklären?",
         "Can you explain that to me?",
         "erklären"
-      ]
+      ],
+      "d": 3
     },
     {
       "id": "v14",
@@ -684,7 +4141,8 @@
         "Ich brauche mehr Zeit.",
         "I need more time.",
         "brauche"
-      ]
+      ],
+      "d": 3
     },
     {
       "id": "v16",
@@ -697,7 +4155,8 @@
         "Das dauert zwei Wochen.",
         "That takes two weeks.",
         "dauert"
-      ]
+      ],
+      "d": 3
     },
     {
       "id": "v17",
@@ -723,7 +4182,8 @@
         "Hör bitte damit auf.",
         "Please stop that.",
         "auf"
-      ]
+      ],
+      "d": 1
     },
     {
       "id": "v19",
@@ -736,7 +4196,8 @@
         "Ich freue mich auf den Umzug.",
         "I'm looking forward to the move.",
         "freue"
-      ]
+      ],
+      "d": 1
     },
     {
       "id": "v20",
@@ -749,7 +4210,8 @@
         "Ich kümmere mich um die Anmeldung.",
         "I'll take care of the registration.",
         "kümmere"
-      ]
+      ],
+      "d": 1
     },
     {
       "id": "v21",
@@ -762,7 +4224,8 @@
         "Ich wohne seit einem Jahr hier.",
         "I've been living here for a year.",
         "wohne"
-      ]
+      ],
+      "d": 3
     },
     {
       "id": "v22",
@@ -788,7 +4251,8 @@
         "Ich hole dich am Bahnhof ab.",
         "I'll pick you up at the station.",
         "ab"
-      ]
+      ],
+      "d": 3
     },
     {
       "id": "v24",
@@ -801,7 +4265,8 @@
         "Wir besprechen das morgen.",
         "We'll discuss that tomorrow.",
         "besprechen"
-      ]
+      ],
+      "d": 3
     },
     {
       "id": "v25",
@@ -814,7 +4279,8 @@
         "Er baut einen Roboter.",
         "He's building a robot.",
         "baut"
-      ]
+      ],
+      "d": 3
     },
     {
       "id": "a01",
@@ -827,7 +4293,8 @@
         "Das ist nicht genau genug.",
         "That isn't precise enough.",
         "genau"
-      ]
+      ],
+      "d": 3
     },
     {
       "id": "a02",
@@ -879,7 +4346,8 @@
         "Ist das bis Freitag möglich?",
         "Is that possible by Friday?",
         "möglich"
-      ]
+      ],
+      "d": 1
     },
     {
       "id": "a06",
@@ -905,7 +4373,8 @@
         "Der Kollege ist sehr zuverlässig.",
         "That colleague is very reliable.",
         "zuverlässig"
-      ]
+      ],
+      "d": 3
     },
     {
       "id": "a08",
@@ -918,7 +4387,8 @@
         "Es wiegt ungefähr zwei Kilo.",
         "It weighs approximately two kilos.",
         "ungefähr"
-      ]
+      ],
+      "d": 3
     },
     {
       "id": "a09",
@@ -931,7 +4401,8 @@
         "Der Antrag ist dringend.",
         "The application is urgent.",
         "dringend"
-      ]
+      ],
+      "d": 3
     },
     {
       "id": "a10",
@@ -1069,7 +4540,8 @@
       "de": "Könnten Sie das bitte wiederholen?",
       "en": "Could you repeat that, please?",
       "lv": "A1",
-      "tp": "Sprechen"
+      "tp": "Sprechen",
+      "d": 3
     },
     {
       "id": "p02",
@@ -1117,7 +4589,8 @@
       "de": "Entschuldigung, ich habe eine Frage.",
       "en": "Excuse me, I have a question.",
       "lv": "A1",
-      "tp": "Sprechen"
+      "tp": "Sprechen",
+      "d": 3
     },
     {
       "id": "p08",
@@ -1133,7 +4606,8 @@
       "de": "Können wir Deutsch sprechen?",
       "en": "Can we speak German?",
       "lv": "A1",
-      "tp": "Sprechen"
+      "tp": "Sprechen",
+      "d": 3
     },
     {
       "id": "p10",
@@ -1181,7 +4655,8 @@
       "de": "Wo finde ich den Eingang?",
       "en": "Where do I find the entrance?",
       "lv": "A1",
-      "tp": "Sprechen"
+      "tp": "Sprechen",
+      "d": 3
     },
     {
       "id": "g01",
@@ -1194,7 +4669,8 @@
         "Ich fahre mit ___ Bus zur Arbeit.",
         "I take the bus to work.",
         "dem"
-      ]
+      ],
+      "d": 3
     },
     {
       "id": "g02",
@@ -1363,7 +4839,8 @@
         "Am Montag ___ ich einen Termin.",
         "On Monday I have an appointment.",
         "habe"
-      ]
+      ],
+      "d": 3
     },
     {
       "id": "g15",
@@ -1376,7 +4853,8 @@
         "Ich muss heute noch die Messung ___.",
         "I still have to do the measurement today.",
         "machen"
-      ]
+      ],
+      "d": 3
     },
     {
       "id": "n36",
@@ -1415,10 +4893,12 @@
       "lv": "A1",
       "tp": "Zeit",
       "s": [
-        "Ich arbeite vier Tage pro Woche.",
-        "I work four days a week.",
+        "Eine Woche hat sieben Tage.",
+        "A week has seven days.",
         "Woche"
-      ]
+      ],
+      "u": 17,
+      "em": "🗓️"
     },
     {
       "id": "n39",
@@ -1429,10 +4909,12 @@
       "lv": "A1",
       "tp": "Zeit",
       "s": [
-        "Wie war dein Tag?",
-        "How was your day?",
+        "Der Tag ist schön.",
+        "The day is beautiful.",
         "Tag"
-      ]
+      ],
+      "u": 17,
+      "em": "🌞"
     },
     {
       "id": "n40",
@@ -1513,10 +4995,12 @@
       "lv": "A1",
       "tp": "Menschen",
       "s": [
-        "Mein Freund kommt aus Hamburg.",
-        "My friend is from Hamburg.",
+        "Er ist mein Freund.",
+        "He is my friend.",
         "Freund"
-      ]
+      ],
+      "u": 5,
+      "em": "🤝"
     },
     {
       "id": "n46",
@@ -1527,10 +5011,12 @@
       "lv": "A1",
       "tp": "Menschen",
       "s": [
-        "Meine Familie wohnt in England.",
-        "My family lives in England.",
+        "Das ist meine Familie.",
+        "This is my family.",
         "Familie"
-      ]
+      ],
+      "u": 5,
+      "em": "👪"
     },
     {
       "id": "n47",
@@ -1541,10 +5027,12 @@
       "lv": "A1",
       "tp": "Menschen",
       "s": [
-        "Das Kind spielt im Garten.",
-        "The child is playing in the garden.",
+        "Das Kind isst Brot.",
+        "The child eats bread.",
         "Kind"
-      ]
+      ],
+      "u": 5,
+      "em": "🧒"
     },
     {
       "id": "n48",
@@ -1558,7 +5046,8 @@
         "Unser Nachbar ist sehr laut.",
         "Our neighbour is very loud.",
         "Nachbar"
-      ]
+      ],
+      "d": 1
     },
     {
       "id": "n49",
@@ -1572,7 +5061,8 @@
         "Der Chef ist heute nicht da.",
         "The boss isn't in today.",
         "Chef"
-      ]
+      ],
+      "d": 3
     },
     {
       "id": "n50",
@@ -1583,10 +5073,12 @@
       "lv": "A1",
       "tp": "Unterwegs",
       "s": [
-        "Die Stadt ist im Sommer voller Touristen.",
-        "The city is full of tourists in summer.",
+        "Die Stadt ist groß.",
+        "The city is big.",
         "Stadt"
-      ]
+      ],
+      "u": 15,
+      "em": "🏙️"
     },
     {
       "id": "n51",
@@ -1611,10 +5103,12 @@
       "lv": "A1",
       "tp": "Unterwegs",
       "s": [
-        "Wir wohnen in einer ruhigen Straße.",
-        "We live on a quiet street.",
+        "Die Straße ist alt.",
+        "The street is old.",
         "Straße"
-      ]
+      ],
+      "u": 15,
+      "em": "🛣️"
     },
     {
       "id": "n53",
@@ -1625,10 +5119,12 @@
       "lv": "A1",
       "tp": "Unterwegs",
       "s": [
-        "Mein Auto ist in der Werkstatt.",
-        "My car is at the garage.",
+        "Mein Auto ist neu.",
+        "My car is new.",
         "Auto"
-      ]
+      ],
+      "u": 15,
+      "em": "🚗"
     },
     {
       "id": "n54",
@@ -1639,10 +5135,12 @@
       "lv": "A1",
       "tp": "Unterwegs",
       "s": [
-        "Der Zug hat zwanzig Minuten Verspätung.",
-        "The train is twenty minutes late.",
+        "Der Zug ist schnell.",
+        "The train is fast.",
         "Zug"
-      ]
+      ],
+      "u": 15,
+      "em": "🚆"
     },
     {
       "id": "n55",
@@ -1656,7 +5154,8 @@
         "Wegen der Verspätung komme ich zu spät.",
         "Because of the delay I'll be late.",
         "Verspätung"
-      ]
+      ],
+      "d": 1
     },
     {
       "id": "n56",
@@ -1709,10 +5208,12 @@
       "lv": "A1",
       "tp": "Alltag",
       "s": [
-        "Ich habe kein Geld dabei.",
-        "I don't have any money on me.",
+        "Das ist mein Geld.",
+        "This is my money.",
         "Geld"
-      ]
+      ],
+      "u": 20,
+      "em": "💶"
     },
     {
       "id": "n60",
@@ -1726,7 +5227,8 @@
         "Wir haben ein kleines Problem.",
         "We have a small problem.",
         "Problem"
-      ]
+      ],
+      "d": 3
     },
     {
       "id": "n61",
@@ -1824,7 +5326,8 @@
         "Gesundheit ist das Wichtigste.",
         "Health is the most important thing.",
         "Gesundheit"
-      ]
+      ],
+      "d": 1
     },
     {
       "id": "n68",
@@ -1835,10 +5338,12 @@
       "lv": "A1",
       "tp": "Alltag",
       "s": [
-        "Wie ist das Wetter heute?",
-        "What's the weather like today?",
+        "Das Wetter ist gut.",
+        "The weather is good.",
         "Wetter"
-      ]
+      ],
+      "u": 12,
+      "em": "🌦️"
     },
     {
       "id": "n69",
@@ -1880,7 +5385,8 @@
         "Kannst du den Satz wiederholen?",
         "Can you repeat the sentence?",
         "Satz"
-      ]
+      ],
+      "d": 1
     },
     {
       "id": "n72",
@@ -1894,7 +5400,8 @@
         "Hast du Lust auf Kino?",
         "Do you fancy the cinema?",
         "Lust"
-      ]
+      ],
+      "d": 1
     },
     {
       "id": "n73",
@@ -1922,7 +5429,8 @@
         "Ich habe keine Ahnung.",
         "I have no idea.",
         "Ahnung"
-      ]
+      ],
+      "d": 1
     },
     {
       "id": "n75",
@@ -1936,7 +5444,8 @@
         "Was ist der Unterschied?",
         "What's the difference?",
         "Unterschied"
-      ]
+      ],
+      "d": 1
     },
     {
       "id": "n76",
@@ -1950,7 +5459,8 @@
         "Es gibt noch eine andere Möglichkeit.",
         "There's another option.",
         "Möglichkeit"
-      ]
+      ],
+      "d": 1
     },
     {
       "id": "n77",
@@ -1964,7 +5474,8 @@
         "Aus welchem Grund?",
         "For what reason?",
         "Grund"
-      ]
+      ],
+      "d": 1
     },
     {
       "id": "n78",
@@ -1978,7 +5489,8 @@
         "Die Aufgabe ist schwerer als gedacht.",
         "The task is harder than I thought.",
         "Aufgabe"
-      ]
+      ],
+      "d": 3
     },
     {
       "id": "n79",
@@ -1992,7 +5504,8 @@
         "Mein Ziel ist es, fließend Deutsch zu sprechen.",
         "My goal is to speak German fluently.",
         "Ziel"
-      ]
+      ],
+      "d": 3
     },
     {
       "id": "n80",
@@ -2006,7 +5519,8 @@
         "Die Stelle ist noch frei.",
         "The position is still open.",
         "Stelle"
-      ]
+      ],
+      "d": 3
     },
     {
       "id": "n81",
@@ -2020,7 +5534,8 @@
         "Das Ergebnis ist besser als erwartet.",
         "The result is better than expected.",
         "Ergebnis"
-      ]
+      ],
+      "d": 3
     },
     {
       "id": "n82",
@@ -2034,7 +5549,8 @@
         "Wir brauchen schnell eine Lösung.",
         "We need a solution fast.",
         "Lösung"
-      ]
+      ],
+      "d": 3
     },
     {
       "id": "n83",
@@ -2073,10 +5589,12 @@
       "lv": "A1",
       "tp": "Essen",
       "s": [
-        "Das Brot ist noch warm.",
-        "The bread is still warm.",
+        "Das Brot ist gut.",
+        "The bread is good.",
         "Brot"
-      ]
+      ],
+      "u": 3,
+      "em": "🍞"
     },
     {
       "id": "n86",
@@ -2087,10 +5605,12 @@
       "lv": "A1",
       "tp": "Essen",
       "s": [
-        "Ein Glas Wasser, bitte.",
-        "A glass of water, please.",
+        "Ich trinke Wasser.",
+        "I drink water.",
         "Wasser"
-      ]
+      ],
+      "u": 3,
+      "em": "💧"
     },
     {
       "id": "n87",
@@ -2101,10 +5621,12 @@
       "lv": "A1",
       "tp": "Essen",
       "s": [
-        "Wir haben keine Milch mehr.",
-        "We've run out of milk.",
+        "Die Milch ist hier.",
+        "The milk is here.",
         "Milch"
-      ]
+      ],
+      "u": 3,
+      "em": "🥛"
     },
     {
       "id": "n88",
@@ -2143,10 +5665,12 @@
       "lv": "A1",
       "tp": "Essen",
       "s": [
-        "Ich habe großen Hunger.",
-        "I'm really hungry.",
+        "Ich habe Hunger.",
+        "I am hungry.",
         "Hunger"
-      ]
+      ],
+      "u": 14,
+      "em": "😋"
     },
     {
       "id": "n91",
@@ -2171,10 +5695,11 @@
       "lv": "A1",
       "tp": "Zuhause",
       "s": [
-        "Mein Zimmer ist im ersten Stock.",
-        "My room is on the first floor.",
+        "Das ist mein Zimmer.",
+        "This is my room.",
         "Zimmer"
-      ]
+      ],
+      "u": 9
     },
     {
       "id": "n93",
@@ -2188,7 +5713,8 @@
         "Die Teller stehen im Schrank.",
         "The plates are in the cupboard.",
         "Schrank"
-      ]
+      ],
+      "d": 1
     },
     {
       "id": "n94",
@@ -2199,10 +5725,12 @@
       "lv": "A1",
       "tp": "Zuhause",
       "s": [
-        "Mach bitte die Tür zu.",
-        "Close the door, please.",
+        "Die Tür ist rot.",
+        "The door is red.",
         "Tür"
-      ]
+      ],
+      "u": 9,
+      "em": "🚪"
     },
     {
       "id": "n95",
@@ -2213,10 +5741,12 @@
       "lv": "A1",
       "tp": "Zuhause",
       "s": [
-        "Kann ich das Fenster aufmachen?",
-        "Can I open the window?",
+        "Das Fenster ist hier.",
+        "The window is here.",
         "Fenster"
-      ]
+      ],
+      "u": 9,
+      "em": "🪟"
     },
     {
       "id": "v26",
@@ -2226,10 +5756,12 @@
       "lv": "A1",
       "tp": "Alltag",
       "s": [
-        "Was machst du heute Abend?",
-        "What are you doing tonight?",
-        "machst"
-      ]
+        "Wir machen Kaffee.",
+        "We are making coffee.",
+        "machen"
+      ],
+      "u": 13,
+      "em": "🛠️"
     },
     {
       "id": "v27",
@@ -2239,10 +5771,12 @@
       "lv": "A1",
       "tp": "Alltag",
       "s": [
-        "Ich gehe jetzt nach Hause.",
-        "I'm going home now.",
-        "gehe"
-      ]
+        "Wir gehen nach Hause.",
+        "We are going home.",
+        "gehen"
+      ],
+      "u": 13,
+      "em": "🚶"
     },
     {
       "id": "v28",
@@ -2252,10 +5786,11 @@
       "lv": "A1",
       "tp": "Alltag",
       "s": [
-        "Woher kommst du?",
-        "Where are you from?",
-        "kommst"
-      ]
+        "Wir kommen aus Berlin.",
+        "We come from Berlin.",
+        "kommen"
+      ],
+      "u": 13
     },
     {
       "id": "v29",
@@ -2265,10 +5800,12 @@
       "lv": "A1",
       "tp": "Alltag",
       "s": [
-        "Siehst du das Schild da?",
-        "Can you see that sign there?",
-        "Siehst"
-      ]
+        "Wir sehen den Mond.",
+        "We see the moon.",
+        "sehen"
+      ],
+      "u": 13,
+      "em": "👀"
     },
     {
       "id": "v30",
@@ -2346,7 +5883,8 @@
         "Ich denke oft an dich.",
         "I often think about you.",
         "denke"
-      ]
+      ],
+      "d": 3
     },
     {
       "id": "v36",
@@ -2359,7 +5897,8 @@
         "Ich glaube, das stimmt.",
         "I think that's right.",
         "glaube"
-      ]
+      ],
+      "d": 3
     },
     {
       "id": "v37",
@@ -2385,7 +5924,8 @@
         "Kennst du ein gutes Restaurant?",
         "Do you know a good restaurant?",
         "Kennst"
-      ]
+      ],
+      "d": 3
     },
     {
       "id": "v39",
@@ -2421,10 +5961,12 @@
       "lv": "A1",
       "tp": "Essen",
       "s": [
-        "Was isst du zu Mittag?",
-        "What are you having for lunch?",
-        "isst"
-      ]
+        "Wir essen Brot.",
+        "We eat bread.",
+        "essen"
+      ],
+      "u": 3,
+      "em": "🍽️"
     },
     {
       "id": "v42",
@@ -2434,10 +5976,12 @@
       "lv": "A1",
       "tp": "Essen",
       "s": [
-        "Trinkst du Tee oder Kaffee?",
-        "Do you drink tea or coffee?",
-        "Trinkst"
-      ]
+        "Wir trinken Tee.",
+        "We drink tea.",
+        "trinken"
+      ],
+      "u": 3,
+      "em": "🥤"
     },
     {
       "id": "v43",
@@ -2447,10 +5991,12 @@
       "lv": "A1",
       "tp": "Alltag",
       "s": [
-        "Hast du gut geschlafen?",
-        "Did you sleep well?",
-        "geschlafen"
-      ]
+        "Die Kinder schlafen.",
+        "The children are sleeping.",
+        "schlafen"
+      ],
+      "u": 13,
+      "em": "😴"
     },
     {
       "id": "v44",
@@ -2486,10 +6032,12 @@
       "lv": "A1",
       "tp": "Alltag",
       "s": [
-        "Ich lerne jeden Tag zehn neue Wörter.",
-        "I learn ten new words every day.",
-        "lerne"
-      ]
+        "Wir lernen Deutsch.",
+        "We are learning German.",
+        "lernen"
+      ],
+      "u": 13,
+      "em": "📚"
     },
     {
       "id": "v47",
@@ -2499,10 +6047,12 @@
       "lv": "A1",
       "tp": "Alltag",
       "s": [
-        "Spielst du ein Instrument?",
-        "Do you play an instrument?",
-        "Spielst"
-      ]
+        "Die Kinder spielen.",
+        "The children are playing.",
+        "spielen"
+      ],
+      "u": 13,
+      "em": "🎮"
     },
     {
       "id": "v48",
@@ -2515,7 +6065,8 @@
         "Wo arbeitest du?",
         "Where do you work?",
         "arbeitest"
-      ]
+      ],
+      "d": 3
     },
     {
       "id": "v49",
@@ -2525,10 +6076,12 @@
       "lv": "A1",
       "tp": "Alltag",
       "s": [
-        "Ich kaufe noch schnell Brot.",
-        "I'm just quickly buying some bread.",
-        "kaufe"
-      ]
+        "Wir kaufen Brot.",
+        "We are buying bread.",
+        "kaufen"
+      ],
+      "u": 20,
+      "em": "🛍️"
     },
     {
       "id": "v50",
@@ -2538,10 +6091,12 @@
       "lv": "A1",
       "tp": "Alltag",
       "s": [
-        "Kann ich mit Karte bezahlen?",
-        "Can I pay by card?",
+        "Wir bezahlen jetzt.",
+        "We are paying now.",
         "bezahlen"
-      ]
+      ],
+      "u": 20,
+      "em": "💳"
     },
     {
       "id": "v51",
@@ -2551,10 +6106,12 @@
       "lv": "A1",
       "tp": "Alltag",
       "s": [
-        "Was kostet die Fahrkarte?",
-        "How much is the ticket?",
-        "kostet"
-      ]
+        "Was kosten die Schuhe?",
+        "How much are the shoes?",
+        "kosten"
+      ],
+      "u": 20,
+      "em": "🏷️"
     },
     {
       "id": "v52",
@@ -2567,7 +6124,8 @@
         "Ich suche eine neue Stelle.",
         "I'm looking for a new job.",
         "suche"
-      ]
+      ],
+      "d": 3
     },
     {
       "id": "v53",
@@ -2606,7 +6164,8 @@
         "Er antwortet nie auf meine E-Mails.",
         "He never replies to my emails.",
         "antwortet"
-      ]
+      ],
+      "d": 1
     },
     {
       "id": "v56",
@@ -2658,7 +6217,8 @@
         "Ich versuche es noch einmal.",
         "I'll try again.",
         "versuche"
-      ]
+      ],
+      "d": 1
     },
     {
       "id": "v60",
@@ -2671,7 +6231,8 @@
         "Ich habe meinen Schlüssel vergessen.",
         "I've forgotten my key.",
         "vergessen"
-      ]
+      ],
+      "d": 1
     },
     {
       "id": "v61",
@@ -2684,7 +6245,8 @@
         "Die Stadt gefällt mir sehr.",
         "I really like the city.",
         "gefällt"
-      ]
+      ],
+      "d": 1
     },
     {
       "id": "v62",
@@ -2697,7 +6259,8 @@
         "Wem gehört die Jacke?",
         "Whose jacket is this?",
         "gehört"
-      ]
+      ],
+      "d": 1
     },
     {
       "id": "v63",
@@ -2723,7 +6286,8 @@
         "Was ist passiert?",
         "What happened?",
         "passiert"
-      ]
+      ],
+      "d": 1
     },
     {
       "id": "v65",
@@ -2775,7 +6339,8 @@
         "Kommst du mit?",
         "Are you coming along?",
         "mit"
-      ]
+      ],
+      "d": 1
     },
     {
       "id": "v69",
@@ -2788,7 +6353,8 @@
         "Ich bereite mich auf das Gespräch vor.",
         "I'm preparing for the meeting.",
         "vor"
-      ]
+      ],
+      "d": 3
     },
     {
       "id": "v70",
@@ -2801,7 +6367,8 @@
         "Du siehst müde aus.",
         "You look tired.",
         "aus"
-      ]
+      ],
+      "d": 1
     },
     {
       "id": "v71",
@@ -2814,7 +6381,8 @@
         "Erinnerst du dich an mich?",
         "Do you remember me?",
         "Erinnerst"
-      ]
+      ],
+      "d": 1
     },
     {
       "id": "v72",
@@ -2827,7 +6395,8 @@
         "Ich kann mich nicht entscheiden.",
         "I can't decide.",
         "entscheiden"
-      ]
+      ],
+      "d": 1
     },
     {
       "id": "v73",
@@ -2840,7 +6409,8 @@
         "Ich habe eine Antwort bekommen.",
         "I got an answer.",
         "bekommen"
-      ]
+      ],
+      "d": 1
     },
     {
       "id": "v74",
@@ -2853,7 +6423,8 @@
         "Ich will Ingenieur werden.",
         "I want to become an engineer.",
         "werden"
-      ]
+      ],
+      "d": 1
     },
     {
       "id": "v75",
@@ -2866,7 +6437,8 @@
         "Der Laden öffnet um neun.",
         "The shop opens at nine.",
         "öffnet"
-      ]
+      ],
+      "d": 1
     },
     {
       "id": "v76",
@@ -2879,7 +6451,8 @@
         "Darf ich dein Handy benutzen?",
         "Can I use your phone?",
         "benutzen"
-      ]
+      ],
+      "d": 1
     },
     {
       "id": "v77",
@@ -2892,7 +6465,8 @@
         "Kannst du das reparieren?",
         "Can you repair that?",
         "reparieren"
-      ]
+      ],
+      "d": 3
     },
     {
       "id": "v78",
@@ -2918,7 +6492,8 @@
         "Ich will mein Deutsch verbessern.",
         "I want to improve my German.",
         "verbessern"
-      ]
+      ],
+      "d": 1
     },
     {
       "id": "v80",
@@ -2931,7 +6506,8 @@
         "Erzähl mal, wie war der Urlaub?",
         "Tell me, how was the holiday?",
         "Erzähl"
-      ]
+      ],
+      "d": 1
     },
     {
       "id": "v81",
@@ -2944,7 +6520,8 @@
         "Das stimmt nicht.",
         "That's not true.",
         "stimmt"
-      ]
+      ],
+      "d": 1
     },
     {
       "id": "v82",
@@ -2957,7 +6534,8 @@
         "Hat alles geklappt?",
         "Did everything work out?",
         "geklappt"
-      ]
+      ],
+      "d": 1
     },
     {
       "id": "v83",
@@ -2970,7 +6548,8 @@
         "Das schaffst du!",
         "You can do it!",
         "schaffst"
-      ]
+      ],
+      "d": 1
     },
     {
       "id": "v84",
@@ -2983,7 +6562,8 @@
         "Ich muss mich beeilen.",
         "I have to hurry.",
         "beeilen"
-      ]
+      ],
+      "d": 1
     },
     {
       "id": "v85",
@@ -2996,7 +6576,8 @@
         "Ich habe den Bus verpasst.",
         "I missed the bus.",
         "verpasst"
-      ]
+      ],
+      "d": 1
     },
     {
       "id": "v86",
@@ -3009,7 +6590,8 @@
         "Ich vermisse dich.",
         "I miss you.",
         "vermisse"
-      ]
+      ],
+      "d": 1
     },
     {
       "id": "a11",
@@ -3019,10 +6601,12 @@
       "lv": "A1",
       "tp": "Alltag",
       "s": [
-        "Das Essen ist richtig gut.",
-        "The food is really good.",
+        "Das ist gut.",
+        "That is good.",
         "gut"
-      ]
+      ],
+      "u": 1,
+      "em": "👍"
     },
     {
       "id": "a12",
@@ -3045,10 +6629,12 @@
       "lv": "A1",
       "tp": "Alltag",
       "s": [
-        "Die Wohnung ist groß und hell.",
-        "The flat is big and bright.",
+        "Das Haus ist groß.",
+        "The house is big.",
         "groß"
-      ]
+      ],
+      "u": 10,
+      "em": "🐘"
     },
     {
       "id": "a14",
@@ -3058,10 +6644,12 @@
       "lv": "A1",
       "tp": "Alltag",
       "s": [
-        "Das Zimmer ist leider sehr klein.",
-        "Unfortunately the room is very small.",
+        "Die Maus ist klein.",
+        "The mouse is small.",
         "klein"
-      ]
+      ],
+      "u": 10,
+      "em": "🐜"
     },
     {
       "id": "a15",
@@ -3071,10 +6659,12 @@
       "lv": "A1",
       "tp": "Alltag",
       "s": [
-        "Ist das Handy neu?",
-        "Is that phone new?",
+        "Das Bett ist neu.",
+        "The bed is new.",
         "neu"
-      ]
+      ],
+      "u": 10,
+      "em": "✨"
     },
     {
       "id": "a16",
@@ -3084,10 +6674,12 @@
       "lv": "A1",
       "tp": "Alltag",
       "s": [
-        "Das Haus ist über hundert Jahre alt.",
-        "The house is over a hundred years old.",
+        "Mein Vater ist alt.",
+        "My father is old.",
         "alt"
-      ]
+      ],
+      "u": 10,
+      "em": "👴"
     },
     {
       "id": "a17",
@@ -3097,10 +6689,12 @@
       "lv": "A1",
       "tp": "Alltag",
       "s": [
-        "Das ist mir zu teuer.",
-        "That's too expensive for me.",
+        "Das Auto ist teuer.",
+        "The car is expensive.",
         "teuer"
-      ]
+      ],
+      "u": 20,
+      "em": "💸"
     },
     {
       "id": "a18",
@@ -3110,10 +6704,12 @@
       "lv": "A1",
       "tp": "Alltag",
       "s": [
-        "Ich bin total müde.",
-        "I'm completely tired.",
+        "Ich bin müde.",
+        "I am tired.",
         "müde"
-      ]
+      ],
+      "u": 19,
+      "em": "🥱"
     },
     {
       "id": "a19",
@@ -3123,10 +6719,12 @@
       "lv": "A1",
       "tp": "Alltag",
       "s": [
-        "Ich bin heute krank.",
-        "I'm ill today.",
+        "Das Kind ist krank.",
+        "The child is ill.",
         "krank"
-      ]
+      ],
+      "u": 19,
+      "em": "🤒"
     },
     {
       "id": "a20",
@@ -3162,10 +6760,12 @@
       "lv": "A1",
       "tp": "Alltag",
       "s": [
-        "Du sprichst zu schnell für mich.",
-        "You're speaking too fast for me.",
+        "Das Pferd ist schnell.",
+        "The horse is fast.",
         "schnell"
-      ]
+      ],
+      "u": 10,
+      "em": "🐆"
     },
     {
       "id": "a23",
@@ -3175,10 +6775,12 @@
       "lv": "A1",
       "tp": "Alltag",
       "s": [
-        "Kannst du bitte langsam sprechen?",
-        "Can you speak slowly, please?",
+        "Die Kuh ist langsam.",
+        "The cow is slow.",
         "langsam"
-      ]
+      ],
+      "u": 10,
+      "em": "🐢"
     },
     {
       "id": "a24",
@@ -3188,10 +6790,12 @@
       "lv": "A1",
       "tp": "Alltag",
       "s": [
-        "Die Musik ist zu laut.",
-        "The music is too loud.",
+        "Die Stadt ist laut.",
+        "The city is loud.",
         "laut"
-      ]
+      ],
+      "u": 19,
+      "em": "📢"
     },
     {
       "id": "a25",
@@ -3204,7 +6808,8 @@
         "Sei bitte leise, das Baby schläft.",
         "Please be quiet, the baby's asleep.",
         "leise"
-      ]
+      ],
+      "d": 1
     },
     {
       "id": "a26",
@@ -3217,7 +6822,8 @@
         "Der Zug ist total voll.",
         "The train is completely full.",
         "voll"
-      ]
+      ],
+      "d": 1
     },
     {
       "id": "a27",
@@ -3230,7 +6836,8 @@
         "Die Flasche ist leer.",
         "The bottle is empty.",
         "leer"
-      ]
+      ],
+      "d": 1
     },
     {
       "id": "a28",
@@ -3240,10 +6847,12 @@
       "lv": "A1",
       "tp": "Menschen",
       "s": [
-        "Deine Kollegen sind echt nett.",
-        "Your colleagues are really nice.",
+        "Du bist nett.",
+        "You are nice.",
         "nett"
-      ]
+      ],
+      "u": 19,
+      "em": "😊"
     },
     {
       "id": "a29",
@@ -3256,7 +6865,8 @@
         "Die Gegend ist sehr ruhig.",
         "The area is very quiet.",
         "ruhig"
-      ]
+      ],
+      "d": 1
     },
     {
       "id": "a30",
@@ -3269,7 +6879,8 @@
         "Bist du sicher?",
         "Are you sure?",
         "sicher"
-      ]
+      ],
+      "d": 1
     },
     {
       "id": "a31",
@@ -3282,7 +6893,8 @@
         "Bist du bereit?",
         "Are you ready?",
         "bereit"
-      ]
+      ],
+      "d": 1
     },
     {
       "id": "a32",
@@ -3295,7 +6907,8 @@
         "Der Tag war echt anstrengend.",
         "The day was really exhausting.",
         "anstrengend"
-      ]
+      ],
+      "d": 1
     },
     {
       "id": "a33",
@@ -3308,7 +6921,8 @@
         "Das Buch ist total spannend.",
         "The book is really gripping.",
         "spannend"
-      ]
+      ],
+      "d": 1
     },
     {
       "id": "a34",
@@ -3318,10 +6932,12 @@
       "lv": "A1",
       "tp": "Essen",
       "s": [
-        "Der Kuchen ist lecker!",
-        "The cake is tasty!",
+        "Der Kuchen ist lecker.",
+        "The cake is tasty.",
         "lecker"
-      ]
+      ],
+      "u": 14,
+      "em": "🤤"
     },
     {
       "id": "a35",
@@ -3334,7 +6950,8 @@
         "Danke, ich bin satt.",
         "Thanks, I'm full.",
         "satt"
-      ]
+      ],
+      "d": 1
     },
     {
       "id": "a36",
@@ -3347,7 +6964,8 @@
         "Der Zug ist heute pünktlich.",
         "The train is on time today.",
         "pünktlich"
-      ]
+      ],
+      "d": 1
     },
     {
       "id": "a37",
@@ -3373,7 +6991,8 @@
         "Gemüse ist gesund.",
         "Vegetables are healthy.",
         "gesund"
-      ]
+      ],
+      "d": 1
     },
     {
       "id": "a39",
@@ -3383,10 +7002,12 @@
       "lv": "A1",
       "tp": "Menschen",
       "s": [
-        "Ich bin sehr glücklich hier.",
-        "I'm very happy here.",
+        "Ich bin glücklich.",
+        "I am happy.",
         "glücklich"
-      ]
+      ],
+      "u": 19,
+      "em": "😄"
     },
     {
       "id": "a40",
@@ -3396,10 +7017,12 @@
       "lv": "A1",
       "tp": "Alltag",
       "s": [
-        "Das Wetter ist heute schön.",
-        "The weather is nice today.",
+        "Das Haus ist schön.",
+        "The house is beautiful.",
         "schön"
-      ]
+      ],
+      "u": 10,
+      "em": "🌹"
     },
     {
       "id": "a41",
@@ -3409,10 +7032,12 @@
       "lv": "A1",
       "tp": "Alltag",
       "s": [
-        "Im Winter ist es hier sehr kalt.",
-        "It's very cold here in winter.",
+        "Das Wasser ist kalt.",
+        "The water is cold.",
         "kalt"
-      ]
+      ],
+      "u": 10,
+      "em": "🧊"
     },
     {
       "id": "a42",
@@ -3422,10 +7047,12 @@
       "lv": "A1",
       "tp": "Alltag",
       "s": [
-        "Ist es draußen warm?",
-        "Is it warm outside?",
+        "Der Tee ist warm.",
+        "The tea is warm.",
         "warm"
-      ]
+      ],
+      "u": 10,
+      "em": "♨️"
     },
     {
       "id": "a43",
@@ -3477,7 +7104,8 @@
         "Ich bin gerade in der Bahn.",
         "I'm on the train right now.",
         "gerade"
-      ]
+      ],
+      "d": 1
     },
     {
       "id": "d04",
@@ -3490,7 +7118,8 @@
         "Eigentlich habe ich keine Zeit.",
         "Actually, I don't have time.",
         "Eigentlich"
-      ]
+      ],
+      "d": 1
     },
     {
       "id": "d05",
@@ -3542,7 +7171,8 @@
         "Das ist ziemlich teuer.",
         "That's quite expensive.",
         "ziemlich"
-      ]
+      ],
+      "d": 1
     },
     {
       "id": "d09",
@@ -3555,7 +7185,8 @@
         "Ich bin fast da.",
         "I'm almost there.",
         "fast"
-      ]
+      ],
+      "d": 1
     },
     {
       "id": "d10",
@@ -3568,7 +7199,8 @@
         "Ich komme sofort.",
         "I'm coming right away.",
         "sofort"
-      ]
+      ],
+      "d": 1
     },
     {
       "id": "d11",
@@ -3659,7 +7291,8 @@
         "Endlich ist Wochenende!",
         "Finally it's the weekend!",
         "Endlich"
-      ]
+      ],
+      "d": 1
     },
     {
       "id": "d18",
@@ -3672,7 +7305,8 @@
         "Beeil dich, sonst verpassen wir den Zug.",
         "Hurry up, otherwise we'll miss the train.",
         "sonst"
-      ]
+      ],
+      "d": 1
     },
     {
       "id": "d19",
@@ -3685,7 +7319,8 @@
         "Ich bin unterwegs nach Hause.",
         "I'm on my way home.",
         "unterwegs"
-      ]
+      ],
+      "d": 1
     },
     {
       "id": "d20",
@@ -3698,7 +7333,8 @@
         "Ich habe genug gegessen.",
         "I've eaten enough.",
         "genug"
-      ]
+      ],
+      "d": 1
     },
     {
       "id": "d21",
@@ -3711,7 +7347,8 @@
         "Das ist überhaupt nicht schlimm.",
         "That's not bad at all.",
         "überhaupt"
-      ]
+      ],
+      "d": 1
     },
     {
       "id": "d22",
@@ -3724,7 +7361,8 @@
         "Übrigens, morgen ist Feiertag.",
         "By the way, tomorrow is a public holiday.",
         "Übrigens"
-      ]
+      ],
+      "d": 1
     },
     {
       "id": "d23",
@@ -3737,7 +7375,8 @@
         "Das ist halt so.",
         "That's just the way it is.",
         "halt"
-      ]
+      ],
+      "d": 1
     },
     {
       "id": "d24",
@@ -3750,7 +7389,8 @@
         "Schau mal!",
         "Have a look!",
         "mal"
-      ]
+      ],
+      "d": 1
     },
     {
       "id": "d25",
@@ -3763,7 +7403,8 @@
         "Komm doch mit!",
         "Why don't you come along!",
         "doch"
-      ]
+      ],
+      "d": 1
     },
     {
       "id": "d26",
@@ -3789,7 +7430,8 @@
         "Lass uns draußen sitzen.",
         "Let's sit outside.",
         "draußen"
-      ]
+      ],
+      "d": 1
     },
     {
       "id": "d28",
@@ -3815,7 +7457,8 @@
         "Zuerst trinke ich einen Kaffee.",
         "First I'll have a coffee.",
         "Zuerst"
-      ]
+      ],
+      "d": 1
     },
     {
       "id": "d30",
@@ -3828,7 +7471,8 @@
         "Danach gehe ich ins Bett.",
         "After that I'm going to bed.",
         "Danach"
-      ]
+      ],
+      "d": 1
     },
     {
       "id": "k10",
@@ -3906,7 +7550,8 @@
         "Ich bin müde, aber glücklich.",
         "I'm tired but happy.",
         "aber"
-      ]
+      ],
+      "d": 3
     },
     {
       "id": "k16",
@@ -3932,7 +7577,8 @@
         "Erst essen wir, dann gehen wir spazieren.",
         "First we eat, then we go for a walk.",
         "dann"
-      ]
+      ],
+      "d": 3
     },
     {
       "id": "k18",
@@ -3945,7 +7591,8 @@
         "Kaffee oder Tee?",
         "Coffee or tea?",
         "oder"
-      ]
+      ],
+      "d": 3
     },
     {
       "id": "p16",
@@ -4626,7 +8273,8 @@
         "des"
       ],
       "ans": "den",
-      "why": "sehen takes the accusative. Only masculine words change: der becomes den."
+      "why": "sehen takes the accusative. Only masculine words change: der becomes den.",
+      "d": 3
     },
     {
       "id": "c02",
@@ -4642,7 +8290,8 @@
         "Des"
       ],
       "ans": "Der",
-      "why": "The bus is doing the action, so it's nominative: der."
+      "why": "The bus is doing the action, so it's nominative: der.",
+      "d": 3
     },
     {
       "id": "c03",
@@ -4658,7 +8307,8 @@
         "eine"
       ],
       "ans": "einen",
-      "why": "haben takes the accusative. der Termin becomes einen Termin."
+      "why": "haben takes the accusative. der Termin becomes einen Termin.",
+      "d": 3
     },
     {
       "id": "c04",
@@ -4674,7 +8324,8 @@
         "einer"
       ],
       "ans": "eine",
-      "why": "die Wohnung is feminine. In the accusative it stays eine."
+      "why": "die Wohnung is feminine. In the accusative it stays eine.",
+      "d": 3
     },
     {
       "id": "c05",
@@ -4690,7 +8341,8 @@
         "keinem"
       ],
       "ans": "keinen",
-      "why": "der Hunger, accusative: keinen. kein works just like ein."
+      "why": "der Hunger, accusative: keinen. kein works just like ein.",
+      "d": 3
     },
     {
       "id": "c06",
@@ -4706,7 +8358,8 @@
         "meine"
       ],
       "ans": "meinen",
-      "why": "der Schlüssel, accusative: meinen. mein has the same endings as ein."
+      "why": "der Schlüssel, accusative: meinen. mein has the same endings as ein.",
+      "d": 3
     },
     {
       "id": "c07",
@@ -4722,7 +8375,8 @@
         "der"
       ],
       "ans": "dem",
-      "why": "mit always takes the dative. das Fahrrad becomes dem Fahrrad."
+      "why": "mit always takes the dative. das Fahrrad becomes dem Fahrrad.",
+      "d": 3
     },
     {
       "id": "c08",
@@ -4930,7 +8584,8 @@
         "zu der"
       ],
       "ans": "zum",
-      "why": "zu takes the dative. der Bahnhof becomes dem Bahnhof. zu + dem = zum."
+      "why": "zu takes the dative. der Bahnhof becomes dem Bahnhof. zu + dem = zum.",
+      "d": 3
     },
     {
       "id": "c21",
@@ -4946,7 +8601,8 @@
         "zu das"
       ],
       "ans": "zur",
-      "why": "zu takes the dative. die Post becomes der Post. zu + der = zur."
+      "why": "zu takes the dative. die Post becomes der Post. zu + der = zur.",
+      "d": 3
     },
     {
       "id": "c22",
@@ -4978,7 +8634,8 @@
         "mein"
       ],
       "ans": "mich",
-      "why": "anrufen takes the accusative: mich."
+      "why": "anrufen takes the accusative: mich.",
+      "d": 3
     },
     {
       "id": "c24",
@@ -5042,7 +8699,8 @@
         "sein"
       ],
       "ans": "ihn",
-      "why": "kennen takes the accusative. er becomes ihn."
+      "why": "kennen takes the accusative. er becomes ihn.",
+      "d": 3
     },
     {
       "id": "c28",
@@ -5168,7 +8826,8 @@
         "dein"
       ],
       "ans": "dir",
-      "why": "es geht takes the dative. Wie geht es dir?"
+      "why": "es geht takes the dative. Wie geht es dir?",
+      "d": 3
     },
     {
       "id": "c36",
@@ -5327,7 +8986,8 @@
         "neuem"
       ],
       "ans": "neuen",
-      "why": "In the dative, after dem, der or einem, the ending is always -en."
+      "why": "In the dative, after dem, der or einem, the ending is always -en.",
+      "d": 3
     },
     {
       "id": "e08",
@@ -5343,7 +9003,8 @@
         "kleines"
       ],
       "ans": "kleinen",
-      "why": "Dative (einer): the ending is -en."
+      "why": "Dative (einer): the ending is -en.",
+      "d": 3
     },
     {
       "id": "e09",
@@ -5375,7 +9036,8 @@
         "schwarzer"
       ],
       "ans": "schwarzen",
-      "why": "No article, so the adjective takes the ending den would have: -en."
+      "why": "No article, so the adjective takes the ending den would have: -en.",
+      "d": 3
     },
     {
       "id": "e11",
@@ -5391,7 +9053,8 @@
         "Kaltes"
       ],
       "ans": "Kaltes",
-      "why": "No article, so the adjective takes the ending das would have: -es."
+      "why": "No article, so the adjective takes the ending das would have: -es.",
+      "d": 3
     },
     {
       "id": "e12",
@@ -5407,7 +9070,8 @@
         "frischen"
       ],
       "ans": "frisches",
-      "why": "No article. das Brot, so the adjective ends in -es."
+      "why": "No article. das Brot, so the adjective ends in -es.",
+      "d": 3
     },
     {
       "id": "e13",
@@ -5439,7 +9103,8 @@
         "freundlicher"
       ],
       "ans": "freundlichen",
-      "why": "mit takes the dative. Plural, no article: -en. You'll write this at the end of every formal email."
+      "why": "mit takes the dative. Plural, no article: -en. You'll write this at the end of every formal email.",
+      "d": 3
     },
     {
       "id": "e15",

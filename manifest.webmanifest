@@ -1,13 +1,13 @@
 {
-  "name": "Täglich — Deutsch",
+  "name": "Täglich: Deutsch",
   "short_name": "Täglich",
-  "description": "Daily German with spaced repetition and typed recall.",
+  "description": "Learn German from hello, a few minutes a day.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#F4F0E8",
-  "theme_color": "#F4F0E8",
+  "background_color": "#071A20",
+  "theme_color": "#071A20",
   "lang": "de",
   "icons": [
     {

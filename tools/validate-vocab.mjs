@@ -38,13 +38,22 @@ try {
 
 const items = Array.isArray(doc) ? doc : doc.items;
 if (!Array.isArray(items)) {
-  console.error('vocab.json must be {"schemaVersion":1,"items":[...]} or a bare array.');
+  console.error('vocab.json must be {"schemaVersion":2,"units":[...],"tips":[...],"items":[...]} or a bare array.');
   process.exit(1);
 }
 if (!items.length) {
   console.error("vocab.json has no items — the app would have nothing to teach.");
   process.exit(1);
 }
+
+const units = doc.units || [];
+const tips = doc.tips || [];
+const unitNos = new Set(units.map(u => u.u));
+if (unitNos.size !== units.length) errors.push("units: two stations share the same u");
+units.forEach((u, i) => {
+  if (!Number.isInteger(u.u) || !u.name || !u.en || !u.em) errors.push(`units[${i}]: needs u (whole number), name, en and em`);
+  else if (!items.some(it => it.u === u.u)) errors.push(`units[${i}] (${u.name}): no word has u: ${u.u}`);
+});
 
 const seen = new Map();
 items.forEach((it, i) => {
@@ -62,6 +71,14 @@ items.forEach((it, i) => {
   if (typeof it.lv === "string" && !LEVELS.includes(it.lv)) {
     err(i, id, `lv must be one of ${LEVELS.join(", ")} (got ${JSON.stringify(it.lv)})`);
   }
+
+  // u puts a word on the beginner path; d says how hard it is inside its level
+  if (it.u !== undefined) {
+    if (!unitNos.has(it.u)) err(i, id, `u: ${it.u} is not one of the stations in units`);
+    if (it.lv !== "A1") err(i, id, "words on the beginner path (u) must be A1");
+    if (!it.s) err(i, id, "words on the beginner path (u) need a sentence s");
+  }
+  if (it.d !== undefined && ![1, 2, 3].includes(it.d)) err(i, id, `d must be 1 (easy), 2 or 3 (hard), got ${JSON.stringify(it.d)}`);
 
   // nouns drive the der/die/das drill and the gender colour coding
   if (it.t === "n") {
@@ -125,6 +142,23 @@ items.forEach((it, i) => {
   }
 });
 
+// short lessons: a card to read, then questions that rotate each time it returns
+const tipIds = new Set();
+tips.forEach((t, i) => {
+  const say = msg => errors.push(`tips[${i}]${t.id ? ` (${t.id})` : ""}: ${msg}`);
+  if (!t.id || tipIds.has(t.id)) say("needs a unique id");
+  tipIds.add(t.id);
+  if (!LEVELS.includes(t.lv)) say("lv must be a CEFR level");
+  if (t.u === undefined ? ![1, 2, 3].includes(t.d) : !unitNos.has(t.u)) say("needs u (a station) or d (1-3): when it may first appear");
+  if (!t.title || !Array.isArray(t.lines) || !t.lines.length || !Array.isArray(t.ex) || !t.ex.length) say("needs title, lines and ex");
+  if (!Array.isArray(t.q) || t.q.length < 2) say("needs at least 2 questions in q");
+  else t.q.forEach((q, j) => {
+    if (typeof q.de !== "string" || q.de.split("___").length !== 2) say(`q[${j}].de needs exactly one ___ gap`);
+    if (!q.en) say(`q[${j}] needs en`);
+    if (!Array.isArray(q.opts) || new Set(q.opts).size !== q.opts.length || q.opts.length < 2 || !q.opts.includes(q.ans)) say(`q[${j}] needs at least 2 different opts that include ans`);
+  });
+});
+
 const fmt = (label, list) => list.length ? `\n${label}:\n  ${list.join("\n  ")}` : "";
 
 if (errors.length) {
@@ -138,7 +172,7 @@ items.forEach(it => {
   byLevel[it.lv] = (byLevel[it.lv] || 0) + 1;
   byType[it.t] = (byType[it.t] || 0) + 1;
 });
-console.log(`vocab.json OK — ${items.length} items, ${seen.size} unique ids`);
+console.log(`vocab.json OK — ${items.length} items, ${seen.size} unique ids, ${units.length} stations, ${tips.length} short lessons`);
 console.log(`  by level: ${LEVELS.filter(l => byLevel[l]).map(l => `${l}=${byLevel[l]}`).join("  ")}`);
 console.log(`  by type:  ${TYPES.filter(t => byType[t]).map(t => `${t}=${byType[t]}`).join("  ")}`);
 if (warnings.length) console.log(fmt("Warnings", warnings).trimStart());

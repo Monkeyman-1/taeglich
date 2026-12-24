@@ -1,4 +1,4 @@
-const CACHE = "taeglich-v14";
+const CACHE = "taeglich-v20";
 const FILES = ["./", "./index.html", "./vocab.json", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./icon-512-maskable.png"];
 self.addEventListener("install", (e) => {
   self.skipWaiting();
@@ -41,7 +41,7 @@ self.addEventListener("fetch", (e) => {
   );
 });
 
-/* ---------- local reminders (best-effort, no server involved) ---------- */
+/* ---------- reminders ---------- */
 function idbGetState() {
   return new Promise((resolve) => {
     const req = indexedDB.open("taeglich-notif", 1);
@@ -60,7 +60,7 @@ function idbGetState() {
     req.onerror = () => resolve(null);
   });
 }
-function idbPutState(doc) {
+function idbPutState(doc, key) {
   return new Promise((resolve) => {
     const req = indexedDB.open("taeglich-notif", 1);
     req.onupgradeneeded = () => req.result.createObjectStore("state");
@@ -68,7 +68,7 @@ function idbPutState(doc) {
       const db = req.result;
       try {
         const tx = db.transaction("state", "readwrite");
-        tx.objectStore("state").put(doc, "current");
+        tx.objectStore("state").put(doc, key || "current");
         tx.oncomplete = () => resolve();
         tx.onerror = () => resolve();
       } catch (e) {
@@ -78,6 +78,47 @@ function idbPutState(doc) {
     req.onerror = () => resolve();
   });
 }
+// Real push, sent by .github/workflows/reminders.yml while the app is closed. It
+// has no payload; the wording is chosen here from what this phone knows. Chrome
+// requires every push to show something, so a day already done gets a quiet line.
+async function onPush() {
+  const doc = (await idbGetState()) || {};
+  const today = new Date().toISOString().slice(0, 10);
+  const away = doc.lastDay ? Math.round((Date.parse(today) - Date.parse(doc.lastDay)) / 86400000) : 0;
+  // the saved count only resets at the next session, so a missed day means 0 here
+  const streak = away > 1 ? 0 : doc.streak || 0;
+  const days = streak + (streak === 1 ? " Tag" : " Tage");
+  let title = "Zeit für Deutsch · time for German";
+  let body = streak > 0 ? days + " Streak. Keep it going, a few minutes is enough." : "A few minutes is enough. Los geht's!";
+  const done = doc.lastDay === today;
+  // after a lapse the evening push has nothing new to say, so it doesn't buzz again
+  const quiet = done || (away > 1 && doc.lastNotified === today);
+  if (done) {
+    title = "Heute geschafft · done for today";
+    body = days + " Streak. Bis morgen · see you tomorrow.";
+  } else if (doc.streakOn && streak > 0 && new Date().getHours() >= 20) {
+    title = "Dein Streak ist in Gefahr · streak at risk";
+    body = days + " Streak ends tonight. One quick session saves it.";
+  } else if (away >= 7) {
+    title = "Lange nicht gesehen · long time no see";
+    body = "It's been " + (away < 14 ? away + " days" : Math.floor(away / 7) + " weeks") + ". Your words need a refresh, so let's bring them back.";
+  } else if (away > 1) {
+    title = "Weißt du es noch? · still remember?";
+    body = "It's been " + away + " days. Catch your last words before they slip.";
+  }
+  await self.registration.showNotification(title, {
+    body,
+    icon: "icon-192.png",
+    tag: "taeglich-reminder",
+    renotify: !quiet,
+    silent: quiet
+  });
+  await idbPutState(Date.now(), "lastPush");
+  if (doc.lastDay !== undefined) await idbPutState({ ...doc, lastNotified: today });
+}
+self.addEventListener("push", (e) => e.waitUntil(onPush()));
+
+// Fallback without push: Chrome decides if and when this runs.
 async function checkAndNotify() {
   const doc = await idbGetState();
   if (!doc) return;

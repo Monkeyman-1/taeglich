@@ -1,0 +1,47 @@
+name: Reminders
+
+# Pushes the daily reminder to the phone. See tools/send-reminder.mjs.
+# Scheduled runs only happen on the default branch, often start late, and are
+# switched off by GitHub after 60 days without repository activity.
+on:
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One at a time, so two runs can't both send the same reminder.
+concurrency:
+  group: reminders-${{ github.event_name }}
+  cancel-in-progress: false
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - uses: actions/cache/restore@v4
+        with:
+          path: .push-state.json
+          key: push-state-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: push-state-
+      - id: before
+        run: echo "hash=$(sha256sum .push-state.json 2>/dev/null | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - name: Send reminders
+        env:
+          PUSH_CODE: ${{ secrets.PUSH_CODE }}
+          SEND_NOW: ${{ github.event_name == 'workflow_dispatch' && '1' || '' }}
+        run: node tools/send-reminder.mjs
+      - id: after
+        if: always()
+        run: echo "hash=$(sha256sum .push-state.json 2>/dev/null | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/save@v4
+        if: always() && steps.after.outputs.hash != steps.before.outputs.hash
+        with:
+          path: .push-state.json
+          key: push-state-${{ github.run_id }}-${{ github.run_attempt }}

@@ -1,6 +1,6 @@
 # Täglich — Deutsch
 
-A daily German practice app (spaced repetition, typed recall) built as a single-page, installable PWA. No build step — `index.html` is the whole app, and `vocab.json` is the word list.
+A German app that starts from hello: short lessons that teach before they ask, spaced repetition, mini games, and a night city where every word learned lights a window. Built as a single-page, installable PWA. No build step — `index.html` is the whole app, and `vocab.json` is the word list.
 
 > Changing the code or adding words? Read **[CLAUDE.md](CLAUDE.md)** first — it documents the data schema, how cards are generated, and the caching rules that decide whether your change ever reaches a phone.
 
@@ -51,11 +51,30 @@ workflow only fires for the branches listed in `.github/workflows/deploy.yml`,
 and GitHub Pages will only publish from the repository's **default** branch —
 a push to any other branch builds nothing, however healthy the commit looks.
 
+## Reminders on your phone
+
+A web app cannot wake itself up, so reminders are sent from outside: the
+`Reminders` workflow pushes to the phone through Chrome, even with the app closed.
+
+1. In the app, open **Einstellungen → Erinnerungen**, tap **Handy verbinden**,
+   choose your times, then **Code kopieren**.
+2. On GitHub, **Settings → Secrets and variables → Actions → New repository
+   secret**. Name it `PUSH_CODE` and paste the code.
+3. **Actions → Reminders → Run workflow** sends a test push straight away.
+
+Changed a time, switched a reminder on or off, or reinstalled the app? Copy the
+code again and update the secret. To stop all pushes, delete the secret.
+
+GitHub may start scheduled runs late, so a reminder can occasionally be delayed
+or missed. It also switches schedules off after 60 days without repository
+activity; re-enable it on the Actions page. If the phone loses its subscription,
+the workflow run fails with a message saying to reconnect.
+
 ## Sound
 
 Every cue the app plays is defined in one place: the `CUES` table in the
 `sound effects` section of `index.html`, played through the single `useSound`
-hook that all five practice modes share. To retune a sound, change its entry in
+hook that lessons and games share. To retune a sound, change its entry in
 `CUES` — don't schedule oscillators at the call site, or modes will drift apart.
 
 Cues are mixed for a phone speaker rather than headphones: everything sits above
