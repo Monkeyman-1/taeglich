@@ -1,4 +1,4 @@
-const CACHE = "taeglich-v15";
+const CACHE = "taeglich-v20";
 const FILES = ["./", "./index.html", "./vocab.json", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./icon-512-maskable.png"];
 self.addEventListener("install", (e) => {
   self.skipWaiting();

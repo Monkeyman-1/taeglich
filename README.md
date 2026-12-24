@@ -1,6 +1,6 @@
 # Täglich — Deutsch
 
-A daily German practice app (spaced repetition, typed recall) built as a single-page, installable PWA. No build step — `index.html` is the whole app, and `vocab.json` is the word list.
+A German app that starts from hello: short lessons that teach before they ask, spaced repetition, mini games, and a night city where every word learned lights a window. Built as a single-page, installable PWA. No build step — `index.html` is the whole app, and `vocab.json` is the word list.
 
 > Changing the code or adding words? Read **[CLAUDE.md](CLAUDE.md)** first — it documents the data schema, how cards are generated, and the caching rules that decide whether your change ever reaches a phone.
 
@@ -74,7 +74,7 @@ the workflow run fails with a message saying to reconnect.
 
 Every cue the app plays is defined in one place: the `CUES` table in the
 `sound effects` section of `index.html`, played through the single `useSound`
-hook that all five practice modes share. To retune a sound, change its entry in
+hook that lessons and games share. To retune a sound, change its entry in
 `CUES` — don't schedule oscillators at the call site, or modes will drift apart.
 
 Cues are mixed for a phone speaker rather than headphones: everything sits above

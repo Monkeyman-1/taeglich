@@ -34,6 +34,7 @@ Nothing else. No code change is needed, and the UI adapts on its own:
   is derived from the data, not hardcoded.
 - A new `tp` (topic) becomes a filter chip automatically.
 - Cards are generated from `t` — see the table below.
+- Set `d` if the word is easy or hard for its level (see "The path").
 
 ### Item schema
 
@@ -116,16 +117,56 @@ sentence shown after every answer, right or wrong. Keep it short and concrete.
 - Exactly one `___`. `opts` are shuffled by the app and must include `ans`.
 - Don't offer a distractor that is also correct (`am Kino` next to `im Kino`).
 
-Topics that contain `o` or `c` cards lead the new-card rotation every day
-(`SKILL_KINDS` in `buildSession`), so each session has some sentence work next
-to the new words. The word topics take turns behind them.
+Drills join the daily lesson one at a time, once their tier is open (below).
+
+### The path: stations, tiers and `d`
+
+Learners start from zero, so words open in order. This is all driven by the data:
+
+- `units` in `vocab.json` lists the beginner stations. A word joins one with
+  `"u": 3`; it must be A1 and have a very simple sentence, using only words from
+  earlier stations. Give it a picture with `"em": "🍞"` if a clear emoji exists.
+- Every other word has a difficulty inside its level: `"d": 1` easy, `2` (default),
+  `3` hard. Level plus difficulty is a *tier* (`A1-1`, `A1-2`, … see `tierOf`),
+  and the app cuts each tier into stations of nine by itself.
+- `openTiers()` opens a level's tier 2 at 50% and its tier 3 at 75%, together with
+  tier 1 of the next level. The level test is offered at 90%. Tiers never close.
+- A word in a closed tier is never asked, but its progress is kept.
+
+### Short lessons (`tips`)
+
+A tip is a read-only card followed by one or two of its questions. It keeps coming
+back with different questions until three of the last four were right.
+
+```jsonc
+{
+  "id": "t03", "lv": "A1", "u": 4,   // u: first station it may follow, or d: 1-3 for a tier
+  "title": "a = ein or eine",
+  "lines": ["der and das words take ein. die words take eine."],  // one or two short lines
+  "ex": [["der Hund → ein Hund", "a dog"]],
+  "q": [{ "de": "Das ist ___ Hund.", "en": "This is a dog.", "opts": ["ein", "eine"], "ans": "ein" }]
+}
+```
+
+### How a lesson behaves
+
+`buildLesson()` returns a fixed number of questions (`save.lessonLen`). These rules
+come from the learner, so don't undo them:
+
+- Teach first: a new word, or one that has faded, is shown before it is asked.
+- A miss comes back twice in another form, for at most `MAX_MISSES` words. After
+  that it waits until tomorrow. A lesson must always end.
+- der/die/das is never a blind guess: three nouns are shown in their colours, then
+  two are asked, and `genderWhy()` gives the reason.
+- After `WARMUP_AFTER` days away the first lesson is a refresher with no new words.
+- New words slow down while many reviews are waiting.
 
 ### The feed
 
 The feed (`/* ---------- feed ---------- */` in `index.html`) picks its own words
 from `vocab.json`, so new words join it with no code change. Two optional extras:
 
-- Give a drawable word an emoji in `FEED_PIC`. Words with a picture come first.
+- A word with a picture (`em`) shows it. The feed only uses words from open tiers.
 - Riddles are in `FEED_HOOKS` and short rules in `FEED_RULES`. A riddle `id` is
   saved against progress, so never reuse or change one.
 
@@ -141,7 +182,7 @@ served as static content. Don't introduce JSX — the code is written as
 transpiles it.
 
 **Data loads before the first render.** `ITEMS`, `CARDS`, `ITEM_BY_ID`,
-`LEARN_ITEMS`, `LEARN_TOPICS` and `USED_LEVELS` are `let` bindings filled by
+`LEARN_ITEMS`, `LEARN_TOPICS`, `USED_LEVELS`, `UNITS`, `TIERS` and `TIPS` are `let` bindings filled by
 `initVocab()` after `vocab.json` arrives, then the app renders. Read them inside
 components or functions, never at module scope — at module scope they are still
 empty. If you need a new derived collection, build it inside `initVocab()`.
@@ -173,10 +214,14 @@ until the user sets them up again.
    bilingual `Deutsch · english` label convention.
 2. Colours come from `C` (`C.signal`, `C.paper`, `C.muted`, `C.ok`, `C.warn`,
    `C.bad`, …) which map to CSS variables. Never hardcode a hex — it breaks the
-   dark theme and the four accent options.
+   other themes (neon, day, dark) and the four accent options.
 3. Screens are registered in `App`'s `screen` state and reached with `nav(name)`;
    `navBack()` uses browser history so Android's back button works.
-4. New persisted state goes in `DEFAULT_SAVE` and is written through `commit()`,
+4. Games are one entry in `GAMES` plus a component in `GAME_VIEWS`; they call
+   `onEnd` once. All rounds finish in `finishRound()`, which owns bags, bests and
+   newly opened tiers. Anything that counts as practice goes through `touchDay()`,
+   which owns the streak and its freezes.
+5. New persisted state goes in `DEFAULT_SAVE` and is written through `commit()`,
    which saves and mirrors to the notification worker.
 
 ## Testing
