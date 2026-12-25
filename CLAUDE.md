@@ -278,12 +278,15 @@ from `vocab.json`, so new words join it with no code change. Two optional extras
 - Rules are the `tips` from the lessons, picked by `pickTip()` and saved in `save.tips`, so the feed and
   the lessons share one record. A question on it follows a few cards later.
 - A rule or grammar card holds for a few seconds the first time (`feedHold()`). Fun facts never do.
+- How a word is asked follows how well it sits (`feedStep()`, `FEED_STEPS`): true or false and choices for a
+  shaky word, letters for one on its way, and typing, gaps and listening for one he knows. He asked for the step
+  up to be obvious, so those cards carry a "Harder" badge. After a miss it comes back easier.
 - Three cards a stretch are tiny games (`FEED_GAMES`), using only words already met.
 - Riddles are in `FEED_HOOKS`. A riddle `id` is
   saved against progress, so never reuse or change one.
 
-- `facts` in `vocab.json` are read once and come back a few cards later as true or false,
-  then on later visits until two right in a row. No code change is needed for a new one.
+- `facts` in `vocab.json` are read once. Odd words, sayings and grammar (`k` word, satz, gram) come back as true or false
+  until two right in a row, then rest two weeks. Trivia (`land`) is never asked (`factAsks()`): the learner only wants to read it. No code change is needed for a new one.
   der/die/das and other rules belong in `tips`, not here. `yes` and `no` come back days later, so each names its own word or phrase (never "You say it when …"). Every fact must be true and checked against a source; leave it out if you can't.
 - The raccoon in the feed only takes words with a `save.miss` entry (got wrong before).
 

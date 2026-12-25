@@ -4528,12 +4528,12 @@ function ShopFront({ closed }) {
 /* The German keyboard for the shop. The phone's own keyboard suggests words, which
    would give the answer away, so the shop brings its own. */
 const KEYS = ["qwertyuiopü", "asdfghjklöä", "zxcvbnmß"]; // y and z sit where a British phone has them
-function Keys({ onKey, onBack, onGo, ready, bad }) {
+function Keys({ onKey, onBack, onGo, ready, bad, go = "Buy" }) {
   const hold = ev => ev.preventDefault(); // keeps the box focused
   const key = (label, fn, flex, extra) => e("button", { key: label, className: "kb", onMouseDown: hold, onClick: fn, style: { flex, background: bad === label ? "var(--bad)" : undefined }, ...extra }, label);
   return e("div", { className: "kbd" },
     KEYS.map((row, k) => e("div", { key: row }, row.split("").map(ch => key(ch, () => onKey(ch), 1)), k === 2 && onBack && key("⌫", onBack, 1.6, { "aria-label": "Delete" }))),
-    onGo && e("div", null, key("space", () => onKey(" "), 3), key("Buy", onGo, 2, { className: "kb go", disabled: !ready })));
+    onGo && e("div", null, key("space", () => onKey(" "), 3), key(go, onGo, 2, { className: "kb go", disabled: !ready })));
 }
 const ARTICLES = ["der", "die", "das"];
 /* What was typed, checked against the shelves. The item whose word is closest is the one
@@ -5725,8 +5725,17 @@ const FEED_XP = 4;
 const FEED_FACTS_PER_ROUND = 4;
 const FEED_WEIGHT = 0.5; // a feed answer moves a word half as far as a game or a lesson
 const FEED_MEETS = 4; // right answers here before a new word counts as met
-const FEED_SKILL = { pick: ["mean"], say: ["mean"], spell: ["spell", "use"] };
-const FEED_FORMS = ["pick", "say", "spell", "art"];
+const FEED_SKILL = { yn: ["mean"], pick: ["mean"], say: ["mean"], spell: ["spell", "use"], type: ["mean", "spell"], gap: ["use", "spell"], hear: ["hear", "spell"] };
+/* How a word is asked depends on how well it sits: true or false and choices for a shaky
+   one, letters for one on its way, and typing with no help for one he knows. */
+const FEED_STEPS = [{ yn: 2.5, pick: 2, say: 1, art: 0.4 }, { spell: 2, say: 1, art: 0.5, pick: 0.4, yn: 0.1 }, { type: 2.5, gap: 2, hear: 1.2 }];
+const FEED_FORMS = Object.keys(FEED_SKILL).concat("art");
+const FEED_HARD = Object.keys(FEED_STEPS[2]);
+const feedStep = (it, save) => {
+  const k = known(it, save);
+  if (save.miss[it.id]) return k >= 0.5 ? 1 : 0;
+  return k >= 0.5 ? 2 : k >= 0.25 ? 1 : 0;
+};
 const BLANK_FEED = {
   w: {}, // itemId -> { n shown, r right, x wrong, t last seen }
   fmt: {}, // card type -> { s shown, a answered }
@@ -5779,6 +5788,8 @@ const feedHold = (card, save) => {
   if (card.type === "fact" && card.fact.k === "gram" && !feed.facts[card.fact.id]) return Math.min(6000, 1200 + 180 * card.fact.t.split(" ").length);
   return 0;
 };
+// trivia about Germany is only for reading; true or false is for what teaches German
+const factAsks = f => f.k !== "land";
 const factCard = (fact, again) => {
   const truth = Math.random() < 0.5;
   return { type: "tf", fact, truth, line: truth ? fact.yes : fact.no, again };
@@ -5820,7 +5831,8 @@ function feedSpellTarget(it) {
 }
 function feedFormOk(it, form) {
   if (form === "art") return it.t === "n";
-  if (form === "spell") return !!feedSpellTarget(it);
+  if (form === "spell" || form === "gap") return !!feedSpellTarget(it);
+  if (form === "type" || form === "hear") return tileable(it.de);
   return true;
 }
 // the words of every open station, in path order, so the feed never runs ahead of the lessons
@@ -5829,12 +5841,14 @@ function feedWordPool(save) {
   return UNITS.filter(u => open[u.key]).reduce((a, u) => a.concat(areaOpen(save, u) ? u.items : u.items.filter(it => isSeen(it, save.prog))), []).filter(it => it.t !== "p" && it.t !== "k");
 }
 // Words worth asking again: missed ones first, then those left alone longest.
-function feedReviewPool(feed, now) {
-  return Object.keys(feed.w).filter(id => ITEM_BY_ID[id]).map(id => {
-    const s = feed.w[id];
-    const gap = (now - s.t) / (DAY * Math.pow(2, Math.min(s.r, 6)));
-    return { id, score: gap + s.x / (1 + s.r) };
-  }).sort((a, b) => b.score - a.score).map(x => x.id);
+function feedReviewPool(items, save, now) {
+  const feed = feedOf(save);
+  const score = it => {
+    const s = feed.w[it.id];
+    if (!s) return 1.5 + (save.miss[it.id] || 0) / 2; // met in a lesson or a game, never here
+    return (now - s.t) / (DAY * Math.pow(2, Math.min(s.r, 6))) + s.x / (1 + s.r);
+  };
+  return items.map(it => [it, score(it) + Math.random() * 0.3]).sort((a, b) => b[1] - a[1]).map(x => x[0]);
 }
 function feedOptions(it, field) {
   const right = it[field];
@@ -5850,6 +5864,11 @@ function feedOptions(it, field) {
 function feedWordCard(it, form) {
   const card = { type: form, itemId: it.id };
   if (form === "pick") card.opts = feedOptions(it, "en");
+  if (form === "yn") {
+    card.truth = Math.random() < 0.5;
+    card.shown = card.truth ? it.en : feedOptions(it, "en").find(x => x !== it.en);
+  }
+  if (form === "gap") card.word = feedSpellTarget(it);
   if (form === "say") card.opts = feedOptions(it, "de");
   if (form === "spell") {
     card.word = feedSpellTarget(it);
@@ -5857,10 +5876,13 @@ function feedWordCard(it, form) {
   }
   return card;
 }
-const feedNextForm = (it, not) => {
-  const forms = FEED_FORMS.filter(f => f !== not && feedFormOk(it, f));
-  // der/die/das half as often as the rest: it only helps in small doses
-  return pickWeighted(forms.map(f => [f, f === "art" ? 0.5 : 1]));
+// `most` caps how hard it may get; `taste` makes a kind he keeps skipping rarer
+const feedNextForm = (it, save, run, { not, most = 2, taste = () => 1 } = {}) => {
+  for (let step = Math.min(most, feedStep(it, save)); step >= 0; step--) {
+    const forms = Object.entries(FEED_STEPS[step]).filter(([f]) => f !== not && feedFormOk(it, f) && (f !== "hear" || save.soundOn && !run.quiet));
+    if (forms.length) return pickWeighted(forms.map(([f, w]) => [f, w * taste(f)]));
+  }
+  return "pick";
 };
 /* Decides card number `n`. `run` is this visit's scratchpad and is changed
    here: `pending` holds cards promised for later as { at, itemId, form }. */
@@ -5921,7 +5943,9 @@ function feedMakeCard(n, save, run) {
   const words = feedWordPool(save);
   // words learned elsewhere are not news here
   const news = words.filter(it => !feed.w[it.id] && run.used[it.id] === undefined && known(it, save) < 0.4);
-  const old = feedReviewPool(feed, now).filter(id => rested(id) && known(ITEM_BY_ID[id], save) < 0.7);
+  const met = feedReviewPool(words.filter(it => rested(it.id) && (feed.w[it.id] || isSeen(it, save.prog))), save, now);
+  const old = met.filter(it => feedStep(it, save) < 2);
+  const sure = met.filter(it => feedStep(it, save) === 2);
   const hooks = freshHooks();
   // answered / shown, smoothed, so one skipped card can't bury a type for good
   const taste = type => {
@@ -5929,9 +5953,10 @@ function feedMakeCard(n, save, run) {
     return 0.4 + (f.a + 2) / (f.s + 3);
   };
   const facts = openFacts(save).filter(f => rested(f.id));
-  const newFacts = facts.filter(f => !feed.facts[f.id] && f.k !== run.factKind);
+  const newFacts = facts.filter(f => (!feed.facts[f.id] || !factAsks(f) && now - feed.facts[f.id].t > 30 * DAY) && f.k !== run.factKind);
   // facts seen before come back as a question: those not yet right twice first, then the oldest
-  const oldFacts = facts.filter(f => feed.facts[f.id]).sort((a, b) => (feed.facts[a.id].r > 1) - (feed.facts[b.id].r > 1) || feed.facts[a.id].t - feed.facts[b.id].t);
+  // one he has right twice rests for two weeks
+  const oldFacts = facts.filter(f => factAsks(f) && feed.facts[f.id] && (feed.facts[f.id].r < 2 || now - feed.facts[f.id].t > 14 * DAY)).sort((a, b) => (feed.facts[a.id].r > 1) - (feed.facts[b.id].r > 1) || feed.facts[a.id].t - feed.facts[b.id].t);
   const shaky = Object.values(feed.w).filter(w => w.n && w.r < 2).length + run.fresh;
   const tip = pickTip(save, openTiers(save), t => !rested(t.id));
   const choices = [];
@@ -5939,6 +5964,7 @@ function feedMakeCard(n, save, run) {
   if (oldFacts.length && run.recalls < (newFacts.length ? 1 : 3) && run.last !== "tf") choices.push(["recall", 1.2]);
   if (news.length && run.fresh < FEED_NEW_PER_ROUND && shaky < FEED_SHAKY) choices.push(["word", 3]);
   if (old.length) choices.push(["review", 2.5]);
+  if (sure.length) choices.push(["sure", 2]);
   if (hooks.length && run.hooks < 3 && run.last !== "hook") choices.push(["hook", (n === 0 ? 50 : 1.2) * taste("hook")]);
   if (tip && run.last !== "rule" && run.last !== "ask" && run.rules < 2 && n > 1) choices.push(["rule", 3]);
   if (!choices.length) choices.push(["free", 1]);
@@ -5953,7 +5979,7 @@ function feedMakeCard(n, save, run) {
     run.used[fact.id] = n;
     run.factKind = kind;
     run.facts += 1;
-    run.pending.push({ at: n + 3 + Math.floor(Math.random() * 3), fact });
+    if (factAsks(fact)) run.pending.push({ at: n + 3 + Math.floor(Math.random() * 3), fact });
     return wrap({ type, fact });
   }
   if (type === "recall") {
@@ -5986,17 +6012,16 @@ function feedMakeCard(n, save, run) {
     run.used[it.id] = n;
     run.fresh += 1;
     run.lastItem = it.id;
-    const first = feedNextForm(it, "spell");
+    const first = feedNextForm(it, save, run, { most: 0 });
     run.pending.push({ at: n + 2, itemId: it.id, form: first });
-    run.pending.push({ at: n + 6, itemId: it.id, form: feedNextForm(it, first) });
+    run.pending.push({ at: n + 6, itemId: it.id, form: feedSpellTarget(it) ? "spell" : feedNextForm(it, save, run, { not: first, most: 0 }) });
     return wrap({ type, itemId: it.id });
   }
   // review, or free play once everything open has been used in this visit
-  const id = type === "review" ? randomOf(old.slice(0, 4)) : (randomOf(words.filter(it => rested(it.id))) || randomOf(words)).id;
-  run.used[id] = n;
-  run.lastItem = id;
-  const it = ITEM_BY_ID[id];
-  const form = pickWeighted(FEED_FORMS.filter(f => feedFormOk(it, f)).map(f => [f, taste(f) * (f === "spell" ? 1.6 : f === "art" ? 0.5 : 1)]));
+  const it = type === "review" ? randomOf(old.slice(0, 4)) : type === "sure" ? randomOf(sure.slice(0, 8)) : randomOf(words.filter(x => rested(x.id))) || randomOf(words);
+  run.used[it.id] = n;
+  run.lastItem = it.id;
+  const form = feedNextForm(it, save, run, { taste });
   run.last = form;
   return wrap(feedWordCard(it, form));
 }
@@ -6013,7 +6038,7 @@ const feedShade = (color, pct) => "color-mix(in oklab, " + color + " calc(" + pc
 // blends, and a noun's card turns its gender colour once the article is known.
 const feedBlend = (a, b) => "color-mix(in oklab, " + a + ", " + b + ")";
 const FEED_GAME_TONE = { raid: feedBlend(C.bad, C.warn), lights: feedBlend(C.der, C.ok), flash: feedBlend(C.die, C.warn) };
-const FEED_TONE = { word: C.signal, hook: C.warn, rule: feedBlend(C.das, C.der), ask: feedBlend(C.das, C.der), fact: feedBlend(C.das, C.warn), tf: feedBlend(C.die, C.signal), spell: feedBlend(C.der, C.das), pick: feedBlend(C.der, C.die), say: feedBlend(C.der, C.die), art: C.signal };
+const FEED_TONE = { word: C.signal, hook: C.warn, rule: feedBlend(C.das, C.der), ask: feedBlend(C.das, C.der), fact: feedBlend(C.das, C.warn), tf: feedBlend(C.die, C.signal), spell: feedBlend(C.der, C.das), type: feedBlend(C.bad, C.die), gap: feedBlend(C.bad, C.die), hear: feedBlend(C.bad, C.die), yn: feedBlend(C.die, C.signal), pick: feedBlend(C.der, C.die), say: feedBlend(C.der, C.die), art: C.signal };
 function FeedOptions({ opts, right, picked, onPick, label }) {
   const e = React.createElement;
   return e("div", { className: "flex flex-col gap-2 w-full", style: { marginTop: "min(24px, 2.6vh)" } }, opts.map(o => {
@@ -6061,6 +6086,36 @@ function FeedSpell({ card, it, done, onDone }) {
       style: { width: 50, height: 54, borderRadius: 12, fontSize: 22, fontWeight: 700, background: shake === i ? C.bad : C.onfeed, color: shake === i ? C.onfeed : C.feedbase, opacity: used.includes(i) ? 0.15 : 1, transform: shake === i ? "translateX(5px)" : "none" }
     }, ch))));
 }
+// typed from nothing on our own keyboard, since the phone's would suggest the word
+function FeedType({ card, it, answer, onAnswer, onQuiet, speak }) {
+  const [text, setText] = useState("");
+  const [note, setNote] = useState("");
+  const [quiet, setQuiet] = useState(false);
+  const hear = card.type === "hear" && !quiet;
+  const noun = it.t === "n" && card.type !== "gap";
+  const want = card.type === "gap" ? card.word : noun && !hear ? fullDe(it) : it.de;
+  const go = () => {
+    const got = fold(text.trim());
+    if (noun && !hear && !/^(der|die|das) +\S/.test(got)) return setNote("Start with der, die or das.");
+    // by ear the article is welcome but not needed
+    onAnswer(got === fold(want) || hear && noun && got === fold(fullDe(it)), text.trim());
+  };
+  const write = t => {
+    setNote("");
+    const line = t.replace(/^ +/, "").slice(0, 26);
+    setText(noun ? line.replace(/^(der|die|das)( +)(\S)/i, (_, a, gap, ch) => a + gap + ch.toUpperCase()) : line); // nouns take a capital
+  };
+  const line = answer ? answer.ok ? want : answer.pick || "…" : text;
+  const box = e("span", { lang: "de", style: { borderBottom: "3px solid " + C.onfeed, fontWeight: 700, padding: "0 4px", textDecoration: answer && !answer.ok ? "line-through" : "none", whiteSpace: "pre" } }, line || "\u2007\u2007\u2007\u2007");
+  return e("div", null,
+    card.type === "gap" ? e("div", null, e("div", { lang: "de", style: { fontFamily: SERIF, fontSize: 26, lineHeight: 1.4 } }, clozeSentence(it).split("___")[0], box, clozeSentence(it).split("___")[1]), e("div", { style: { opacity: 0.85, fontSize: 15, marginTop: 8 } }, it.s[1]))
+      : e("div", null,
+        hear && !answer ? e("div", { className: "flex items-center gap-3" }, e("button", { onClick: () => speak(it.de), "aria-label": "Hear it again", style: { fontSize: 26, width: 64, height: 64, borderRadius: 99, background: C.onfeed } }, "🔊"), e("button", { onClick: () => { setQuiet(true); onQuiet(); }, style: { padding: 12, fontSize: 14, textDecoration: "underline" } }, "Can't listen now"))
+          : e("div", { style: { fontFamily: SERIF, fontSize: it.en.length > 14 ? 28 : 38, lineHeight: 1.15 } }, it.em ? it.em + " " : "", it.en),
+        e("div", { style: { fontSize: 26, marginTop: 14, minHeight: 40 } }, box)),
+    !answer && e("div", { role: "status", style: { minHeight: 22, fontSize: 14, marginTop: 6 } }, note || (noun && !hear ? "with der, die or das" : "")),
+    !answer && e(Keys, { onKey: ch => write(text + ch), onBack: () => write(text.slice(0, -1)), onGo: go, ready: !!text.trim(), go: "Check" }));
+}
 /* ---------- games inside the feed ----------
    Three cards of every round are tiny games with words already met: win a missed word
    back from the raccoon, light four windows, or four quick true-or-falses. Each calls
@@ -6079,7 +6134,7 @@ function feedGameCard(kind, save, run) {
     run.played[it.id] = true;
     return { ...feedWordCard(it, "spell"), type: "game", game: kind, itemId: undefined, items: [it.id], opts: feedOptions(it, "de") };
   }
-  const items = pool.slice(0, 4);
+  const items = pool.filter(it => feedStep(it, save) < 2).slice(0, 4); // too easy for words he knows
   if (items.length < 4) return null;
   items.forEach(it => run.played[it.id] = true);
   const ids = items.map(it => it.id);
@@ -6180,14 +6235,15 @@ function FeedFlash({ card, answer, onDone, sound }) {
 const FACT_LABEL = { land: "Deutschland · about Germany", word: "Komische Wörter · odd words", satz: "Das sagt man so · people say this", gram: "So geht Deutsch · how German works" };
 const FEED_GAME_VIEWS = { raid: FeedRaid, lights: FeedLights, flash: FeedFlash };
 
-function FeedCard({ card, answer, onAnswer, speak, sound }) {
+function FeedCard({ card, answer, onAnswer, onQuiet, speak, sound }) {
   const e = React.createElement;
   const it = card.itemId ? ITEM_BY_ID[card.itemId] : null;
-  const articleShown = it && it.t === "n" && (answer || card.type === "word" || card.type === "pick");
+  const articleShown = it && it.t === "n" && (answer || card.type === "word" || card.type === "pick" || card.type === "yn");
   const tone = articleShown ? GCOL[it.art] : card.game ? FEED_GAME_TONE[card.game] : FEED_TONE[card.type];
   const pic = card.hook ? card.hook.pic : card.fact ? card.fact.pic : it ? it.em : null;
   const label = {
     word: "Neues Wort · new word", pick: "Was heißt das? · what is it?", say: "Auf Deutsch? · in German?",
+    yn: "Stimmt das? · true or not?", type: "Schreib es auf Deutsch · write it in German", gap: "Was fehlt? · type the missing word", hear: "Schreib, was du hörst · type what you hear",
     spell: "Buchstabiere · spell it", art: "der, die, das?", hook: card.promised ? "Die Auflösung · you wanted to know" : "Rate mal · take a guess",
     fact: card.fact && FACT_LABEL[card.fact.k], tf: "Stimmt das? · true or not?",
     rule: "Kurz gemerkt · quick rule", ask: "Weißt du's noch? · remember the rule?", game: { raid: "Waschbär-Alarm · raccoon raid", lights: "Stromausfall · power cut", flash: "Blitzrunde · four quick ones" }[card.game]
@@ -6202,12 +6258,14 @@ function FeedCard({ card, answer, onAnswer, speak, sound }) {
     const f = card.fact;
     body = [picture(100), e("div", { style: { fontFamily: SERIF, fontSize: f.t.length > 90 ? 26 : 30, lineHeight: 1.3 } }, f.t),
       f.de && e("button", { onClick: () => speak(f.de), className: "rounded-xl px-4 py-3 text-left", style: { marginTop: 22, background: "color-mix(in oklab, " + C.onfeed + " 14%, transparent)", border: "1px solid color-mix(in oklab, " + C.onfeed + " 30%, transparent)", fontSize: 20, fontWeight: 700 } }, "🔊 " + f.de)];
-  } else if (card.type === "tf") {
+  } else if (FEED_HARD.includes(card.type)) {
+    body = [e(FeedType, { key: "type", card, it, answer, onAnswer, onQuiet, speak })];
+  } else if (card.type === "tf" || card.type === "yn") {
     const key = (yes, de, en) => {
       const right = answer && yes === card.truth, bad = answer && yes === answer.pick && !right;
       return e("button", { key: de, disabled: !!answer, onClick: () => onAnswer(yes === card.truth, yes), className: "flex-1 rounded-xl", style: { minHeight: 84, fontSize: 21, fontWeight: 700, border: "2px solid " + C.onfeed, background: right ? C.onfeed : bad ? feedShade(C.bad, 90) : "color-mix(in oklab, " + C.onfeed + " 14%, transparent)", color: right ? C.feedbase : C.onfeed } }, (right ? "✓ " : bad ? "✕ " : "") + de, e("div", { style: { fontSize: 14, fontWeight: 500 } }, en));
     };
-    body = [picture(84), e("div", { style: { fontFamily: SERIF, fontSize: 32, lineHeight: 1.25 } }, card.line),
+    body = [card.type === "tf" ? picture(84) : big(fullDe(it)), e("div", { style: { fontFamily: SERIF, fontSize: card.type === "tf" ? 32 : 26, marginTop: card.type === "tf" ? 0 : 12, lineHeight: 1.25 } }, card.type === "tf" ? card.line : "means “" + card.shown + "”"),
       e("div", { className: "flex gap-3", style: { marginTop: 26 } }, key(true, "Stimmt!", "true"), key(false, "Quatsch!", "nonsense"))];
   } else if (card.type === "word") {
     body = [picture(92), big(fullDe(it)), e("div", { style: { fontSize: 21, marginTop: 10 } }, it.en),
@@ -6243,6 +6301,7 @@ function FeedCard({ card, answer, onAnswer, speak, sound }) {
     : it && it.t === "n" ? fullDe(it) + " · " + it.en + (card.type === "art" ? ". " + genderWhy(it) : "")
     : it ? it.de + " · " + it.en : "";
   return e("div", { className: "flex flex-col justify-center", style: { height: "100%", padding: "76px 24px 60px", color: C.onfeed, background: "linear-gradient(165deg, " + feedShade(tone, 92) + " 0%, " + feedShade(tone, 42) + " 100%)", overflow: "hidden" } },
+    FEED_HARD.includes(card.type) && e("div", { style: { marginBottom: 10 } }, e("span", { style: { display: "inline-block", padding: "5px 13px", borderRadius: 99, background: C.onfeed, color: C.feedbase, fontWeight: 800, fontSize: 14 } }, "💪 Harder: you know this word")),
     e(Eyebrow, { color: C.onfeed }, card.again ? "Nochmal, anders · once more, a new way" : label),
     e("div", { style: { marginTop: 18 } }, ...body),
     answer && e("div", { role: "status", style: { marginTop: 20, fontSize: 16, lineHeight: 1.5 } },
@@ -6316,6 +6375,7 @@ function Feed({ save, commit, onExit, speak, sound }) {
       return { ...s, feed: next };
     });
     if (card.type === "word" && save.soundOn) speak(fullDe(ITEM_BY_ID[card.itemId]));
+    if (card.type === "hear" && !run.current.quiet) speak(ITEM_BY_ID[card.itemId].de);
     if (card.type === "fact" && card.fact.de && save.soundOn) speak(card.fact.de);
   }, [at]);
 
@@ -6337,12 +6397,13 @@ function Feed({ save, commit, onExit, speak, sound }) {
     if (card.itemId && !ok && !card.again) {
       const it = ITEM_BY_ID[card.itemId];
       const p = run.current.pending.filter(x => x.itemId !== it.id);
-      const first = feedNextForm(it, card.type);
-      p.push({ at: at + 3, itemId: it.id, form: first, again: true }, { at: at + 7, itemId: it.id, form: feedNextForm(it, first), again: true });
+      const first = feedNextForm(it, save, run.current, { not: card.type, most: 1 }); // easier after a miss
+      p.push({ at: at + 3, itemId: it.id, form: first, again: true }, { at: at + 7, itemId: it.id, form: feedNextForm(it, save, run.current, { not: first, most: 1 }), again: true });
       run.current.pending = p;
     }
     if (card.tip && !ok && !card.again) run.current.pending.push({ at: at + 3, tip: card.tip, not: card.q, again: true });
     if (card.fact && !ok && !card.again) run.current.pending.push({ at: at + 4, fact: card.fact, again: true });
+    const kind = card.type === "hear" && run.current.quiet ? "type" : card.type;
     commit(s0 => {
       const s = touchDay(s0);
       const f = feedOf(s);
@@ -6363,7 +6424,7 @@ function Feed({ save, commit, onExit, speak, sound }) {
         ...s, ...credit, feed: next,
         shop: pfand ? { ...s.shop, pfand: s.shop.pfand + pfand } : s.shop,
         tips: card.tip ? tipAnswered(s, card.tip.id, ok, now) : s.tips,
-        skills: card.itemId && FEED_SKILL[card.type] ? recordSkills(s.skills, ITEM_BY_ID[card.itemId], FEED_SKILL[card.type], ok ? FEED_WEIGHT : 0) : (marks || []).reduce((all, [it, ks, right]) => recordSkills(all, it, ks.filter(k => skillsOf(it).includes(k)), right ? FEED_WEIGHT : 0), s.skills),
+        skills: card.itemId && FEED_SKILL[kind] ? recordSkills(s.skills, ITEM_BY_ID[card.itemId], FEED_SKILL[kind], ok ? FEED_WEIGHT : 0) : (marks || []).reduce((all, [it, ks, right]) => recordSkills(all, it, ks.filter(k => skillsOf(it).includes(k)), right ? FEED_WEIGHT : 0), s.skills),
         xp: s.xp + ((ok ? FEED_XP : 0) + bonus) * xpFactor(s),
         hist: { ...s.hist, [day]: (s.hist[day] || 0) + 1 },
         dayStats: { ...s.dayStats, [day]: { ...today, right: today.right + (ok ? 1 : 0), total: today.total + 1 } }
@@ -6386,7 +6447,7 @@ function Feed({ save, commit, onExit, speak, sound }) {
           }
         }
       }, (holding ? cards.slice(0, at + 1) : cards).map((c, i) => e("section", { key: c.key, className: "feed-card", "aria-hidden": i !== at, inert: i !== at ? "" : undefined },
-        Math.abs(i - at) <= 2 && e(FeedCard, { card: c, answer: answers[c.key], onAnswer, speak, sound })))),
+        Math.abs(i - at) <= 2 && e(FeedCard, { card: c, answer: answers[c.key], onAnswer, onQuiet: () => run.current.quiet = true, speak, sound })))),
       e("div", { className: "flex items-center gap-3", style: { position: "absolute", top: "env(safe-area-inset-top)", left: 0, right: 0, padding: "16px 18px" } },
         e("button", { onClick: onExit, "aria-label": "Schließen · close", style: { fontSize: 20, width: 40, height: 40 } }, "✕"),
         e("div", { className: "flex flex-1 gap-1", role: "progressbar", "aria-valuemin": 0, "aria-valuemax": FEED_TANK, "aria-valuenow": filled, "aria-label": "Answers until the next bottles" }, Array.from({ length: FEED_TANK }, (_, i) =>
