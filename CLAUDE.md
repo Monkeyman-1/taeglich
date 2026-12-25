@@ -46,6 +46,8 @@ Nothing else. No code change is needed, and the UI adapts on its own:
                                   // o word-order drill | c case/ending drill (see below)
   "art": "die",                   // nouns only: der | die | das
   "de": "Wohnung",                // bare German word — NO article here
+  "pl": "Wohnungen",              // nouns only: plural without "die". Leave out if there is none;
+                                  // a word that is always plural (Eltern) has pl equal to de
   "en": "flat, apartment",        // English gloss
   "lv": "A1",                     // A1 A2 B1 B2 C1 C2
   "tp": "Umzug",                  // topic; free text, becomes a filter chip
@@ -56,6 +58,11 @@ Nothing else. No code change is needed, and the UI adapts on its own:
   ]
 }
 ```
+
+Keep `en` different from every other word's `en`: a card can show only the English, so
+two words with the same gloss cannot be told apart. Add a short hint in brackets if needed.
+Newer items are written one per line to keep the file small. Write sentences yourself or
+credit their source, and don't paste in text from dictionaries.
 
 `id` is the one field you must never reuse or change: saved progress, the SRS
 schedule, and the mastery tracker are all keyed on it. Changing an existing
