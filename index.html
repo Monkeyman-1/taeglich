@@ -2562,11 +2562,16 @@ function City({ save, open, unit, sel, onSelect }) {
 }
 
 /* ---------- logo ---------- */
-// The wordmark: a dotless ä whose dots are the two lit windows from the app icon
+// The cuckoo clock from the app icon (tools/icon.svg) next to the name
 function Logo({ size }) {
-  const dot = (left, color) => e("i", { style: { position: "absolute", left, top: "0.19em", width: "0.17em", height: "0.18em", borderRadius: "0.035em", background: color } });
-  return e("span", { className: "sign glow", role: "img", "aria-label": "täglich", style: { fontSize: size, color: C.link, whiteSpace: "nowrap" } },
-    "t", e("span", { style: { position: "relative", display: "inline-block" } }, "a", dot("0.1em", C.die), dot("0.34em", C.der)), "glich");
+  return e("div", { className: "flex items-center gap-2", role: "img", "aria-label": "täglich", style: { color: C.link } },
+    e("svg", { width: size * 1.15, height: size * 1.25, viewBox: "84 70 344 384", fill: "currentColor", "aria-hidden": true },
+      e("path", { d: "M256 74L424 206l-26 34L256 128 114 240l-26-34z" }),
+      e("path", { fillRule: "evenodd", d: "M256 150l110 87v115H146V237zM256 200a62 62 0 1 0 0 124 62 62 0 0 0 0-124z" }),
+      e("path", { d: "M186 350h12v40h-12zM314 350h12v60h-12z" }),
+      e("rect", { x: 176, y: 380, width: 32, height: 54, rx: 16 }), e("rect", { x: 304, y: 396, width: 32, height: 54, rx: 16 }),
+      e("path", { d: "M256 222v40l28 20", fill: "none", stroke: "currentColor", strokeWidth: 16, strokeLinecap: "round", strokeLinejoin: "round" })),
+    e("span", { className: "sign glow", style: { fontSize: size } }, "täglich"));
 }
 
 /* ---------- home ---------- */
@@ -2590,7 +2595,7 @@ function Home({ save, onStart, onPlay, onGames, onTest, onFeed, onBag, onSeenInt
   const next = away >= 7 ? "It's been " + (away >= 14 ? "a while" : "a week") + "." : "It's been " + away + " days.";
   return e("div", { style: { paddingBottom: 96 } },
     e("div", { className: "flex items-center gap-2", style: { padding: "12px 18px 10px" } },
-      e("div", { style: { flex: 1 } }, e(Logo, { size: 32 })),
+      e("div", { style: { flex: 1 } }, e(Logo, { size: 30 })),
       save.boostUntil > Date.now() && e("span", { className: "chip" }, "⚡2×"),
       save.freezes > 0 && e("span", { className: "chip", title: "Streak freezes" }, "🧊", save.freezes),
       e("span", { className: "chip", "aria-label": streak + " day streak" }, e("span", { style: n ? null : { filter: "grayscale(1)" } }, "🔥"), streak)),
