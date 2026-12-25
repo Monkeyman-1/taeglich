@@ -1,5 +1,33 @@
 {
   "schemaVersion": 2,
+  "shop": {
+    "b020": {"price": 3, "effect": "first", "clues": ["Barks, and raccoons hate it", "Man's best friend. Not the raccoon's."]},
+    "b017": {"price": 3, "effect": "time", "clues": ["Hot, black, wakes you up", "Berlin runs on this before 9 a.m."]},
+    "n87": {"price": 3, "effect": "heart", "clues": ["White, cold, makes you strong", "Comes from a cow. Good for the bones."]},
+    "b023": {"price": 3, "effect": "skip", "clues": ["Smells, swims, and he can't resist it", "Throw it and he'll chase it. It has fins."]},
+    "b021": {"price": 4, "effect": "first", "clues": ["Miaows, scratches, afraid of nobody", "Has claws and nine lives"]},
+    "b058": {"price": 4, "effect": "fifty", "clues": ["Lights up the dark", "Hangs over the table. Switch it on."]},
+    "n94": {"price": 4, "effect": "block", "clues": ["Shut it before he gets in", "You knock on it"]},
+    "b071": {"price": 4, "effect": "block", "clues": ["Hide behind it. It has leaves.", "Tall and green, birds live in it"]},
+    "b067": {"price": 4, "effect": "fifty", "clues": ["Raccoons love the night. This ends it.", "Yellow, hot, up in the sky"]},
+    "b078": {"price": 4, "effect": "heart", "clues": ["Warm, in a bowl, makes you feel better", "You eat it with a spoon"]},
+    "b079": {"price": 4, "effect": "skip", "clues": ["Yellow and slippery", "Monkeys love it. Mind the peel."]},
+    "b075": {"price": 4, "effect": "hit", "clues": ["Throw it. It breaks.", "A hen lays it"]},
+    "b080": {"price": 4, "effect": "hit", "clues": ["Red, soft, and it splats", "Goes on pizza and in ketchup"]},
+    "b083": {"price": 5, "effect": "time", "clues": ["Two wheels, no petrol, gives you a head start", "You pedal it"]},
+    "b100": {"price": 5, "effect": "hit", "clues": ["Goes on your foot, or at his head", "You tie its laces"]},
+    "b103": {"price": 5, "effect": "block", "clues": ["Keeps you warm and takes a knock", "You zip it up when it's cold out"]},
+    "b106": {"price": 5, "effect": "letter", "clues": ["Now you can read the small print", "Sits on your nose"]},
+    "b105": {"price": 6, "effect": "carry", "clues": ["Carry one more thing", "Over your shoulder, with your stuff in it"]},
+    "b123": {"price": 5, "effect": "heart", "clues": ["Sweet, brown, fixes a bad day", "Comes in bars. Germans are very proud of theirs."]},
+    "b117": {"price": 5, "effect": "first", "clues": ["Yellow and so sour his eyes water", "Squeeze it into your tea"]},
+    "b130": {"price": 5, "effect": "block", "clues": ["Cook in it, or wear it as a helmet", "Soup is made in it"]},
+    "b132": {"price": 7, "effect": "first", "clues": ["King of the animals. The raccoon runs.", "Big cat with a mane"]},
+    "b168": {"price": 5, "effect": "letter", "clues": ["Full of pages. The answers are in here.", "You read it"]},
+    "b177": {"price": 5, "effect": "skip", "clues": ["Wash with it. He slips on it.", "For dirty hands"]},
+    "b194": {"price": 5, "effect": "hit", "clues": ["Kick it straight at him", "Round. Every goalkeeper wants to catch it."]},
+    "b196": {"price": 6, "effect": "time", "clues": ["Turn it up. He stops to dance.", "You hear it at a concert"]}
+  },
   "units": [
     {
       "u": 1,
