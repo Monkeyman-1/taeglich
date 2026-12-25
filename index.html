@@ -81,7 +81,10 @@ input{font:inherit}
 .slot{display:inline-flex;align-items:center;justify-content:center;width:.95em;min-width:.95em;height:1.35em;margin:0 1.5px;border-bottom:3px solid var(--edge);font-weight:700}
 .slot.on{border-color:currentColor;animation:pop .18s}
 .stage{display:flex;flex-direction:column;height:100vh;height:100dvh;padding:14px 18px 18px;overflow:hidden}
-.stage>.mid{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;justify-content:center;gap:20px;padding:14px 0}
+.stage>.mid{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:20px;padding:14px 0}
+/* auto margins centre short content but, unlike justify-content, never cut off the top of long content */
+.stage>.mid>:first-child{margin-top:auto}
+.stage>.mid>:last-child{margin-bottom:auto}
 .stage>.mid>*{flex-shrink:0}
 .sheet{position:relative;margin:0 -18px -18px;padding:16px 18px 18px;border-radius:22px 22px 0 0;background:var(--panel);border-top:3px solid var(--tone);animation:rise .2s ease-out}
 .segs{display:flex;gap:3px;flex:1}
@@ -551,7 +554,7 @@ function initVocab(doc) {
   LEARN_TOPICS = Array.from(new Set(LEARN_ITEMS.map(it => it.tp)));
   // only levels that actually have words, so a new level appears by itself
   USED_LEVELS = CEFR_LEVELS.filter(lv => LEARN_ITEMS.some(it => it.lv === lv));
-  buildPath(doc.units, doc.tips);
+  buildPath(doc.units, doc.tips, doc.districts);
 }
 async function loadVocab() {
   const res = await fetch("vocab.json", { cache: "no-cache" });
@@ -747,6 +750,7 @@ const DEFAULT_SAVE = {
   best: {},
   bossWeek: null,
   skills: null, // item id -> five skill scores, see SKILLS
+  gates: null, // district id -> day its raccoon was beaten (or it was already started)
   areas: null, // unit ids the raccoon has been beaten for; their words can be learned
   gateTries: 0, // fights lost at the current gate; each one makes him weaker
   games: {}, // game key -> { lv, weak }
@@ -762,6 +766,7 @@ async function loadSave() {
       };
       if (!s.skills) s.skills = skillsFromProg(s.prog);
       // buildings already started before the raccoon held the keys stay open
+      if (!s.gates) s.gates = Object.fromEntries(DISTRICTS.filter(d => d.units.some(u => (s.areas || []).includes(u.id) || u.items.some(it => isSeen(it, s.prog)))).map(d => [d.id, todayKey()]));
       if (!s.areas) s.areas = UNITS.filter(u => u.items.some(it => isSeen(it, s.prog))).map(u => u.id);
       return s.brand < 2 ? {
         ...s,
@@ -773,6 +778,7 @@ async function loadSave() {
   return {
     ...DEFAULT_SAVE,
     skills: {},
+    gates: {},
     areas: [],
     introSeen: true,
     brand: 2
@@ -939,6 +945,7 @@ const BADGES = [{
    still closed keeps its saved progress but is never asked. */
 const e = React.createElement;
 let UNITS = [];
+let DISTRICTS = []; // groups of stations, in path order; each unit points at its own with u.dist
 let TIPS = [];
 let TIERS = [];
 let CARDS_OF = {};
@@ -947,7 +954,7 @@ const OPEN_HARD = 0.75; // … that opens its hardest words and a first taste of
 const TEST_AT = 0.9; // … that offers the level test
 const TEST_PASS = 0.85;
 const tierOf = it => it.lv + "-" + (it.u ? 1 : it.d || 2);
-function buildPath(units, tips) {
+function buildPath(units, tips, districts) {
   CARDS_OF = {};
   CARDS.forEach(c => (CARDS_OF[c.itemId] = CARDS_OF[c.itemId] || []).push(c));
   TIPS = tips || [];
@@ -974,6 +981,8 @@ function buildPath(units, tips) {
       UNITS.push({ id: key + "-" + i / 9, key, lv, name: tp + (used[tp] > 1 ? " " + used[tp] : ""), en: "", em: "", items });
     }
   }));
+  DISTRICTS = (districts || []).map(d => ({ ...d, units: UNITS.filter(u => d.tier ? u.key === d.tier : u.items[0].u >= d.from && u.items[0].u <= d.to) })).filter(d => d.units.length);
+  DISTRICTS.forEach(d => d.units.forEach(u => u.dist = d));
 }
 const cardsOf = it => CARDS_OF[it.id] || [];
 const isSeen = (it, prog) => cardsOf(it).some(c => prog[c.id]);
@@ -1035,7 +1044,30 @@ function gateOf(save, open) {
   const o = open || openTiers(save);
   const list = UNITS.filter(u => o[u.key]);
   const k = list.findIndex(u => u.items.some(it => !isSeen(it, save.prog)));
-  return k > 0 && !areaOpen(save, list[k]) ? { unit: list[k], from: list[k - 1] } : null;
+  if (k < 1 || areaOpen(save, list[k])) return null;
+  // the first way into a district is a longer fight, over the whole district before it
+  const to = list[k].dist;
+  const won = to && DISTRICTS[DISTRICTS.indexOf(to) - 1];
+  return { unit: list[k], from: list[k - 1], district: won && !(save.gates || {})[to.id] ? { from: won, to } : null };
+}
+/* The next things to open, nearest first: buildings, districts, then the level test.
+   "away" counts the words still to meet before the raccoon comes to that door. */
+function nextUnlocks(save) {
+  const unmet = u => u.items.filter(it => !isSeen(it, save.prog)).length;
+  const at = UNITS.findIndex(u => unmet(u));
+  if (at < 0) return [];
+  const wordsBefore = u => UNITS.slice(0, UNITS.indexOf(u)).reduce((n, x) => n + unmet(x), 0);
+  const shut = u => !areaOpen(save, u) && !u.items.some(it => isSeen(it, save.prog));
+  const doors = UNITS.slice(at).filter(shut);
+  const gates = save.gates || {};
+  const newDistricts = DISTRICTS.slice(1).filter(d => !gates[d.id] && doors.includes(d.units[0]));
+  const list = doors.slice(0, 1).concat(newDistricts.slice(0, 2).map(d => d.units[0])).filter((u, i, a) => a.indexOf(u) === i).map(u => {
+    const d = newDistricts.find(x => x.units[0] === u);
+    return { id: u.id, em: d ? "🏙️" : u.em || "🏠", name: d ? d.name : u.name, sub: d ? "New district: " + d.say : u.en || "New building", away: wordsBefore(u) };
+  });
+  const lv = UNITS[at].lv;
+  if (!save.passed[lv]) list.push({ id: "test", em: "🎓", name: "The " + lv + " test", sub: "Opens at " + TEST_AT * 100 + "%", pct: Math.floor(levelScore(lv, save.prog) * 100) });
+  return list.slice(0, 3);
 }
 // words with saved progress whose tier is still closed: "the log"
 const parkedWords = (save, open) => LEARN_ITEMS.filter(it => !open[tierOf(it)] && isSeen(it, save.prog));
@@ -1271,6 +1303,13 @@ function roundStream(round) {
 function gateRound(save) {
   const gate = gateOf(save);
   if (!gate) return null;
+  if (gate.district) {
+    // the shakiest words come first, then a mix of the rest of the district
+    const met = shuffleArr(gate.district.from.units.reduce((a, u) => a.concat(u.items), []).filter(it => isSeen(it, save.prog)));
+    const weak = met.slice().sort((a, b) => strength(a, save.prog) - strength(b, save.prog)).slice(0, 8);
+    const words = shuffleArr(weak).concat(met.filter(it => !weak.includes(it))).slice(0, 20);
+    return { key: "gate", gate, lv: Math.min(12, 3 + 2 * DISTRICTS.indexOf(gate.district.from)), hp: Math.max(8, 14 - save.gateTries), hearts: 5, fresh: [], words, old: [] };
+  }
   const words = shuffleArr(gate.from.items);
   return { key: "gate", gate, lv: Math.min(12, 2 + Math.floor(UNITS.indexOf(gate.from) / 2)), hp: Math.max(4, Math.min(7, words.length) - save.gateTries), fresh: [], words, old: [] };
 }
@@ -1517,6 +1556,10 @@ function finishRound(s0, r) {
     if (r.won) {
       s = { ...s, areas: (s.areas || []).concat(r.gate.unit.id), gateTries: 0 };
       bag(r.gate.unit.name + " is open");
+      if (r.gate.district) {
+        s = { ...s, gates: { ...s.gates, [r.gate.district.to.id]: todayKey() } };
+        bag(r.gate.district.from.name + " is yours");
+      }
     } else s = { ...s, gateTries: s.gateTries + 1 };
   }
   const best = s.best[r.kind] || 0;
@@ -1533,7 +1576,7 @@ function finishRound(s0, r) {
   }
   const open = openTiers(s);
   Object.keys(open).filter(k => !s.opened[k]).forEach(k => {
-    if (Object.keys(s.opened).length && k !== "A1-1") news.push({ text: "New district open: " + k.slice(0, 2) + (k.slice(3) === "1" ? " begins" : k.slice(3) === "2" ? ", harder words" : ", hardest words") });
+    if (Object.keys(s.opened).length && k !== "A1-1") news.push({ text: k.slice(3) === "1" ? k.slice(0, 2) + " words can start now" : (k.slice(3) === "2" ? "Harder " : "The hardest ") + k.slice(0, 2) + " words can start now" });
   });
   const perfect = r.total >= 5 && r.right === r.total;
   return [{
@@ -2499,7 +2542,7 @@ function App() {
     save,
     onNav: nav,
     onReset: () => {
-      commit({ ...DEFAULT_SAVE, skills: {}, areas: [], introSeen: true });
+      commit({ ...DEFAULT_SAVE, skills: {}, gates: {}, areas: [], introSeen: true });
       navBack();
     }
   }), at === "why" && /*#__PURE__*/React.createElement(Why, {
@@ -2547,9 +2590,11 @@ function cityPlan(save, open) {
   const out = list.map((u, i) => {
     const cols = u.items.length > 8 ? 3 : 2 + i % 2;
     const rows = Math.ceil(u.items.length / cols);
+    const sign = u.dist && u.dist !== (list[i - 1] || {}).dist ? { x, name: u.dist.name, w: u.dist.name.length * 7.6 + 18 } : null;
+    if (sign) x += sign.w + 12;
     const w = cols * 24 + 16,
       h = rows * 27 + 34 + [8, 40, 20, 56, 0][i % 5];
-    const b = { u, i, x, w, h, cols, rows, top: GROUND - h };
+    const b = { u, i, x, w, h, cols, rows, sign, top: GROUND - h };
     x += w + [10, 4, 16, 6, 12][i % 5];
     if (i % 5 === 3) {
       b.after = ["tv", "gate", "column"][Math.floor(i / 5) % 3];
@@ -2598,6 +2643,7 @@ function City({ save, open, unit, sel, onSelect }) {
           const full = b.u.items.every(it => isLit(it, save.prog));
           const fill = "var(--bld" + (b.i % 3 + 1) + ")";
           return e("g", { key: b.u.id },
+            b.sign && e("g", null, e("rect", { x: b.sign.x + b.sign.w / 2 - 2, y: GROUND - 62, width: 4, height: 62, fill: "var(--rail)" }), e("rect", { x: b.sign.x, y: GROUND - 84, width: b.sign.w, height: 26, rx: 4, fill: "var(--signal)" }), e("text", { x: b.sign.x + b.sign.w / 2, y: GROUND - 66, textAnchor: "middle", fontSize: 14, fontWeight: 700, fill: "var(--onsig)" }, b.sign.name)),
             b.after && e(Landmark, { kind: b.after, x: b.ax, lit: full }),
             e("g", { onClick: () => onSelect(b.u), role: "button", tabIndex: 0, opacity: areaOpen(save, b.u) || b.u.items.some(it => isSeen(it, save.prog)) ? 1 : 0.5, "aria-label": b.u.name, onKeyDown: ev => ev.key === "Enter" && onSelect(b.u), style: { cursor: "pointer" } },
               e(Roof, { b }),
@@ -2634,6 +2680,16 @@ function Logo({ size }) {
 }
 
 /* ---------- home ---------- */
+function NextUp({ save }) {
+  const list = nextUnlocks(save);
+  if (!list.length) return null;
+  return e("div", { className: "card", style: { display: "grid", gap: 14 } },
+    e("div", { style: { fontWeight: 700, fontSize: 18 } }, "Next up"),
+    list.map(x => e("div", { key: x.id, className: "flex items-center gap-3" },
+      e("span", { style: { fontSize: 28, width: 36, textAlign: "center", flex: "none" } }, x.em),
+      e("div", { className: "flex-1 min-w-0" }, e("div", { style: { fontWeight: 700 } }, x.name), e("div", { style: { color: C.muted, fontSize: 14, lineHeight: 1.35, marginTop: 2 } }, x.sub)),
+      e("div", { style: { textAlign: "right", flex: "none", fontWeight: 700, color: C.link } }, x.id === "test" ? x.pct + "%" : x.away ? x.away + (x.away === 1 ? " word" : " words") : "Fight!"))));
+}
 function Home({ save, onFight, onStart, onPlay, onGames, onTest, onFeed, onBag, onSeenIntro }) {
   const open = useMemo(() => openTiers(save), [save.prog, save.opened, save.passed]);
   const unit = currentUnit(save, open);
@@ -2668,7 +2724,7 @@ function Home({ save, onFight, onStart, onPlay, onGames, onTest, onFeed, onBag, 
         e("div", { style: { color: C.muted, marginTop: 4, lineHeight: 1.45 } }, dim + (dim === 1 ? " word needs" : " words need") + " a refresher. You'll see each one again before you're asked.")) : e("div", { className: "flex items-end gap-3" },
         e("div", { className: "flex-1 min-w-0" },
           e("div", { style: { fontSize: 22, fontWeight: 700, lineHeight: 1.2 } }, sel.em, " ", sel.name),
-          e("div", { style: { color: C.muted, marginTop: 3 } }, sel.en ? sel.en + ", " : "", areaOpen(save, sel) || lit ? lit + " of " + sel.items.length + " lit" : "the raccoon has the keys")),
+          e("div", { style: { color: C.muted, marginTop: 3 } }, sel.dist ? sel.dist.name + ", " : "", areaOpen(save, sel) || lit ? lit + " of " + sel.items.length + " lit" : "the raccoon has the keys")),
         e("div", { style: { textAlign: "right" } }, e("div", { style: { fontSize: 22, fontWeight: 700, color: C.link } }, score + "%"), e("div", { style: { color: C.muted, marginTop: 3 } }, unit.lv))),
       gate && e(GateCard, { gate, onFight }),
       e("button", { className: "key", style: { minHeight: 72, fontSize: 22 }, onClick: onStart }, back ? "Light them up" : "Los!", e("small", null, back ? "Quick refresher" : save.lessonLen + " questions, about " + Math.max(2, Math.round(save.lessonLen / 4)) + " minutes")),
@@ -2677,6 +2733,7 @@ function Home({ save, onFight, onStart, onPlay, onGames, onTest, onFeed, onBag, 
         e("div", { style: { margin: "4px 0 12px", lineHeight: 1.5 } }, "You're starting from hello. Your " + parked + " harder words are safe in your log and come back when you're ready."),
         e("button", { className: "key soft", onClick: onSeenIntro }, "Got it")),
       testReady && e("button", { className: "key soft", onClick: () => onTest(unit.lv) }, "Take the " + unit.lv + " test", e("small", null, "20 questions. Pass it to finish " + unit.lv + ".")),
+      !back && e(NextUp, { save }),
       e("div", { className: "flex items-center gap-3" },
         [0, 1, 2].map(k => e("div", { key: k, style: { flex: 1, height: 12, borderRadius: 6, background: k < n ? C.signal : C.panel2 } })),
         e("button", { onClick: onBag, disabled: !save.bags, className: save.bags ? "hop" : "", "aria-label": save.bags ? "Open surprise bag" : "Surprise bag, not ready", style: { opacity: save.bags ? 1 : 0.55, position: "relative", height: 52 } }, e(BagArt, { size: 52 }))),
@@ -3364,7 +3421,7 @@ function GateCard({ gate, onFight }) {
   return e("div", { className: "card", style: { border: "2px solid " + C.bad } },
     e("div", { className: "flex items-center gap-3" },
       e("svg", { width: 70, height: 70, viewBox: "0 0 120 120", className: "hop", style: { flex: "none" }, "aria-hidden": true }, e(RaccoonShape, { mood: 0 })),
-      e("div", { className: "min-w-0" }, e("div", { style: { fontWeight: 700, fontSize: 18 } }, "The raccoon has the keys"), e("div", { style: { color: C.muted, marginTop: 3, lineHeight: 1.4 } }, "Beat him with your words from " + gate.from.name + " to open " + gate.unit.name + (gate.unit.em ? " " + gate.unit.em : "") + "."))),
+      e("div", { className: "min-w-0" }, e("div", { style: { fontWeight: 700, fontSize: 18 } }, gate.district ? "The raccoon guards " + gate.district.to.name : "The raccoon has the keys"), e("div", { style: { color: C.muted, marginTop: 3, lineHeight: 1.4 } }, gate.district ? "A longer fight with words from all of " + gate.district.from.name + ". You get five hearts." : "Beat him with your words from " + gate.from.name + " to open " + gate.unit.name + (gate.unit.em ? " " + gate.unit.em : "") + "."))),
     e("button", { className: "key", style: { marginTop: 14, "--signal": "var(--bad)", "--onsig": "var(--ink)" }, onClick: onFight }, "Fight the raccoon"));
 }
 function Finish({ result, news, save, onBag, onMore, onHome, onFight }) {
@@ -3386,7 +3443,7 @@ function Finish({ result, news, save, onBag, onMore, onHome, onFight }) {
   const cleared = !!r.glv && roundResult(r).cleared;
   const failed = r.kind === "test" && !(r.right / r.total >= TEST_PASS);
   const pct = r.goal ? r.right / r.goal : r.total ? r.right / r.total : 1;
-  const title = r.kind === "gate" ? r.won ? "Raccoon beaten!" : "The raccoon got away" : failed ? "Not yet" : cleared ? "Level " + r.glv + " cleared!" : r.glv && pct >= 0.5 ? "So close!" : (r.kind === "boss" || r.kind === "chase") && !cleared ? "The raccoon got away" : r.kind === "test" ? r.lv + " passed!" : r.lesson && pct === 1 ? "Perfect ride!" : pct >= 0.7 ? "Good ride!" : "Ride done";
+  const title = r.kind === "gate" ? r.won ? r.gate.district ? r.gate.district.from.name + " is yours!" : "Raccoon beaten!" : "The raccoon got away" : failed ? "Not yet" : cleared ? "Level " + r.glv + " cleared!" : r.glv && pct >= 0.5 ? "So close!" : (r.kind === "boss" || r.kind === "chase") && !cleared ? "The raccoon got away" : r.kind === "test" ? r.lv + " passed!" : r.lesson && pct === 1 ? "Perfect ride!" : pct >= 0.7 ? "Good ride!" : "Ride done";
   const gate = r.kind === "gate" ? null : gateOf(save, open);
   const again = r.kind === "gate" ? r.won ? "See what's inside" : "Practise and try again" : r.glv ? next > r.glv ? "Play level " + next : "Try level " + next + " again" : "One more";
   const lit = (r.words || []).filter(it => LEARN_ITEMS.includes(it));
@@ -3396,13 +3453,14 @@ function Finish({ result, news, save, onBag, onMore, onHome, onFight }) {
       e("div", { className: "flex justify-center", style: { gap: 28, textAlign: "center" } },
         [["+" + xp, "XP"], r.goal || r.total ? [r.right + "/" + (r.goal || r.total), "right"] : [r.score, "points"], [liveStreak(save), liveStreak(save) === 1 ? "day" : "days"]].map(([n, l]) => e("div", { key: l }, e("div", { style: { fontSize: 32, fontWeight: 700 } }, n), e("div", { style: { color: C.muted } }, l)))),
       failed && e("div", { style: { textAlign: "center", lineHeight: 1.5 } }, "You need " + Math.ceil(r.total * TEST_PASS) + " of " + r.total + ". The words you missed will come up in your next rides."),
+      r.kind === "gate" && r.won && r.gate.district && e("div", { style: { textAlign: "center", lineHeight: 1.5 } }, "You have the words to " + r.gate.district.from.say + ". Next district: ", e("b", null, r.gate.district.to.name), "."),
       gate && e(GateCard, { gate, onFight }),
       news.length > 0 && e("div", { className: "card", style: { display: "grid", gap: 10 } }, news.map((x, k) => e("div", { key: k, className: "flex items-center gap-3", style: { fontWeight: 600 } }, e("span", { style: { fontSize: 22 } }, x.bag ? "🎁" : "✨"), x.text))),
       r.gains && r.gains.length > 0 && e("div", { className: "card", style: { display: "grid", gap: 8 } }, r.gains.map(g => e("div", { key: g.k, className: "flex justify-between", style: { fontWeight: 600 } }, g.name, e("span", null,
         g.up > 0 && e("span", { style: { color: C.ok } }, g.up + (g.up === 1 ? " word" : " words") + " up"), g.up > 0 && g.down > 0 && ", ", g.down > 0 && e("span", { style: { color: C.bad } }, g.down + (g.up ? "" : g.down === 1 ? " word" : " words") + " down"))))),
       lit.length > 0 && r.goal && e("div", { style: { textAlign: "center", color: C.muted } }, "New words"),
       lit.length > 0 && e("div", { className: "flex flex-wrap justify-center gap-2" }, lit.slice(0, 12).map((it, k) => e("span", { key: it.id, className: "chip", style: { opacity: r.goal || isLit(it, save.prog) ? 1 : 0.5, fontSize: 15, height: 34 } }, it.em, e(De, { it })))),
-      r.kind === "gate" && !r.won && e("div", { style: { textAlign: "center", lineHeight: 1.5 } }, "He still has the keys to " + r.gate.unit.name + ", but he's getting tired. Look at the words you missed, then have another go."),
+      r.kind === "gate" && !r.won && e("div", { style: { textAlign: "center", lineHeight: 1.5 } }, "He still has the keys to " + (r.gate.district ? r.gate.district.to : r.gate.unit).name + ", but he's getting tired. Look at the words you missed, then have another go."),
       teaser && !gate && !failed && r.kind !== "gate" && e("div", { style: { textAlign: "center", color: C.muted } }, "Next stop ", e("b", { style: { color: C.paper } }, unit.name), teaser.em ? ". What is " + teaser.em + " in German?" : ".")),
     save.bags > 0 ? e("button", { className: "key", onClick: onBag }, "Open your surprise bag" + (save.bags > 1 ? "s (" + save.bags + ")" : "")) : e("button", { className: "key", onClick: onMore }, again),
     e("div", { className: "flex gap-2", style: { marginTop: 14 } },
@@ -3829,7 +3887,7 @@ function RaccoonFight({ save, round, sound, speak, onMiss, onHit, onEnd, onQuit 
   };
   const [q, setQ] = useState(() => turn(0));
   const [hp, setHp] = useState(HP);
-  const [hearts, setHearts] = useState(3);
+  const [hearts, setHearts] = useState(round.hearts || 3);
   const [over, setOver] = useState(null);
   const start = useRef(Date.now());
   const [part, setPart] = useState(1);
@@ -3877,7 +3935,7 @@ function RaccoonFight({ save, round, sound, speak, onMiss, onHit, onEnd, onQuit 
     return () => clearTimeout(t);
   }, [over]);
   return e("div", { className: "stage" },
-    e(GameTop, { onQuit, lv: round.gate ? 0 : lv, left: e(Hearts, { n: Math.max(0, hearts), of: 3 }), mid: e(TimeBar, { part }), right: "" }),
+    e(GameTop, { onQuit, lv: round.gate ? 0 : lv, left: e(Hearts, { n: Math.max(0, hearts), of: round.hearts || 3 }), mid: e(TimeBar, { part }), right: "" }),
     e("div", { style: { textAlign: "center", paddingTop: 6 } },
       e("svg", { width: 108, height: 108, viewBox: "0 0 120 120", key: over ? q.n + "h" : "i", className: over && over !== "wrong" ? "wob" : "hop", role: "img", "aria-label": "Raccoon" }, e(RaccoonShape, { mood: hp <= 0 ? 2 : over && over !== "wrong" ? 1 : 0 })),
       e("div", { style: { height: 14, borderRadius: 7, background: C.panel2, overflow: "hidden", maxWidth: 240, margin: "4px auto 0" } }, e("div", { style: { height: "100%", width: hp / HP * 100 + "%", background: C.bad, transition: "width .3s" } }))),

@@ -55,6 +55,19 @@ units.forEach((u, i) => {
   else if (!items.some(it => it.u === u.u)) errors.push(`units[${i}] (${u.name}): no word has u: ${u.u}`);
 });
 
+// districts group the stations; their order is the path, and their ids are saved with progress
+const districtIds = new Set();
+(doc.districts || []).forEach((d, i) => {
+  const say = msg => errors.push(`districts[${i}]${d.id ? ` (${d.id})` : ""}: ${msg}`);
+  if (!d.id || districtIds.has(d.id)) say("needs a unique id");
+  districtIds.add(d.id);
+  if (!d.city || !d.name || !d.say) say("needs city, name and say");
+  if (d.tier ? !/^[ABC][12]-[123]$/.test(d.tier) : !unitNos.has(d.from) || !unitNos.has(d.to) || d.from > d.to) say("needs from and to (stations) or a tier such as A1-2");
+});
+units.forEach(u => {
+  if (doc.districts && doc.districts.filter(d => u.u >= d.from && u.u <= d.to).length !== 1) errors.push(`units (${u.name}): must be in exactly one district`);
+});
+
 const seen = new Map();
 items.forEach((it, i) => {
   const id = typeof it.id === "string" ? it.id : "";
