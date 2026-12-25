@@ -175,6 +175,19 @@ tips.forEach((t, i) => {
   });
 });
 
+// the shop: gear keyed by word id
+const EFFECTS = ["first", "time", "heart", "skip", "fifty", "block", "hit", "letter", "carry"];
+Object.entries(doc.shop || {}).forEach(([id, x]) => {
+  const say = msg => errors.push(`shop.${id}: ${msg}`);
+  const it = items.find(i => i.id === id);
+  if (!it) return say("no word with this id");
+  if (it.t !== "n" || !it.em) say("must be a noun with a picture (em)");
+  if (!EFFECTS.includes(x.effect)) say(`unknown effect "${x.effect}"`);
+  if (!(Number.isInteger(x.price) && x.price > 0)) say("price must be a whole number of bottles");
+  if (!Array.isArray(x.clues) || x.clues.length !== 2) say("needs exactly 2 clues");
+  else if (x.clues.some(c => c.toLowerCase().includes(it.de.toLowerCase()))) say("a clue gives the German word away");
+});
+
 const fmt = (label, list) => list.length ? `\n${label}:\n  ${list.join("\n  ")}` : "";
 
 if (errors.length) {

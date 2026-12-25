@@ -199,6 +199,29 @@ unit to `save.areas` on a win. Rules from the learner:
 - Whatever is already open or met stays open. A gate only holds back new words.
 - To unlock something else along the path, hang it on `save.areas` or `areaOpen()`.
 
+### The shop
+
+`shop` in `vocab.json` is keyed by word id, so a new item needs no code. The word must be
+a noun with a picture (`em`), and a clue must never contain the German word.
+
+```jsonc
+"b020": {"price": 3, "effect": "first", "clues": ["Barks, and raccoons hate it", "Man's best friend."]}
+```
+
+- The sign says what an item does, never its name, letter count or article colour. He spells
+  the word, then picks der/die/das, so the article is never a blind guess.
+- Only words already met are on sale (`onSale()`). A wrong answer costs nothing, teaches the
+  word, and the item is back the next day with its other clue.
+- Bottles come from finished rounds (`finishRound()` and the feed's end card): 3, or 5 when
+  the goal is reached. They are never taken away or sold.
+- Effects are in `EFFECTS` and work inside `RaccoonFight`. Each one must be seen working.
+  No fight may need an item. Only items that did something are used up (`round.gear`).
+
+### How it should look
+
+The learner wants it simple: a few flat shapes, like the city and its buildings. A detailed
+Berlin train was turned down as tacky. Put new art next to the city scene before showing it.
+
 ### The feed
 
 The feed (`/* ---------- feed ---------- */` in `index.html`) picks its own words
@@ -222,7 +245,7 @@ served as static content. Don't introduce JSX — the code is written as
 transpiles it.
 
 **Data loads before the first render.** `ITEMS`, `CARDS`, `ITEM_BY_ID`,
-`LEARN_ITEMS`, `LEARN_TOPICS`, `USED_LEVELS`, `UNITS`, `TIERS` and `TIPS` are `let` bindings filled by
+`LEARN_ITEMS`, `LEARN_TOPICS`, `USED_LEVELS`, `UNITS`, `TIERS`, `TIPS` and `SHOP` are `let` bindings filled by
 `initVocab()` after `vocab.json` arrives, then the app renders. Read them inside
 components or functions, never at module scope — at module scope they are still
 empty. If you need a new derived collection, build it inside `initVocab()`.
