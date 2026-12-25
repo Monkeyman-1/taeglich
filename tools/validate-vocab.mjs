@@ -222,6 +222,8 @@ facts.forEach((f, i) => {
   ["pic", "t", "yes", "no"].forEach(k => { if (!f[k] || typeof f[k] !== "string") say(`needs ${k}`); });
   if (f.t && f.t.length > 125) say("t is too long for one card (125 characters at most)");
   [f.yes, f.no].forEach(x => { if (x && x.length > 75) say(`"${x}" is too long (75 characters at most)`); });
+  // asked back days later, so it must say what it is about: no "You say it when ..."
+  [f.yes, f.no].forEach(x => { if (x && /^(it|it's|they|this|that|he|she|the verb)\b|\b(say|shout|said) (it|this|that)\b/i.test(x)) say(`"${x}" points at a card that is gone; name the word or phrase`); });
 });
 
 const fmt = (label, list) => list.length ? `\n${label}:\n  ${list.join("\n  ")}` : "";

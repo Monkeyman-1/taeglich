@@ -284,7 +284,7 @@ from `vocab.json`, so new words join it with no code change. Two optional extras
 
 - `facts` in `vocab.json` are read once and come back a few cards later as true or false,
   then on later visits until two right in a row. No code change is needed for a new one.
-  der/die/das and other rules belong in `tips`, not here. Every fact must be true and checked against a source; leave it out if you can't.
+  der/die/das and other rules belong in `tips`, not here. `yes` and `no` come back days later, so each names its own word or phrase (never "You say it when …"). Every fact must be true and checked against a source; leave it out if you can't.
 - The raccoon in the feed only takes words with a `save.miss` entry (got wrong before).
 
 ```jsonc
