@@ -193,6 +193,18 @@ Object.entries(doc.shop || {}).forEach(([id, x]) => {
   else if (x.clues.some(c => c.toLowerCase().includes(it.de.toLowerCase()))) say("a clue gives the German word away");
 });
 
+// the lids of Bin day: each word sits in one bin only, and has an article to ask
+const sorted = new Set();
+Object.entries(doc.sorts || {}).forEach(([name, g]) => {
+  if (!g.en || !Array.isArray(g.ids) || g.ids.length < 5) errors.push(`sorts.${name}: needs en and at least five ids`);
+  (g.ids || []).forEach(id => {
+    const it = items.find(x => x.id === id);
+    if (!it || it.t !== "n") errors.push(`sorts.${name}: ${id} is not a noun in items`);
+    if (sorted.has(id)) errors.push(`sorts.${name}: ${id} is in two bins`);
+    sorted.add(id);
+  });
+});
+
 // facts for the feed: read once, then asked back as true or false
 const facts = doc.facts || [];
 const factIds = new Set();

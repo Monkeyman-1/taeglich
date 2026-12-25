@@ -207,6 +207,14 @@ seeing its word and spelling it with no clock, so a round always ends whole.
   Home shows the next one with its countdown. A game once played never shuts again.
 - Two rocks in the air never start with the same letter: the first letter picks the rock.
 
+### Bin day
+
+Bags of words fall and he flicks each into its bin. The lids are `sorts` in `vocab.json`: a
+German name, `en`, and the noun ids that belong there. Leave out a word that fits two lids
+(Fisch, Huhn), and people and body parts. Halfway the lids become der, die, das for the same
+words, because the first half showed each with its article. What went wrong is sorted again
+at the end with no clock.
+
 ### The raccoon holds the keys
 
 New words come one building (unit) at a time. When every word before the next building

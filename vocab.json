@@ -1805,6 +1805,15 @@
       ]
     }
   ],
+  "sorts": {
+    "Essen": {"en": "food", "ids": ["b019", "n85", "b075", "b076", "b077", "b079", "b080", "b114", "b115", "b116", "b117", "b118", "b119", "b120", "b121", "b123", "w1046", "w1047", "w1048", "w1049", "w1050", "w1051", "w1052", "w1054", "w1180", "w1181"]},
+    "Trinken": {"en": "drinks", "ids": ["b017", "b018", "n86", "n87", "b081", "w1053", "w1093"]},
+    "Tiere": {"en": "animals", "ids": ["b020", "b021", "b022", "b024", "b025", "b026", "b132", "b133", "b134", "b135", "b136", "b138", "b139", "b140", "w1020", "w1021", "w1022", "w1023", "w1024", "w1025", "w1026", "w1027", "w1019"]},
+    "Kleidung": {"en": "clothes", "ids": ["b100", "b101", "b102", "b103", "b104", "b107", "w1010", "w1011", "w1012", "w1013", "w1014", "w1015", "w1016", "w1017", "w1018"]},
+    "Zuhause": {"en": "at home", "ids": ["b055", "b056", "b057", "b058", "n94", "n95", "w1001", "w1003", "w1005", "w1058", "w1061", "w1059", "w1060", "b178", "b176"]},
+    "Verkehr": {"en": "traffic", "ids": ["b082", "b083", "n53", "n54", "b211", "b212", "b213", "w1212", "w1213"]},
+    "Natur": {"en": "nature", "ids": ["b067", "b068", "b069", "b070", "b071", "b072", "b073", "b220", "b222", "b224", "b226", "b216", "b218", "b162", "b163"]}
+  },
   "facts": [
     {"id": "f001", "k": "land", "lv": "A1", "pic": "🦝", "t": "Germany's raccoons began with two pairs, set free at a lake in 1934. Now there may be over a million.", "de": "der Waschbär", "yes": "Germany has wild raccoons.", "no": "There are no wild raccoons in Germany."},
     {"id": "f002", "k": "land", "lv": "A1", "pic": "👑", "t": "The city of Kassel is called the raccoon capital of Europe.", "yes": "Kassel is famous for raccoons.", "no": "Kassel is famous for penguins."},
