@@ -274,14 +274,15 @@ from `vocab.json`, so new words join it with no code change. Two optional extras
 - A word with a picture (`em`) shows it. The feed only uses words from open tiers.
 - It never ends: no last card, because the learner asked for that. The mix is planned in stretches
   of `FEED_ROUND` cards, bottles come every `FEED_TANK` answers, repeats are `FEED_GAP` cards apart, and
-  new words wait while `FEED_SHAKY` are still unsure.
+  a word being learned rests `FEED_REST` cards between questions.
 - Rules are the `tips` from the lessons, picked by `pickTip()` and saved in `save.tips`, so the feed and
   the lessons share one record. A question on it follows a few cards later.
 - A rule or grammar card holds for a few seconds the first time (`feedHold()`). Fun facts never do.
-- How a word is asked follows how well it sits (`feedStep()`, `FEED_STEPS`): true or false and choices for a
-  shaky word, letters for one on its way, and typing, gaps and listening for one he knows. He asked for the step
-  up to be obvious, so those cards carry a "Harder" badge. After a miss it comes back easier. Keep them rare: `FEED_HARD_MAX`
-  a stretch. Typing uses our own `Keys`, never the phone's keyboard.
+- A word climbs four steps (`FEED_STEPS`, `feedClimb()`), shown as four windows: true or false, the German, spelling,
+  then one harder question. Then it is finished, rests for days (`w.next`), and a new word comes straight away.
+  `FEED_ACTIVE` words are learned at a time. He asked for this after the feed kept repeating the same words and
+  never moved on, so check repeats over several visits when you change it. New words come along the path even while the raccoon's door is shut.
+- Harder cards are rare (`FEED_HARD_MAX` a stretch) and use our own `Keys`, never the phone's keyboard.
 - Three cards a stretch are tiny games (`FEED_GAMES`), using only words already met.
 - Riddles are in `FEED_HOOKS`. A riddle `id` is
   saved against progress, so never reuse or change one.
