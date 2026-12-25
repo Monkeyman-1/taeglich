@@ -167,11 +167,16 @@ tips.forEach((t, i) => {
   if (!LEVELS.includes(t.lv)) say("lv must be a CEFR level");
   if (t.u === undefined ? ![1, 2, 3].includes(t.d) : !unitNos.has(t.u)) say("needs u (a station) or d (1-3): when it may first appear");
   if (!t.title || !Array.isArray(t.lines) || !t.lines.length || !Array.isArray(t.ex) || !t.ex.length) say("needs title, lines and ex");
+  // a rule card and its answer buttons must fit a small phone (360 x 640) without scrolling
+  if ((t.title || "").length > 32) say("title is over 32 characters");
+  if ((t.lines || []).length > 2 || (t.lines || []).some(l => l.length > 115)) say("keep lines to two, 115 characters each");
+  if ((t.ex || []).length > 4 || (t.ex || []).some(x => !Array.isArray(x) || x.length !== 2 || !x[0] || !x[1])) say("ex takes up to four [German, English] pairs");
   if (!Array.isArray(t.q) || t.q.length < 2) say("needs at least 2 questions in q");
   else t.q.forEach((q, j) => {
     if (typeof q.de !== "string" || q.de.split("___").length !== 2) say(`q[${j}].de needs exactly one ___ gap`);
     if (!q.en) say(`q[${j}] needs en`);
     if (!Array.isArray(q.opts) || new Set(q.opts).size !== q.opts.length || q.opts.length < 2 || !q.opts.includes(q.ans)) say(`q[${j}] needs at least 2 different opts that include ans`);
+    else if (q.opts.length > 4 || q.opts.some(o => o.length > 32)) say(`q[${j}] takes at most 4 opts of 32 characters`);
   });
 });
 
