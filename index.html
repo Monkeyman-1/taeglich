@@ -116,7 +116,22 @@ input{font:inherit}
 :root[data-theme="light"] .glow{text-shadow:none}
 .lane{position:absolute;top:0;left:0;animation:fall var(--t) linear var(--dl) both}
 .over{position:fixed;inset:0;z-index:60;background:color-mix(in oklab,var(--ink) 94%,transparent);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:24px;text-align:center}
-.tram{animation:arrive .5s ease-out}
+/* the U-Bahn keeps its own colours in every theme and accent: a Berlin train is yellow */
+:root{--ub:#F2D21B;--ub2:#D9B70F;--ubglass:#11181C;--ubtext:#F6FAF8;--ubgrey:#4A5054;--ubdark:#1B1F22;--ubled:#FFA51F;--ublit:#FFF3CF}
+.station{position:relative;border-radius:14px;aspect-ratio:360/250;max-height:52vh;overflow:hidden;background:var(--bld2)}
+.station>svg,.tram,.tram>svg{position:absolute;inset:0;width:100%;height:100%}
+.door{position:absolute;top:23.2%;height:49.6%;padding:0;border-radius:5px 5px 0 0;overflow:hidden;background:var(--ublit);box-shadow:0 0 0 2px var(--ubdark);touch-action:manipulation}
+.leaf{position:absolute;top:0;bottom:0;width:50%;background:var(--ub);transition:transform .45s ease-in-out}
+.leaf i{position:absolute;top:6%;bottom:22%;background:var(--ubglass)}
+.leaf.l{left:0;border-right:1px solid var(--ubdark)}.leaf.l i{left:8%;right:3%;border-radius:6px 0 0 6px}
+.leaf.r{right:0;border-left:1px solid var(--ubdark)}.leaf.r i{right:8%;left:3%;border-radius:0 6px 6px 0}
+.door .say{position:absolute;inset:6% 4% 22%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--ubtext);font-weight:700;line-height:1.15;text-align:center;overflow-wrap:anywhere;hyphens:auto}
+.door .say .em{font-size:38px;line-height:1.1}
+.door .say small{font-size:13px;font-weight:600}
+.door.open .leaf.l{transform:translateX(-88%)}.door.open .leaf.r{transform:translateX(88%)}
+.door.open .say{color:var(--ubdark)}
+.door.miss{box-shadow:0 0 0 4px var(--bad)}.door.off{opacity:.55}
+.tram{animation:arrive .6s ease-out}
 .tram.gone{animation:leave .9s ease-in both}
 .roofs{animation:roofs .9s linear infinite}
 .wob{animation:wob .5s ease-in-out}
@@ -1220,7 +1235,7 @@ const GAME_SKILLS = { lights: ["see", "mean"], chase: ["spell", "use"], train: [
 const GAME_STEPS = {
   lights: { 7: "the pictures are gone", 13: "four windows across" },
   chase: { 3: "longer words", 4: "words inside sentences", 6: "even longer words", 8: "one wrong letter mixed in", 9: "long words" },
-  train: { 3: "a third door", 6: "trickier doors", 8: "the doors show German", 10: "four doors" },
+  train: { 3: "a third door", 6: "trickier doors", 8: "the doors show German", 10: "quicker announcements" },
   gap: { 4: "you type some of the gaps", 9: "you type every gap" },
   rain: { 3: "a third word falls", 7: "the pictures are gone" },
   boss: { 3: "you spell too", 5: "missing words in sentences" },
@@ -2663,7 +2678,10 @@ function City({ save, open, unit, sel, onSelect }) {
       e("defs", null, e("pattern", { id: "arches", width: 64, height: 44, patternUnits: "userSpaceOnUse" }, e("path", { d: "M0 21h64v23h-6c0-14-10-17-26-17S6 30 6 44H0z", fill: "var(--rail)" }))),
       e("rect", { width: "100%", height: 44, fill: "url(#arches)" })),
     e("svg", { className: "train", width: 220, height: 30, viewBox: "0 0 220 30", "aria-hidden": true }, [0, 1, 2].map(k => e("g", { key: k, transform: "translate(" + k * 73 + " 0)" },
-      e("rect", { x: 1, y: 2, width: 70, height: 24, rx: k === 2 ? 8 : 3, fill: "var(--signal)" }), [0, 1, 2, 3].map(j => e("rect", { key: j, x: 7 + j * 16, y: 7, width: 11, height: 9, rx: 1, fill: "var(--onsig)", opacity: 0.8 })), e("rect", { x: 8, y: 25, width: 12, height: 5, fill: "var(--rail)" }), e("rect", { x: 50, y: 25, width: 12, height: 5, fill: "var(--rail)" })))));
+      e("path", { d: k === 2 ? "M1 3H64q3 0 4 4l3 12v6H1z" : k ? "M1 3h71v22H1z" : "M8 3h64v22H1v-6L4 7q1-4 4-4z", fill: "var(--ub)" }), e("rect", { x: k ? 1 : 7, y: 2, width: k === 1 ? 71 : 60, height: 2, fill: "var(--ubgrey)" }),
+      e("rect", { x: k ? 1 : 9, y: 7, width: k === 1 ? 71 : 54, height: 8, fill: "var(--ubglass)" }), k !== 1 && e("path", { d: k ? "M65 7h2.500l2 9h-4.500z" : "M8 7H5.500l-2 9H8z", fill: "var(--ubglass)" }),
+      [14, 31, 48].map(j => e("g", { key: j }, e("rect", { x: j, y: 5, width: 11, height: 20, fill: "var(--ub2)" }), e("rect", { x: j + 1, y: 7, width: 4, height: 9, fill: "var(--ubglass)" }), e("rect", { x: j + 6, y: 7, width: 4, height: 9, fill: "var(--ubglass)" }))),
+      [12, 20, 52, 60].map(j => e("circle", { key: j, cx: j, cy: 26.500, r: 3, fill: "var(--ubdark)" }))))));
 }
 
 /* ---------- logo ---------- */
@@ -3516,7 +3534,7 @@ const GAMES = [
   { key: "boss", title: "Raccoon fight", sub: "Win back the words you miss", tint: "var(--bad)" },
   { key: "lights", title: "Lights out", sub: "Win back the power, window by window", tint: "var(--lamp)" },
   { key: "chase", title: "Rooftop chase", sub: "Spell to catch the word thief", tint: "var(--das)" },
-  { key: "train", title: "Last train", sub: "Hear the word, find the door", tint: "var(--signal)" },
+  { key: "train", title: "Last train", sub: "Hear the word, find the door", tint: "var(--bld1)" },
   { key: "match", title: "Speed match", sub: "60 seconds of pairs", tint: "var(--die)" },
   { key: "smash", title: "Letter smash", sub: "Build words against the clock", tint: "var(--das)" },
   { key: "snap", title: "True or false", sub: "45 seconds, trust your gut", tint: "var(--ok)" },
@@ -3529,7 +3547,7 @@ function GameArt({ kind }) {
   const art = {
     lights: [e("path", { key: "r", d: "M42 26L80 4l38 22z", fill: "var(--ink)" }), e("rect", { key: "h", x: 46, y: 26, width: 68, height: 66, fill: "var(--ink)" })].concat([0, 1, 2, 3, 4, 5].map(k => e("rect", { key: k, x: 54 + k % 3 * 19, y: 36 + Math.floor(k / 3) * 25, width: 13, height: 17, rx: 2, fill: "var(--lamp)", opacity: k % 4 === 1 ? 0.2 : 1 }))),
     chase: [e("path", { key: "r", d: "M0 92V70h44V58h40v14h34V62h42v30z", fill: "var(--ink)" }), e("g", { key: "b", transform: "translate(82 8) scale(.44)" }, e(RaccoonShape, { mood: 0 })), e("text", { key: "c", x: 10, y: 64, fontSize: 28 }, "🐈")],
-    train: [e("rect", { key: "t", x: 8, y: 22, width: 144, height: 48, rx: 14, fill: "var(--ink)" })].concat([0, 1, 2].map(k => e("rect", { key: k, x: 22 + k * 41, y: 32, width: 32, height: 26, rx: 4, fill: "var(--signal)", opacity: k === 1 ? 1 : 0.35 })), [e("path", { key: "l", d: "M0 82h160", stroke: "var(--ink)", strokeWidth: 5 }), e("circle", { key: "w", cx: 38, cy: 73, r: 6, fill: "var(--ink)" }), e("circle", { key: "v", cx: 122, cy: 73, r: 6, fill: "var(--ink)" })]),
+    train: [e("svg", { key: "t", x: 4, y: 0, width: 150, height: 96, viewBox: "60 18 306 216" }, e(TrainSide, { line: "U8", to: "Letzter Zug" }), [70, 150, 230].map(x => e("g", { key: x }, e("rect", { x: x - 2, y: 58, width: 64, height: 124, fill: "var(--ubdark)" }), [0, 31].map(d => e("g", { key: d }, e("rect", { x: x + d, y: 60, width: 29, height: 122, fill: "var(--ub)" }), e("rect", { x: x + d + 4, y: 68, width: 21, height: 74, rx: 3, fill: "var(--ubglass)" }))))))],
     gap: [box(16, 34, 34, 28, "Ich"), e("path", { key: "l", d: "M58 62h52", stroke: "var(--ink)", strokeWidth: 5, strokeLinecap: "round" }), e("path", { key: "c", d: "M84 30v24", stroke: "var(--ink)", strokeWidth: 4, strokeLinecap: "round" }), box(118, 34, 30, 28, "bin", 0.35)],
     rain: [box(14, 6, 42, 26, "Hut"), box(62, 34, 42, 26, "Tee"), box(110, 14, 40, 26, "rot"), e("path", { key: "r", d: "M24 44v12M40 50v14M76 10v12M92 6v14M122 52v12M138 58v12", stroke: "var(--ink)", strokeWidth: 3, strokeLinecap: "round", opacity: 0.5 })],
     boss: [e("g", { key: "b", transform: "translate(44 2) scale(.72)" }, e(RaccoonShape, { mood: 0 }))],
@@ -4110,10 +4128,36 @@ function RooftopChase({ save, round, sound, speak, onMiss, onHit, onEnd, onQuit 
 
 /* A train pulls in and a word is announced. Board through the door that matches
    before it leaves. Three missed trains end the round. */
+/* Berlin U-Bahn, side on: flat front with a dark windscreen, yellow body, dark windows,
+   grey roof and skirt, two bogies. The doors are buttons laid over it (.door). */
+function TrainSide({ line, to }) {
+  const wheel = x => e("g", { key: x }, e("circle", { cx: x, cy: 211, r: 13, fill: "var(--ubdark)" }), e("circle", { cx: x, cy: 211, r: 9, fill: "var(--ubgrey)" }), e("circle", { cx: x, cy: 211, r: 3, fill: "var(--ubdark)" }));
+  return e("svg", { viewBox: "0 0 360 250", "aria-hidden": true },
+    e("path", { d: "M-10 28H300q20 0 26 8H-10z", fill: "var(--ubgrey)" }), e("rect", { x: 60, y: 21, width: 74, height: 8, rx: 2, fill: "var(--ubgrey)" }), e("rect", { x: 190, y: 21, width: 54, height: 8, rx: 2, fill: "var(--ubgrey)" }),
+    e("path", { d: "M-10 36H322q12 0 15 12l9 92v44H-10z", fill: "var(--ub)" }),
+    e("path", { d: "M-10 170H344.500l1.500 14H-10z", fill: "var(--ub2)" }),
+    e("rect", { x: -10, y: 65, width: 316, height: 66, fill: "var(--ubglass)" }),
+    e("rect", { x: 309, y: 66, width: 12, height: 48, rx: 3, fill: "var(--ubglass)" }),
+    e("path", { d: "M325 48h9q3 0 3.500 4l6 68h-12z", fill: "var(--ubglass)" }),
+    e("rect", { x: 336, y: 141, width: 11, height: 11, rx: 4, fill: "var(--ublit)" }), e("path", { d: "M347 141l40-14v44l-40-19z", fill: "var(--ublit)", opacity: 0.35 }), e("rect", { x: 337, y: 156, width: 9, height: 5, rx: 2, fill: "var(--bad)" }),
+    e("rect", { x: 92, y: 39, width: 176, height: 17, rx: 2, fill: "var(--ubdark)" }),
+    e("text", { x: 99, y: 52, fontSize: 13, fontWeight: 700, fill: "var(--ubled)" }, line), e("text", { x: 260, y: 52, textAnchor: "end", fontSize: 13, fontWeight: 700, fill: "var(--ubled)" }, to),
+    e("path", { d: "M-10 184H346v10q0 5-6 5H-10z", fill: "var(--ubgrey)" }), e("path", { d: "M346 190h12v6h-12z", fill: "var(--ubdark)" }),
+    e("rect", { x: 20, y: 199, width: 92, height: 10, rx: 3, fill: "var(--ubdark)" }), e("rect", { x: 226, y: 199, width: 92, height: 10, rx: 3, fill: "var(--ubdark)" }), [40, 92, 246, 298].map(wheel));
+}
+const STATIONS = ["Kottbusser Tor", "Alexanderplatz", "Hermannplatz", "Zoologischer Garten", "Görlitzer Bahnhof", "Eberswalder Straße"];
+function Platform({ n }) {
+  return e("svg", { viewBox: "0 0 360 250", "aria-hidden": true },
+    e("rect", { width: 360, height: 250, fill: "var(--bld2)" }),
+    [24, 48, 72, 96, 120, 144, 168].map(y => e("path", { key: y, d: "M0 " + y + "H360", stroke: "var(--bld1)", strokeWidth: 1.5 })),
+    e("rect", { x: 90, y: 72, width: 180, height: 34, rx: 3, fill: "var(--ubtext)" }), e("text", { x: 180, y: 95, textAnchor: "middle", fontSize: 16, fontWeight: 700, fill: "var(--ubdark)" }, STATIONS[n % STATIONS.length]),
+    e("rect", { y: 200, width: 360, height: 50, fill: "var(--ubdark)" }), Array.from({ length: 13 }, (_, k) => e("rect", { key: k, x: k * 30 - 6, y: 229, width: 16, height: 8, fill: "var(--ubgrey)", opacity: 0.6 })), e("rect", { y: 224, width: 360, height: 5, fill: "var(--ubgrey)" }));
+}
 function LastTrain({ save, round, sound, speak, onMiss, onHit, onEnd, onQuit }) {
   const { lv } = round;
   const goal = Math.round(ramp(lv, 7, 18));
-  const doors = lv < 3 ? 2 : lv < 10 ? 3 : 4;
+  const doors = lv < 3 ? 2 : 3; // a Berlin car has three doors a side
+  const pace = lv >= 10 ? 1.2 : undefined;
   const written = lv >= 8; // the doors show German, so the ear has to tell look-alikes apart
   const [draw] = useState(() => roundStream(round));
   const make = n => {
@@ -4131,7 +4175,7 @@ function LastTrain({ save, round, sound, speak, onMiss, onHit, onEnd, onQuit }) 
   const ks = quiet ? ["mean"] : ["hear"];
   useEffect(() => {
     start.current = Date.now() + 700;
-    const t = quiet ? 0 : setTimeout(() => speak(fullDe(q.it)), 500);
+    const t = quiet ? 0 : setTimeout(() => speak(fullDe(q.it), pace), 500);
     return () => clearTimeout(t);
   }, [q]);
   const done = o => {
@@ -4177,10 +4221,18 @@ function LastTrain({ save, round, sound, speak, onMiss, onHit, onEnd, onQuit }) 
       e("div", { style: { textAlign: "center", minHeight: 150, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 10 } },
         quiet || hit ? e("div", { className: "big" }, e(De, { it: q.it })) : e(Earphone, { onClick: () => speak(fullDe(q.it), 0.75) }),
         e("div", { style: { color: C.muted } }, hit ? q.it.en : quiet ? "Which door?" : "Listen. Which door?")),
-      e("div", { key: q.n, className: "tram" + (hit ? " gone" : ""), style: { margin: "0 -6px", background: "var(--signal)", borderRadius: "26px 26px 8px 8px", padding: "14px 12px 10px" } },
-        e("div", { style: { display: "flex", justifyContent: "space-between", color: "var(--onsig)", fontWeight: 700, fontSize: 14, padding: "0 6px 10px" } }, e("span", null, "U" + (q.n % 9 + 1)), e("span", null, hit ? hit.ok ? "Einsteigen!" : "Zurückbleiben, bitte!" : "Letzter Zug")),
-        e("div", { style: { display: "grid", gap: 9, gridTemplateColumns: "repeat(" + (doors === 4 || written && doors > 2 ? 2 : doors) + ",minmax(0,1fr))" } }, q.opts.map(o => e("button", { key: o.id, className: "opt" + (hit ? o.id === q.it.id ? " good" : hit.o === o ? " miss" : " off" : ""), style: { minHeight: written ? 64 : 104, padding: 6, boxShadow: "none" }, onClick: () => done(o) },
-          written ? o.de : e(React.Fragment, null, o.em && e("span", { className: "em" }, o.em), o.em ? e("small", null, o.en) : o.en)))))),
+      e("div", { className: "station" },
+        e(Platform, { n: q.n }),
+        e("div", { key: q.n, className: "tram" + (hit ? " gone" : "") },
+          e(TrainSide, { line: "U" + (q.n % 9 + 1), to: hit ? hit.ok ? "Einsteigen!" : "Zurückbleiben!" : "Letzter Zug" }),
+          q.opts.map((o, k) => {
+            const w = doors === 2 ? 30 : 26, gap = doors === 2 ? 14 : 3.4;
+            const label = written ? o.de : o.en;
+            const longest = Math.max(...label.split(" ").map(x => x.length));
+            return e("button", { key: o.id, lang: written ? "de" : "en", className: "door" + (hit ? o.id === q.it.id ? " open" : hit.o === o ? " miss" : " off" : ""), style: { left: 3 + k * (w + gap) + "%", width: w + "%" }, onClick: () => done(o) },
+              e("span", { className: "leaf l" }, e("i")), e("span", { className: "leaf r" }, e("i")),
+              e("span", { className: "say", style: { fontSize: longest > 10 ? 12 : longest > 8 ? 14 : 17 } }, !written && o.em && e("span", { className: "em" }, o.em), !written && o.em ? e("small", null, o.en) : label));
+          })))),
     !quiet && e("button", { onClick: () => setQuiet(true), style: { color: C.muted, padding: 12 } }, "Can't listen right now"));
 }
 // gate is the raccoon fight that opens the next building; it is not in GAMES
