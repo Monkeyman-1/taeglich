@@ -4564,6 +4564,7 @@ function Shop({ save, commit, onMark, speak, sound, onQuit, onFight }) {
   const { pfand, stock, bag, clue } = save.shop;
   const closed = !onSale(save).length;
   const empty = soldOut(save);
+  useEffect(() => { if (empty) setTyping(false); }, [empty]); // the box is gone, so show the bag again
   const owned = Object.keys(bag).filter(id => bag[id] > 0 && shopItem(id));
   const write = t => {
     setNote(null);
