@@ -192,6 +192,14 @@ unit to `save.areas` on a win. Rules from the learner:
 - Whatever is already open or met stays open. A gate only holds back new words.
 - To unlock something else along the path, hang it on `save.areas` or `areaOpen()`.
 
+### The learner's card
+
+`ratingNow()` turns known words and passed level tests into a 0-99 rating. XP must never
+move it, and `save.rating` keeps the highest value, so it never drops. `RATING` holds the
+full word count of each level: don't lower those to fit the words we have, or the number
+stops being honest. Word cards (`metalOf()`) read the five skills. A district's `opens`
+says what beating the raccoon after it unlocks; `"cards"` is the only value so far.
+
 ### The feed
 
 The feed (`/* ---------- feed ---------- */` in `index.html`) picks its own words

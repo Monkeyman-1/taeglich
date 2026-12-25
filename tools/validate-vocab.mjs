@@ -62,6 +62,7 @@ const districtIds = new Set();
   if (!d.id || districtIds.has(d.id)) say("needs a unique id");
   districtIds.add(d.id);
   if (!d.city || !d.name || !d.say) say("needs city, name and say");
+  if (d.opens !== undefined && d.opens !== "cards") say(`opens ${JSON.stringify(d.opens)} is not something the app can unlock`);
   if (d.tier ? !/^[ABC][12]-[123]$/.test(d.tier) : !unitNos.has(d.from) || !unitNos.has(d.to) || d.from > d.to) say("needs from and to (stations) or a tier such as A1-2");
 });
 units.forEach(u => {

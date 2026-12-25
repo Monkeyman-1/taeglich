@@ -207,7 +207,7 @@
     }
   ],
   "districts": [
-    {"id": "kreuzberg", "city": "Berlin", "name": "Kreuzberg", "from": 1, "to": 8, "say": "say who you are and what you have"},
+    {"id": "kreuzberg", "city": "Berlin", "name": "Kreuzberg", "from": 1, "to": 8, "say": "say who you are and what you have", "opens": "cards"},
     {"id": "neukoelln", "city": "Berlin", "name": "Neukölln", "from": 9, "to": 17, "say": "ask simple questions and talk about home"},
     {"id": "prenzlauer-berg", "city": "Berlin", "name": "Prenzlauer Berg", "from": 18, "to": 26, "say": "shop, eat and talk about your week"},
     {"id": "mitte", "city": "Berlin", "name": "Mitte", "from": 27, "to": 34, "say": "talk about your day, travel and work"},
