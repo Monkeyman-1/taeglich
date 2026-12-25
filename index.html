@@ -1106,6 +1106,9 @@ function nextUnlocks(save) {
   });
   const lv = UNITS[at].lv;
   if (!save.passed[lv]) list.push({ id: "test", em: "🎓", name: "The " + lv + " test", sub: "Opens at " + TEST_AT * 100 + "%", pct: Math.floor(levelScore(lv, save.prog) * 100) });
+  // a game that is about to open goes first
+  const soon = GAMES.find(g => gameAway(save, g));
+  if (soon) list.splice(1, 0, { id: soon.key, em: "🎮", name: soon.title, sub: "New game: " + soon.sub.toLowerCase(), away: gameAway(save, soon) });
   return list.slice(0, 3);
 }
 // words with saved progress whose tier is still closed: "the log"
@@ -1262,9 +1265,10 @@ function meetWords(s0, items) {
    Each game has its own level, 1-20 (save.games[key] = { lv, weak }). Reaching a round's
    goal moves it up one; two weak rounds in a row move it down one. */
 const TOP_LEVEL = 20;
-const GAME_SKILLS = { lights: ["see", "mean"], chase: ["spell", "use"], train: ["hear"], gap: ["use", "spell"], rain: ["see", "mean"], boss: ["mean", "spell", "use"], match: ["mean"], smash: ["spell"], snap: ["see", "mean"], guess: ["see", "hear"], order: ["use"], dictation: ["hear", "spell"] };
+const GAME_SKILLS = { aster: ["mean", "spell"], lights: ["see", "mean"], chase: ["spell", "use"], train: ["hear"], gap: ["use", "spell"], rain: ["see", "mean"], boss: ["mean", "spell", "use"], match: ["mean"], smash: ["spell"], snap: ["see", "mean"], guess: ["see", "hear"], order: ["use"], dictation: ["hear", "spell"] };
 // what changes at a level, told on the finish screen
 const GAME_STEPS = {
+  aster: { 3: "longer words", 4: "two asteroids at once", 6: "even longer words", 7: "the pictures are gone", 9: "long words", 10: "three asteroids at once" },
   lights: { 7: "the pictures are gone", 13: "four windows across" },
   chase: { 3: "longer words", 4: "words inside sentences", 6: "even longer words", 8: "one wrong letter mixed in", 9: "long words" },
   train: { 3: "a third door", 6: "trickier doors", 8: "the doors show German", 10: "quicker announcements" },
@@ -1285,6 +1289,7 @@ const sentenceOf = it => it.t === "p" ? it.de : it.s ? it.s[0] : "";
 const sentenceCap = lv => lv < 3 ? 3 : lv < 6 ? 4 : lv < 10 ? 5 : 6;
 // what a game can use at all, and what suits its level
 const GAME_FITS = {
+  aster: [it => tileable(it.de), (it, lv) => it.de.length <= letterCap(lv)],
   chase: [it => tileable(it.de), (it, lv) => it.de.length <= letterCap(lv)],
   gap: [it => !!gapWord(it), () => true],
   smash: [it => tileable(it.de), (it, lv) => it.de.length <= letterCap(lv)],
@@ -1574,9 +1579,14 @@ const liveStreak = s => (daysAway(s) || 0) - 1 <= s.freezes ? s.streak : 0;
 /* ---------- the 5-minute day ----------
    One run is a lesson and then one city game, about 20 answers. After it the day is
    done and says so; "One more?" is another run with a different game. */
-const RUN_GAMES = ["lights", "chase", "boss", "train", "rain", "smash", "snap", "gap", "match", "guess"];
+const RUN_GAMES = ["lights", "chase", "boss", "train", "aster", "rain", "smash", "snap", "gap", "match", "guess"];
 const runOf = s => ({ total: 0, ...(s.run || {}), ...((s.run || {}).day === todayKey() ? null : { at: 0, n: 0 }) });
-const runGame = (s, ahead) => GAMES.find(g => g.key === RUN_GAMES[(runOf(s).total + (ahead || 0)) % RUN_GAMES.length]);
+const runGame = (s, ahead) => {
+  const list = RUN_GAMES.filter(k => !gameAway(s, GAMES.find(g => g.key === k)));
+  return GAMES.find(g => g.key === list[(runOf(s).total + (ahead || 0)) % list.length]);
+};
+// words still to meet before a game opens; one that has been played stays open
+const gameAway = (s, g) => g.opens && !(s.games || {})[g.key] ? Math.max(0, g.opens - LEARN_ITEMS.filter(it => isSeen(it, s.prog)).length) : 0;
 const dueIds = save => {
   const open = openTiers(save), now = Date.now();
   return LEARN_ITEMS.filter(it => open[tierOf(it)] && cardsOf(it).some(c => c.kind !== "gender" && save.prog[c.id] && save.prog[c.id].reps + save.prog[c.id].lapses > 0 && save.prog[c.id].due <= now)).map(it => it.id);
@@ -2867,7 +2877,7 @@ function Home({ save, onFight, onStart, onPlay, onGames, onTest, onFeed, onBag, 
   const unmet = unit.items.filter(it => !isSeen(it, save.prog)).length;
   const day = Math.floor(Date.now() / DAY);
   // a game never played leads, so new ones get noticed
-  const turn = GAMES.map((_, k) => GAMES[(day * 2 + k) % GAMES.length]);
+  const turn = GAMES.map((_, k) => GAMES[(day * 2 + k) % GAMES.length]).filter(g => !gameAway(save, g));
   const picks = turn.filter(g => !save.games[g.key]).slice(0, 2).concat(turn).filter((g, k, a) => a.indexOf(g) === k).slice(0, 4);
   const next = away >= 7 ? "It's been " + (away >= 14 ? "a while" : "a week") + "." : "It's been " + away + " days.";
   return e("div", { style: { paddingBottom: 96 } },
@@ -3714,6 +3724,7 @@ function BagOverlay({ save, onOpen, onClose, sound, speak }) {
    the level and the words; onHit(word, skills) and onMiss(word, skills) name the skills tested.
    Also give it an entry in GAME_SKILLS and GAME_STEPS. */
 const GAMES = [
+  { key: "aster", title: "Asteroids", sub: "Type the word to shoot it down", tint: "var(--bld2)", opens: 100 },
   { key: "gap", title: "Missing word", sub: "Spell the gap in a sentence", tint: "var(--signal)" },
   { key: "rain", title: "Word rain", sub: "Catch it before it lands", tint: "var(--der)" },
   { key: "boss", title: "Raccoon fight", sub: "Win back the words you miss", tint: "var(--bad)" },
@@ -3730,6 +3741,7 @@ const GAMES = [
 function GameArt({ kind }) {
   const box = (x, y, w, h, t, o) => e("g", { key: t + x + y, opacity: o || 1 }, e("rect", { x, y, width: w, height: h, rx: 7, fill: "var(--ink)" }), t && e("text", { x: x + w / 2, y: y + h / 2 + 6, textAnchor: "middle", fontSize: 17, fontWeight: 700, fill: "var(--paper)" }, t));
   const art = {
+    aster: [e("path", { key: "t", d: "M77 92l2-40h2l2 40zM79 52v-14h2v14z", fill: "var(--ink)" }), e("circle", { key: "o", cx: 80, cy: 52, r: 7, fill: "var(--ink)" }), e("path", { key: "s", d: "M80 38L118 26", stroke: "var(--signal)", strokeWidth: 4, strokeLinecap: "round" }), e("path", { key: "k", d: ROCK, transform: "translate(104 -2) scale(.48)", fill: "var(--fur1)" }), e("path", { key: "l", d: ROCK, transform: "translate(18 12) scale(.3)", fill: "var(--fur1)" })].concat([[8, 62], [36, 72], [98, 68], [128, 60]].map(([x, y]) => e("g", { key: x }, e("rect", { x, y, width: 24, height: 40, fill: "var(--ink)" }), e("rect", { x: x + 5, y: y + 7, width: 5, height: 7, fill: "var(--lamp)" }), e("rect", { x: x + 14, y: y + 7, width: 5, height: 7, fill: "var(--lamp)" })))),
     lights: [e("path", { key: "r", d: "M42 26L80 4l38 22z", fill: "var(--ink)" }), e("rect", { key: "h", x: 46, y: 26, width: 68, height: 66, fill: "var(--ink)" })].concat([0, 1, 2, 3, 4, 5].map(k => e("rect", { key: k, x: 54 + k % 3 * 19, y: 36 + Math.floor(k / 3) * 25, width: 13, height: 17, rx: 2, fill: "var(--lamp)", opacity: k % 4 === 1 ? 0.2 : 1 }))),
     chase: [[4, 44], [58, 60], [128, 44]].map(([x, w], k) => e("g", { key: x }, e("rect", { x, y: 60, width: w, height: 32, fill: "var(--ink)" }), Array.from({ length: (w - 12) / 16 }, (_, j) => e("rect", { key: j, x: x + 9 + j * 16, y: 69, width: 10, height: 13, rx: 1.5, fill: "var(--lamp)", opacity: (j + k) % 2 ? 0.25 : 1 })))).concat([e("g", { key: "c", transform: "translate(10 29) scale(.9)" }, e(CatShape, { fill: "var(--ink)" })), e("g", { key: "b", transform: "translate(66 12) scale(.42)" }, e(RaccoonShape, { mood: 0 }))]),
     train: [e("rect", { key: "t", x: 8, y: 22, width: 144, height: 48, rx: 14, fill: "var(--ink)" })].concat([0, 1, 2].map(k => e("rect", { key: k, x: 22 + k * 41, y: 32, width: 32, height: 26, rx: 4, fill: "var(--signal)", opacity: k === 1 ? 1 : 0.35 })), [e("path", { key: "l", d: "M0 82h160", stroke: "var(--ink)", strokeWidth: 5 }), e("circle", { key: "w", cx: 38, cy: 73, r: 6, fill: "var(--ink)" }), e("circle", { key: "v", cx: 122, cy: 73, r: 6, fill: "var(--ink)" })]),
@@ -3746,6 +3758,8 @@ function GameArt({ kind }) {
   return e("svg", { className: "art", viewBox: "0 0 160 92", preserveAspectRatio: "xMidYMid slice", "aria-hidden": true }, art[kind]);
 }
 function GameTile({ g, save, onPlay }) {
+  const away = gameAway(save, g);
+  if (away) return e("div", { className: "game", style: { "--tint": g.tint } }, e("div", { style: { opacity: 0.4 } }, e(GameArt, { kind: g.key })), e("div", { className: "t" }, g.title, e("small", null, g.sub), e("small", { style: { color: C.link, fontWeight: 600 } }, "Opens in " + away + (away === 1 ? " word" : " words"))));
   return e("button", { className: "game", onClick: () => onPlay(g.key), style: { "--tint": g.tint } }, e(GameArt, { kind: g.key }), e("div", { className: "t" }, g.title, e("small", null, g.sub), e("small", { style: { color: C.link, fontWeight: 600 } }, "Level " + gameLevel(save, g.key) + ", " + GAME_SKILLS[g.key].map(k => SKILL_NAME[k].toLowerCase()).slice(0, 2).join(" and "))));
 }
 function GameTop({ onQuit, left, mid, right, lv }) {
@@ -4507,12 +4521,12 @@ function ShopFront({ closed }) {
 /* The German keyboard for the shop. The phone's own keyboard suggests words, which
    would give the answer away, so the shop brings its own. */
 const KEYS = ["qwertyuiopü", "asdfghjklöä", "zxcvbnmß"]; // y and z sit where a British phone has them
-function Keys({ onKey, onBack, onGo, ready }) {
+function Keys({ onKey, onBack, onGo, ready, bad }) {
   const hold = ev => ev.preventDefault(); // keeps the box focused
-  const key = (label, fn, flex, extra) => e("button", { key: label, className: "kb", onMouseDown: hold, onClick: fn, style: { flex }, ...extra }, label);
+  const key = (label, fn, flex, extra) => e("button", { key: label, className: "kb", onMouseDown: hold, onClick: fn, style: { flex, background: bad === label ? "var(--bad)" : undefined }, ...extra }, label);
   return e("div", { className: "kbd" },
-    KEYS.map((row, k) => e("div", { key: row }, row.split("").map(ch => key(ch, () => onKey(ch), 1)), k === 2 && key("⌫", onBack, 1.6, { "aria-label": "Delete" }))),
-    e("div", null, key("space", () => onKey(" "), 3), key("Buy", onGo, 2, { className: "kb go", disabled: !ready })));
+    KEYS.map((row, k) => e("div", { key: row }, row.split("").map(ch => key(ch, () => onKey(ch), 1)), k === 2 && onBack && key("⌫", onBack, 1.6, { "aria-label": "Delete" }))),
+    onGo && e("div", null, key("space", () => onKey(" "), 3), key("Buy", onGo, 2, { className: "kb go", disabled: !ready })));
 }
 const ARTICLES = ["der", "die", "das"];
 /* What was typed, checked against the shelves. The item whose word is closest is the one
@@ -4631,7 +4645,179 @@ function Loadout({ save, onGo, onQuit }) {
 }
 
 // gate is the raccoon fight that opens the next building; it is not in GAMES
-const GAME_VIEWS = { gate: RaccoonFight, lights: LightsOut, chase: RooftopChase, train: LastTrain, rain: WordRain, match: SpeedMatch, smash: LetterSmash, snap: TrueFalse, boss: RaccoonFight };
+/* Asteroids fall on the learner's own street and the TV tower shoots them down, one
+   shot per right letter. A word that lands dents a house; when the wave is over each
+   dented house is repaired by seeing its word again and spelling it without a clock. */
+const ROCK = "M28 2L62 0 88 20 94 52 74 82 38 88 8 70 0 34z"; // about 94 by 88
+const BLOCKS = [0.12, 0.32, 0.68, 0.88]; // where the four houses stand, the tower is in the middle
+function AsterStreet({ w, h, street, hurt, fixing }) {
+  const bw = Math.min(76, w * 0.185);
+  return e(React.Fragment, null,
+    [[0.1, 30], [0.27, 66], [0.4, 22], [0.62, 48], [0.8, 20], [0.93, 74]].map(([x, y], k) => e("circle", { key: k, cx: x * w, cy: y, r: k % 3 ? 1.2 : 1.9, fill: "var(--fur2)", opacity: 0.75 })),
+    e("path", { transform: "translate(0 " + (h - 172) + ") scale(" + w / 340 + " 1)", fill: "var(--far)", d: "M0 172V84h34V62h28v22h40V50h24v26h36V64h30v30h26V48l12-14 12 14v36h44V66h54v106z" }),
+    e("svg", { x: w / 2 - 25, y: h - 144, width: 50, height: 144, viewBox: "0 " + (GROUND - 196) + " 50 196", preserveAspectRatio: "xMidYMax meet" }, e(Landmark, { kind: "tv", x: 0, lit: true })),
+    BLOCKS.map((at, k) => {
+      const u = street[k], top = h - 62 - [16, 0, 8, 22][k], x = at * w - bw / 2, down = hurt[k];
+      const n = u ? u.items.length : 6;
+      return e("g", { key: k, className: fixing === k ? "wob" : "" },
+        e("path", { d: down ? "M" + x + " " + h + "V" + (top + 4) + "l" + bw * 0.2 + " 0 " + bw * 0.14 + " 22 " + bw * 0.16 + " -8 " + bw * 0.14 + " 14 " + bw * 0.2 + " -24H" + (x + bw) + "V" + h + "z" : "M" + x + " " + h + "V" + top + "h" + bw + "V" + h + "z", fill: "var(--bld" + (k % 3 + 1) + ")" }),
+        [0, 1, 2, 3, 4, 5].map(j => down && j < 3 ? null : e("rect", { key: j, x: x + bw * (0.12 + j % 3 * 0.29), y: top + 12 + Math.floor(j / 3) * 26, width: bw * 0.18, height: 17, rx: 1.5, fill: down || j >= n ? "var(--pane)" : "var(--lamp)" })));
+    }),
+    e("rect", { y: h - 4, width: w, height: 4, fill: "var(--rail)" }));
+}
+function Asteroids({ save, round, sound, speak, onMiss, onHit, onEnd, onQuit }) {
+  const { lv } = round;
+  const total = Math.round(ramp(lv, 8, 18));
+  const goal = Math.ceil(total * 0.75);
+  const most = lv < 4 ? 1 : lv < 10 ? 2 : 3;
+  const pics = lv < 7;
+  const [draw] = useState(() => roundStream(round));
+  // his newest streets; the first ones stand in until he has four
+  const [street] = useState(() => UNITS.filter(u => u.items.some(it => isSeen(it, save.prog))).slice(-4));
+  const box = useRef(null);
+  const [size, setSize] = useState([360, 380]);
+  const g = useRef({ rocks: [], n: 0, right: 0, score: 0, hurt: [null, null, null, null], stop: 0, last: 0, over: false });
+  const [, tick] = useState(0);
+  const [shot, setShot] = useState(null);
+  const [badKey, setBadKey] = useState(null);
+  const [landed, setLanded] = useState(null);
+  const [repair, setRepair] = useState(null); // words left to repair
+  const end = useEnd(onEnd);
+  const G = g.current;
+  const H = size[1] - 70;
+  const finish = () => end({ score: G.score, right: G.right, goal, bonus: Math.min(60, G.right * 3) }, 900);
+  const spawn = () => {
+    const up = G.rocks.map(r => r.it.de[0].toLowerCase());
+    let it = draw();
+    // two rocks never start with the same letter, or typing could mean either
+    for (let k = 0; k < 12 && up.includes(it.de[0].toLowerCase()); k++) it = draw();
+    if (up.includes(it.de[0].toLowerCase())) return;
+    const free = [0, 1, 2, 3].filter(k => !G.hurt[k] && !G.rocks.some(r => r.at === k));
+    if (!free.length) return;
+    const far = free.filter(k => !G.rocks.some(r => Math.abs(r.at - k) < 2));
+    G.rocks.push({ id: G.n, it, at: randomOf(far.length ? far : free), y: 0, typed: 0, slips: 0, secs: ramp(lv, 7, 3.5) + it.de.length * ramp(lv, 1.5, 0.75) + (G.rocks.length ? 3 : 0) });
+    G.n += 1;
+  };
+  const land = r => {
+    G.rocks = G.rocks.filter(x => x !== r);
+    G.hurt[r.at] = r.it;
+    G.stop = Date.now() + 2300;
+    setLanded(r.it);
+    sound.play("fail");
+    speak(fullDe(r.it));
+    onMiss(r.it, ["spell"]);
+    setTimeout(() => setLanded(null), 2300);
+  };
+  useEffect(() => {
+    const measure = () => box.current && setSize([box.current.clientWidth, box.current.clientHeight]);
+    measure();
+    addEventListener("resize", measure);
+    G.last = Date.now();
+    const id = setInterval(() => {
+      const now = Date.now(), dt = Math.min(0.2, (now - G.last) / 1000);
+      G.last = now;
+      if (G.over || document.hidden || now < G.stop) return;
+      G.rocks.forEach(r => r.y += dt / r.secs);
+      const low = G.rocks.find(r => r.y >= 1);
+      if (low) land(low);else if (G.hurt.every(Boolean) || G.n >= total && !G.rocks.length) {
+        G.over = true;
+        const words = distinct(G.hurt.filter(Boolean));
+        if (words.length) setTimeout(() => setRepair(words), 500);else {
+          burstMid(60);
+          finish();
+        }
+      } else if (G.n < total && (!G.rocks.length || G.rocks.length < most && G.rocks[G.rocks.length - 1].y > 0.4)) spawn();
+      tick(t => t + 1);
+    }, 50);
+    return () => {
+      clearInterval(id);
+      removeEventListener("resize", measure);
+    };
+  }, []);
+  const spot = r => [Math.max(58, Math.min(size[0] - 58, BLOCKS[r.at] * size[0])), -60 + r.y * (H - 20)];
+  const press = ch => {
+    if (G.over || Date.now() < G.stop || !G.rocks.length) return;
+    const aimed = G.rocks.find(r => r.typed) || G.rocks.find(r => r.it.de[0].toLowerCase() === ch);
+    const r = aimed || G.rocks.slice().sort((a, b) => b.y - a.y)[0];
+    if (r.it.de[r.typed].toLowerCase() !== ch) {
+      r.slips += 1;
+      r.y = Math.min(0.99, r.y + 0.04);
+      sound.play("miss");
+      setBadKey(ch);
+      return setTimeout(() => setBadKey(null), 250);
+    }
+    r.typed += 1;
+    const [x, y] = spot(r);
+    setShot({ x, y: y + 42, k: Date.now() });
+    setTimeout(() => setShot(s => s && Date.now() - s.k > 160 ? null : s), 180);
+    if (r.typed < r.it.de.length) return sound.play("tap");
+    G.rocks = G.rocks.filter(o => o !== r);
+    G.right += 1;
+    G.score += 10 + Math.round((1 - r.y) * 10);
+    const at = box.current.getBoundingClientRect();
+    burst(at.left + x, at.top + y + 42, 30);
+    sound.play("success", Math.min(10, G.right));
+    speak(fullDe(r.it));
+    onHit(r.it, ["mean", "spell"], r.slips ? 0.5 : 1);
+  };
+  const keyed = useRef(press);
+  keyed.current = press;
+  useEffect(() => {
+    const on = ev => ev.key.length === 1 && !ev.ctrlKey && !ev.metaKey && /\p{L}/u.test(ev.key) && keyed.current(ev.key.toLowerCase());
+    addEventListener("keydown", on);
+    return () => removeEventListener("keydown", on);
+  }, []);
+  const fix = it => {
+    onHit(it, ["spell"], 0.5);
+    sound.play("success", 4);
+    speak(fullDe(it));
+    G.hurt = G.hurt.map(x => x === it ? null : x);
+    const rest = repair.filter(x => x !== it);
+    setTimeout(() => setRepair(rest), 700);
+    if (!rest.length) finish();
+    tick(t => t + 1);
+  };
+  const [w, h] = size;
+  const top = e(GameTop, { onQuit, lv, left: "", mid: e("div", { style: { textAlign: "center", fontWeight: 700 } }, repair ? "Repairs" : ""), right: G.right + "/" + total });
+  const scene = kids => e("div", { ref: box, style: { position: "relative", flex: repair ? "none" : 1, height: repair ? 190 : undefined, minHeight: 0, overflow: "hidden", margin: "10px -18px 0", background: "linear-gradient(var(--sky1),var(--sky2) 72%,var(--haze) 125%)" } }, kids);
+  if (repair) return e("div", { className: "stage" }, top,
+    scene(e("svg", { width: w, height: 190, style: { display: "block" }, "aria-hidden": true }, e(AsterStreet, { w, h: 190, street, hurt: G.hurt, fixing: repair.length ? G.hurt.indexOf(repair[0]) : -1 }))),
+    e("div", { className: "mid" }, repair.length ? e(AsterRepair, { key: repair[0].id, it: repair[0], speak, onDone: () => fix(repair[0]) }) : e("div", { className: "big" }, "Good as new")));
+  return e("div", { className: "stage" }, top,
+    scene([
+      e("svg", { key: "s", width: w, height: h, style: { display: "block" }, role: "img", "aria-label": G.hurt.filter(Boolean).length + " of 4 houses hit" },
+        e(AsterStreet, { w, h, street, hurt: G.hurt }),
+        shot && e("path", { d: "M" + w / 2 + " " + (h - 142) + "L" + shot.x + " " + shot.y, stroke: "var(--signal)", strokeWidth: 5, strokeLinecap: "round" })),
+      G.rocks.map(r => {
+        const [x, y] = spot(r);
+        return e("div", { key: r.id, className: "rock", style: { position: "absolute", left: 0, top: 0, width: 116, marginLeft: -58, textAlign: "center", transform: "translate(" + x + "px," + y + "px)" } },
+          e("svg", { width: 84, height: 80, viewBox: "-3 -3 100 94", style: { display: "block", margin: "0 auto" }, "aria-hidden": true }, e("path", { d: ROCK, fill: "var(--fur1)" }), e("path", { d: "M22 20l10-4 6 8-8 8zM66 58l12-4 2 10-10 6z", fill: "var(--fur3)", opacity: 0.25 })),
+          pics && r.it.em && e("div", { style: { position: "absolute", top: 18, left: 0, right: 0, fontSize: 36, lineHeight: 1.2 } }, r.it.em),
+          e("div", { style: { display: "inline-block", background: "var(--dark)", color: "var(--white)", borderRadius: 10, padding: "3px 10px 5px", marginTop: -8, position: "relative", fontSize: 14, fontWeight: 700, lineHeight: 1.25 } }, r.it.en,
+            e("div", { lang: "de", style: { fontSize: r.it.de.length > 8 ? 16 : 20, letterSpacing: 1, color: "var(--signal)", whiteSpace: "nowrap" } }, r.it.de.slice(0, r.typed) + "·".repeat(r.it.de.length - r.typed))));
+      }),
+      landed && e("div", { key: "l", role: "status", className: "feed-pop", style: { position: "absolute", left: 18, right: 18, top: "26%", background: C.panel, borderRadius: 18, padding: 18, textAlign: "center" } },
+        e("div", { style: { color: C.muted } }, "It was"), e("div", { className: "big" }, e(De, { it: landed })), e("div", { style: { marginTop: 4 } }, landed.en))
+    ]),
+    e(Keys, { onKey: press, bad: badKey }));
+}
+// see the word, then spell it from memory
+function AsterRepair({ it, speak, onDone }) {
+  const [seen, setSeen] = useState(false);
+  const [done, setDone] = useState(false);
+  useEffect(() => speak(fullDe(it)), []);
+  if (!seen) return e(React.Fragment, null,
+    e("div", { style: { textAlign: "center", color: C.muted } }, "This one got through. Look once more."),
+    it.em && e("div", { style: { textAlign: "center", fontSize: 52, lineHeight: 1.1 } }, it.em),
+    e("div", { className: "big" }, e(De, { it })), e("div", { style: { textAlign: "center", fontSize: 18 } }, it.en),
+    e("button", { className: "key", onClick: () => setSeen(true) }, "Fix the house"));
+  return e(SmashWord, { it, spare: 1, onSlip: () => {}, onSolved: () => {
+    if (done) return;
+    setDone(true);
+    onDone();
+  } });
+}
+const GAME_VIEWS = { gate: RaccoonFight, aster: Asteroids, lights: LightsOut, chase: RooftopChase, train: LastTrain, rain: WordRain, match: SpeedMatch, smash: LetterSmash, snap: TrueFalse, boss: RaccoonFight };
 function GamesScreen({ save, onPlay }) {
   return e("div", { style: { padding: "26px 18px 96px" } },
     e("div", { className: "big", style: { textAlign: "left", marginBottom: 6 } }, "Games"),
