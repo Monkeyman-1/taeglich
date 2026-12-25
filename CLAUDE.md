@@ -182,6 +182,11 @@ New words come one building (unit) at a time. When every word before the next bu
 has been met, `gateOf(save)` returns the fight that opens it, and `finishRound()` adds the
 unit to `save.areas` on a win. Rules from the learner:
 
+- Stations are grouped by `districts` in `vocab.json` (`from`/`to` stations, or a `tier`).
+  The first way into a district is a longer fight over the whole district before it,
+  recorded in `save.gates`. It is the same gate, never a second one. Don't change a
+  district `id`: progress is saved against it.
+- Home always shows the next three unlocks (`nextUnlocks()`).
 - Losing never blocks: it leads to a short practice of the missed words
   (`buildRescue()`) and straight back to a weaker raccoon (`save.gateTries`).
 - Whatever is already open or met stays open. A gate only holds back new words.

@@ -206,6 +206,14 @@
       "em": "👷"
     }
   ],
+  "districts": [
+    {"id": "kreuzberg", "city": "Berlin", "name": "Kreuzberg", "from": 1, "to": 8, "say": "say who you are and what you have"},
+    {"id": "neukoelln", "city": "Berlin", "name": "Neukölln", "from": 9, "to": 17, "say": "ask simple questions and talk about home"},
+    {"id": "prenzlauer-berg", "city": "Berlin", "name": "Prenzlauer Berg", "from": 18, "to": 26, "say": "shop, eat and talk about your week"},
+    {"id": "mitte", "city": "Berlin", "name": "Mitte", "from": 27, "to": 34, "say": "talk about your day, travel and work"},
+    {"id": "friedrichshain", "city": "Berlin", "name": "Friedrichshain", "tier": "A1-2", "say": "say what you can, must and want to do"},
+    {"id": "charlottenburg", "city": "Berlin", "name": "Charlottenburg", "tier": "A1-3", "say": "say who you're with and what you use"}
+  ],
   "tips": [
     {
       "id": "t01",
