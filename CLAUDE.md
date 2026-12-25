@@ -161,6 +161,21 @@ come from the learner, so don't undo them:
 - After `WARMUP_AFTER` days away the first lesson is a refresher with no new words.
 - New words slow down while many reviews are waiting.
 
+### Five skills, and how games pick words
+
+`save.skills[id]` scores every word 0-4 in spelling, pictures, listening, meaning and
+sentence use. Every question and game answer updates the skills it tests
+(`exSkills()`, `recordSkills()`). `save.prog` stays the review schedule. All games
+share these scores. The learner asked for these rules, so don't undo them:
+
+- A game never starts again from the first words. `buildRound()` moves forward along
+  the path, and a word that sits well steps back in every game.
+- New words are shown before a game asks them, with "I know this one" to skip ahead.
+- Each game has levels 1-20 in `save.games`. Difficulty comes from `ramp(lv, easy, hard)`,
+  and `GAME_STEPS` says what changes. Reaching the goal moves up one level; two weak
+  rounds in a row move down one.
+- Two right game answers for a word in a day count as one review, never more.
+
 ### The feed
 
 The feed (`/* ---------- feed ---------- */` in `index.html`) picks its own words
@@ -171,7 +186,8 @@ from `vocab.json`, so new words join it with no code change. Two optional extras
   saved against progress, so never reuse or change one.
 
 Feed progress is `save.feed`. It counts towards the streak, XP and day stats but
-must not write `save.prog`: tapping an option is easier than typing the word.
+must not write `save.prog`: tapping an option is easier than typing the word. It does
+update `save.skills`.
 
 ## Hard constraints
 
@@ -217,8 +233,8 @@ until the user sets them up again.
    other themes (neon, day, dark) and the four accent options.
 3. Screens are registered in `App`'s `screen` state and reached with `nav(name)`;
    `navBack()` uses browser history so Android's back button works.
-4. Games are one entry in `GAMES` plus a component in `GAME_VIEWS`; they call
-   `onEnd` once. All rounds finish in `finishRound()`, which owns bags, bests and
+4. Games are one entry in `GAMES`, `GAME_SKILLS` and `GAME_STEPS` plus a component in
+   `GAME_VIEWS`; they get a `round` and call `onEnd` once. All rounds finish in `finishRound()`, which owns bags, bests and
    newly opened tiers. Anything that counts as practice goes through `touchDay()`,
    which owns the streak and its freezes.
 5. New persisted state goes in `DEFAULT_SAVE` and is written through `commit()`,
