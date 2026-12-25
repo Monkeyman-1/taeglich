@@ -161,6 +161,20 @@ come from the learner, so don't undo them:
 - After `WARMUP_AFTER` days away the first lesson is a refresher with no new words.
 - New words slow down while many reviews are waiting.
 
+### The 5-minute day
+
+The learner has 5 to 20 minutes a day. One run (`playRun()`) is a lesson, then a city game
+from `RUN_GAMES` or the raccoon's gate, about 20 answers. Then the day is done and says so.
+
+- `save.run` holds the next stop, so a run can be left and finished later the same day.
+- New words a day follow the minutes really played (`newToday()`), unless a number is picked.
+- "Prove it" on the home screen (`buildSkip()`) asks a building's new words once. Right ones
+  return in 14 days, wrong ones are taught as usual.
+- Ids in `easy` in `vocab.json` look like their English twin (Wasser, Garten). They are shown
+  once, asked once, come back after `EASY_DAYS`, and don't use up the daily amount.
+- A word never missed climbs `LADDER` (1, 4, 12, 35, 90 days). A miss steps back two rungs.
+- Games pick words that are due first, so playing replaces reviews.
+
 ### Five skills, and how games pick words
 
 `save.skills[id]` scores every word 0-4 in spelling, pictures, listening, meaning and

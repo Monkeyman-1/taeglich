@@ -133,6 +133,7 @@ input{font:inherit}
 .gear-say{position:absolute;right:-6px;top:12px;width:108px;padding:6px 10px;border-radius:12px;background:var(--panel2);font-size:14px;font-weight:700;line-height:1.3;animation:gearsay 2.2s ease both}
 @keyframes throw{0%{transform:translate(-40px,30px) scale(.5) rotate(-40deg);opacity:0}25%{opacity:1}65%{transform:translate(calc(min(50vw,230px) - 48px),0) scale(1.15) rotate(20deg)}100%{transform:translate(4px,6px) scale(.8);opacity:1}}
 @keyframes gearsay{0%{opacity:0;transform:scale(.7)}12%,85%{opacity:1;transform:none}100%{opacity:0}}
+.lamp-on{animation:lampon .35s ease both}@keyframes lampon{0%{opacity:0}40%{opacity:1}60%{opacity:.3}100%{opacity:1}}
 .shelf{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding:10px 0}.shelf>*{flex-shrink:0}
 .goods{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .goods .card{padding:8px 11px 10px;border-radius:14px;display:flex;flex-direction:column;gap:3px;font-size:14.500px;line-height:1.25}
@@ -579,6 +580,7 @@ function initVocab(doc) {
   USED_LEVELS = CEFR_LEVELS.filter(lv => LEARN_ITEMS.some(it => it.lv === lv));
   buildPath(doc.units, doc.tips, doc.districts);
   SHOP = doc.shop || {};
+  EASY = new Set(doc.easy || []);
 }
 async function loadVocab() {
   const res = await fetch("vocab.json", { cache: "no-cache" });
@@ -699,11 +701,15 @@ function blankState() {
   };
 }
 // grade: 0 again, 1 hard, 2 good, 3 easy
+// days between reviews for a word that has never been missed; a miss steps back two rungs
+const LADDER = [1, 4, 12, 35, 90];
+const EASY_DAYS = 12; // words that look like their English twin
 function schedule(st, grade, now) {
   const s = {
     ...st
   };
   if (grade === 0) {
+    if (s.stage === "review") s.back = LADDER[LADDER.filter(d => d <= s.iv).length - 3] || 1;
     s.lapses += 1;
     s.ef = Math.max(1.3, s.ef - 0.2);
     s.iv = 0;
@@ -712,8 +718,11 @@ function schedule(st, grade, now) {
     return s;
   }
   if (s.stage === "new" || s.stage === "learning") {
-    s.iv = grade === 3 ? 3 : grade === 2 ? 1 : 0.5;
+    s.iv = grade === 3 ? 3 : grade === 2 ? s.back || 1 : 0.5;
     s.stage = "review";
+    delete s.back;
+  } else if (grade === 2 && !s.lapses) {
+    s.iv = LADDER.find(d => d > s.iv) || Math.round(s.iv * 2.5);
   } else {
     const f = grade === 1 ? 1.2 : grade === 2 ? s.ef : s.ef * 1.35;
     s.iv = Math.max(1, Math.round(s.iv * f * 10) / 10);
@@ -778,6 +787,8 @@ const DEFAULT_SAVE = {
   areas: null, // unit ids the raccoon has been beaten for; their words can be learned
   gateTries: 0, // fights lost at the current gate; each one makes him weaker
   shop: { pfand: 10, bag: {}, day: null, stock: [], clue: {}, gone: {}, size: 0 }, // pfand: bottles to spend; bag: item id -> how many; gone: item id -> day it was missed
+  run: { day: null, at: 0, n: 0, total: 0 }, // the 5-minute day: next stop, runs finished today and ever
+  newAuto: true, // new words a day follow the minutes really played, until a number is picked
   games: {}, // game key -> { lv, weak }
   hits: {} // item id -> [day, right answers in games that day]
 };
@@ -973,6 +984,7 @@ let UNITS = [];
 let DISTRICTS = []; // groups of stations, in path order; each unit points at its own with u.dist
 let TIPS = [];
 let TIERS = [];
+let EASY = new Set(); // ids of words that look like their English twin: Wasser, Garten
 let CARDS_OF = {};
 const OPEN_MIDDLE = 0.5; // level score that opens the harder half of a level
 const OPEN_HARD = 0.75; // … that opens its hardest words and a first taste of the next level
@@ -1129,6 +1141,7 @@ function pickTip(save, open) {
 // the reason behind an article, so a miss teaches something
 function genderWhy(it) {
   const w = it.de;
+  if (it.pl === w && it.art === "die") return "It's always plural, and plurals are die.";
   if (/(chen|lein)$/.test(w)) return "Words ending in -chen are always das.";
   if (/(ung|heit|keit)$/.test(w)) return "Words ending in " + w.match(/(ung|heit|keit)$/)[0].replace(/^/, "-") + " are always die.";
   if (/e$/.test(w) && it.art === "die") return "It ends in -e, and those are nearly always die.";
@@ -1147,7 +1160,9 @@ const needsWarmup = (save, open) => (daysAway(save) || 0) >= WARMUP_AFTER && fad
 // One question reviews the word, not just the card: its other due cards move along,
 // otherwise every new word would cost two reviews a day and the pile would never shrink.
 function gradeWord(prog, card, grade, now) {
-  const out = { ...prog, [card.id]: schedule(prog[card.id] || blankState(), grade, now) };
+  const st0 = prog[card.id] || blankState();
+  const out = { ...prog, [card.id]: schedule(st0, grade, now) };
+  if (grade === 2 && !st0.reps && !st0.lapses && card.kind !== "gender" && EASY.has(card.itemId)) out[card.id] = { ...out[card.id], iv: EASY_DAYS, due: dayStart(now + EASY_DAYS * DAY) };
   if (card.kind !== "gender") (CARDS_OF[card.itemId] || []).forEach(c => {
     const st = prog[c.id];
     if (c.id === card.id || c.kind === "gender" || !st) return;
@@ -1213,11 +1228,11 @@ function skillsFromProg(prog) {
   return out;
 }
 // "I know this one": reviewed as if learned three weeks ago, so it only drops by now and then
-function markKnown(s, it) {
+function markKnown(s, it, days = 21) {
   const now = Date.now();
   const prog = { ...s.prog };
   cardsOf(it).filter(c => c.kind !== "gender").forEach(c => {
-    prog[c.id] = { ...blankState(), ef: 2.5, iv: 21, reps: 3, stage: "review", due: dayStart(now + 21 * DAY) };
+    prog[c.id] = { ...blankState(), ef: 2.5, iv: days, reps: 3, stage: "review", due: dayStart(now + days * DAY) };
   });
   return { ...s, prog, skills: { ...s.skills, [it.id]: Object.fromEntries(skillsOf(it).map(k => [k, [3, null]])) } };
 }
@@ -1230,7 +1245,7 @@ function meetWords(s0, items) {
       ...s,
       prog: { ...s.prog, [cardsOf(it)[0].id]: { ...blankState(), due: Date.now() } },
       introDay: day,
-      introCount: s.introDay === day ? s.introCount + 1 : 1,
+      introCount: (s.introDay === day ? s.introCount : 0) + (EASY.has(it.id) ? 0 : 1),
       dayStats: { ...s.dayStats, [day]: { ...today, learned: today.learned + 1 } }
     };
   }, s0);
@@ -1284,15 +1299,16 @@ function buildRound(save, key, chosen) {
   const need = it => 1 - skillAvg(it, GAME_SKILLS[key], save);
   const solid = it => known(it, save) >= 0.7 || need(it) <= 0.25;
   const at = new Map(path.map((it, i) => [it.id, i]));
-  const weight = new Map(met.map((it, i) => [it.id, need(it) * 0.6 + (i + 1) / met.length * 0.7 - known(it, save) * 0.6 + Math.min(3, save.miss[it.id] || 0) * 0.1 + (suits(it, lv) ? 0.8 : 0) + Math.random() * 0.2]));
+  const now = Date.now();
+  const due = new Set(CARDS.filter(c => c.kind !== "gender" && save.prog[c.id] && save.prog[c.id].reps > 0 && save.prog[c.id].due <= now).map(c => c.itemId));
+  // words due today come first, so playing replaces reviews instead of adding to them
+  const weight = new Map(met.map((it, i) => [it.id, (due.has(it.id) ? 0.6 : 0) + need(it) * 0.6 + (i + 1) / met.length * 0.7 - known(it, save) * 0.6 + Math.min(3, save.miss[it.id] || 0) * 0.1 + (suits(it, lv) ? 0.8 : 0) + Math.random() * 0.2]));
   const best = list => list.slice().sort((a, b) => weight.get(b.id) - weight.get(a.id));
   const active = best(met.filter(it => !solid(it)));
   const learned = best(met.filter(solid));
   // new words: more when little is left to practise, none when many reviews are waiting
-  const now = Date.now();
-  const due = new Set(CARDS.filter(c => c.kind !== "gender" && save.prog[c.id] && save.prog[c.id].reps > 0 && save.prog[c.id].due <= now).map(c => c.itemId)).size;
   const today = save.introDay === todayKey() ? save.introCount : 0;
-  let k = due > 60 || today >= save.newPerDay * 2 ? 0 : due > 30 ? 1 : (lv < 6 ? 1 : 2) + (active.length < 8 ? 1 : 0);
+  let k = due.size > 60 || today >= newToday(save) * 2 ? 0 : due.size > 30 ? 1 : (lv < 6 ? 1 : 2) + (active.length < 8 ? 1 : 0);
   k = Math.max(k, MIN_WORDS - met.length);
   const unmetIn = isOpen => UNITS.filter(u => open[u.key] && areaOpen(save, u) === isOpen).reduce((a, u) => a.concat(u.items), []).filter(it => can(it) && !isSeen(it, save.prog));
   const unmet = unmetIn(true);
@@ -1300,7 +1316,7 @@ function buildRound(save, key, chosen) {
   // only a game that would have too few words may borrow from behind the raccoon's gate
   const fresh = chosen || next.slice(0, k).concat(unmetIn(false).slice(0, Math.max(0, MIN_WORDS - met.length - Math.min(k, next.length))));
   const keep = active.slice(0, size);
-  const old = learned.slice(0, Math.max(keep.length ? 2 : 0, MIN_WORDS + 1 - keep.length - fresh.length));
+  const old = learned.slice(0, Math.max(keep.length ? 2 : 0, MIN_WORDS + 1 - keep.length - fresh.length, Math.min(5, learned.filter(it => due.has(it.id)).length)));
   const order = list => list.sort((a, b) => at.get(a.id) - at.get(b.id));
   return { key, lv, fresh, spare: chosen ? [] : next.slice(k, k + 40), words: order(old).concat(order(keep)), old };
 }
@@ -1390,7 +1406,7 @@ function buildLesson(save) {
   const warmup = needsWarmup(save, open);
   // past the daily amount, extra lessons still bring two new words, so there is always something fresh.
   // A pile of words to review slows new ones down until it shrinks
-  const room = Math.max(2, save.newPerDay - (save.introDay === todayKey() ? save.introCount : 0));
+  const room = Math.max(2, newToday(save) - (save.introDay === todayKey() ? save.introCount : 0));
   const words = warmup ? [] : nextWords(save, open, Math.min(room, dueWords > 45 ? 0 : dueWords > 30 ? 1 : dueWords > 12 ? 2 : Math.round(total / (dueWords >= 4 ? 4 : 3))));
   const test = (card, ex, extra) => ({ type: "test", item: ITEM_BY_ID[card.itemId], card, ex, ...extra });
   const T = card => test(card, exFor(card, prog[card.id] ? prog[card.id].reps : 0, save));
@@ -1411,7 +1427,7 @@ function buildLesson(save) {
   const genderBlock = !warmup && genders.length === 3 ? [{ type: "genders", items: genders.map(c => ITEM_BY_ID[c.itemId]) }].concat(shuffleArr(genders).slice(0, 2).map(T)) : [];
 
   // reviews fill what is left: due cards, then unseen sides of known words, then the weakest known words
-  const fixed = words.length * 2 + tipBlock.concat(genderBlock).filter(s => s.type === "test").length;
+  const fixed = words.length * 2 - words.filter(it => EASY.has(it.id)).length + tipBlock.concat(genderBlock).filter(s => s.type === "test").length;
   const wanted = Math.max(0, total - fixed);
   const isWordCard = c => c.kind !== "gender";
   const drills = live.filter(c => !prog[c.id] && DRILL_TYPES.includes(ITEM_BY_ID[c.itemId].t));
@@ -1447,7 +1463,7 @@ function buildLesson(save) {
     put(pair.map(item => ({ type: "teach", item, mode: "new" })));
     put(shuffleArr(pair.map(it => test(cardsOf(it)[0], pickEx()))));
     put(later);
-    later = shuffleArr(pair.map(it => {
+    later = shuffleArr(pair.filter(it => !EASY.has(it.id)).map(it => {
       const c = cardsOf(it).find(x => x.kind !== "gender" && x !== cardsOf(it)[0]);
       return c ? T(c) : { ...test(cardsOf(it)[0], tileable(it.de) ? "tiles" : pickEx()), practice: true };
     }));
@@ -1548,6 +1564,34 @@ function touchDay(s) {
   };
 }
 const liveStreak = s => (daysAway(s) || 0) - 1 <= s.freezes ? s.streak : 0;
+/* ---------- the 5-minute day ----------
+   One run is a lesson and then one city game, about 20 answers. After it the day is
+   done and says so; "One more?" is another run with a different game. */
+const RUN_GAMES = ["lights", "chase", "boss", "train", "rain", "smash", "snap", "gap", "match", "guess"];
+const runOf = s => ({ total: 0, ...(s.run || {}), ...((s.run || {}).day === todayKey() ? null : { at: 0, n: 0 }) });
+const runGame = (s, ahead) => GAMES.find(g => g.key === RUN_GAMES[(runOf(s).total + (ahead || 0)) % RUN_GAMES.length]);
+const dueIds = save => {
+  const open = openTiers(save), now = Date.now();
+  return LEARN_ITEMS.filter(it => open[tierOf(it)] && cardsOf(it).some(c => c.kind !== "gender" && save.prog[c.id] && save.prog[c.id].reps + save.prog[c.id].lapses > 0 && save.prog[c.id].due <= now)).map(it => it.id);
+};
+// about 3 new words a day at 5 minutes, 6 at 10 and 10 at 20, from the last week's answers
+function newToday(save) {
+  if (!save.newAuto || save.newPerDay !== DEFAULT_SAVE.newPerDay) return save.newPerDay;
+  const days = [];
+  for (let k = 1; k <= 7; k++) {
+    const n = save.hist[todayKey(Date.now() - k * DAY)];
+    if (n) days.push(n);
+  }
+  if (!days.length) return save.newPerDay;
+  const minutes = days.reduce((a, n) => a + n, 0) / days.length * 8 / 60;
+  return Math.max(3, Math.min(12, Math.round(minutes < 10 ? minutes * 0.6 : 6 + (minutes - 10) * 0.4)));
+}
+/* "I know these": every new word of a building is asked once, typed or by ear. Right
+   ones count as learned and return in two weeks; the rest are taught as usual. */
+function buildSkip(save, unit) {
+  const steps = unit.items.filter(it => !isSeen(it, save.prog)).map(item => ({ type: "test", item, card: cardsOf(item)[0], ex: tileable(item.de) ? "type" : "ear", practice: true, skip: true }));
+  return finishSteps(steps, { kind: "skip", strict: true });
+}
 const roundsToday = s => s.rounds.day === todayKey() ? s.rounds.n : 0;
 function weekKey() {
   const d = new Date();
@@ -2271,6 +2315,8 @@ function App() {
   const [ended, setEnded] = useState(null); // { result, news, again }
   const [bagOpen, setBagOpen] = useState(false);
   const saveRef = useRef(null);
+  const inRun = useRef(null); // what this 5-minute run has earned so far
+  const [bridge, setBridge] = useState(null); // the stop after the lesson
   const xpAtStart = useRef(0);
   const skillsAtStart = useRef({});
   const speak = useSpeech();
@@ -2304,13 +2350,20 @@ function App() {
     (how || nav)("study");
   }
   // every kind of round starts here, so "One more" can repeat the last one
-  function play(key, how) {
+  function playRun(how) {
+    const s = saveRef.current;
+    const st = runOf(s);
+    if (!inRun.current || !st.at) inRun.current = { due: dueIds(s), news: [], right: 0, total: 0, xp: 0, pfand: 0, words: [] };
+    play(!st.at ? "lesson" : gateOf(s) ? "gate" : runGame(s).key, how, true);
+  }
+  function play(key, how, run) {
+    if (!run) inRun.current = null;
     xpAtStart.current = saveRef.current.xp;
     skillsAtStart.current = saveRef.current.skills;
     if (key === "lesson") return begin(buildLesson(saveRef.current), how);
     if (key === "gate") {
       const fight = gateRound(saveRef.current);
-      return fight ? startGame(fight, how || nav) : play("lesson", how);
+      return fight ? startGame(fight, how || nav) : play("lesson", how, run);
     }
     const round = buildRound(saveRef.current, key);
     if (!round.fresh.length) return startGame(round, how || nav);
@@ -2338,12 +2391,13 @@ function App() {
     const day = todayKey();
     const hour = new Date().getHours();
     commit(s0 => {
-      const s = touchDay(s0);
+      const s1 = touchDay(s0);
+      const s = step.skip && grade > 0 ? markKnown(s1, step.item, 14) : s1;
       const card = !step.practice && !step.comeback && step.card;
       const isNew = !!card && !isSeen(step.item, s.prog);
       const today = dayStatsFor(s, day);
       const miss = { ...s.miss };
-      if (step.item && LEARN_ITEMS.includes(step.item)) {
+      if (step.item && !step.skip && LEARN_ITEMS.includes(step.item)) {
         const m = (miss[step.item.id] || 0) + (grade === 0 ? 2 : -1);
         if (m > 0) miss[step.item.id] = Math.min(m, 9);else delete miss[step.item.id];
       }
@@ -2352,7 +2406,7 @@ function App() {
         const st = tipState(s, step.tip.id);
         tips = { ...tips, [step.tip.id]: { views: st.views + 1, last: now, recent: st.recent.concat(grade > 0 ? 1 : 0).slice(-8) } };
       }
-      const word = step.item && LEARN_ITEMS.includes(step.item);
+      const word = step.item && !step.skip && LEARN_ITEMS.includes(step.item);
       return {
         ...s,
         miss,
@@ -2366,7 +2420,7 @@ function App() {
         },
         seen: s.seen + 1,
         introDay: isNew ? day : s.introDay,
-        introCount: isNew ? s.introDay === day ? s.introCount + 1 : 1 : s.introCount,
+        introCount: isNew ? (s.introDay === day ? s.introCount : 0) + (EASY.has(step.item.id) ? 0 : 1) : s.introCount,
         xp: s.xp + xp * xpFactor(s),
         nightOwl: s.nightOwl || hour >= 22,
         earlyBird: s.earlyBird || hour < 7
@@ -2405,7 +2459,28 @@ function App() {
       return { k, name, up: d.filter(x => x > 0).length, down: d.filter(x => x < 0).length };
     }).filter(g => g.up || g.down);
     const result = { ...result0, gains, glv: GAME_SKILLS[result0.kind] ? gameLevel(saveRef.current, result0.kind) : 0 };
-    const [next, news] = finishRound(saveRef.current, result);
+    let [next, news] = finishRound(saveRef.current, result);
+    const run = inRun.current;
+    if (run && result.kind === "lesson") {
+      // first half done: straight on to a city game
+      ["right", "total", "xp", "pfand"].forEach(k => run[k] += result[k] || 0);
+      run.news = news;
+      run.words = result.words || [];
+      next = { ...next, run: { ...runOf(next), day: todayKey(), at: 1 } };
+      commit(next);
+      setBridge(gateOf(next) ? { gate: gateOf(next) } : { game: runGame(next) });
+      navReplace("bridge");
+      return sound.play("win");
+    }
+    if (run) {
+      const st = runOf(next);
+      next = { ...next, run: { day: todayKey(), at: 0, n: st.n + 1, total: st.total + 1 } };
+      const still = new Set(dueIds(next));
+      const got = result.right || 0;
+      Object.assign(result, { day: st.n + 1, answers: run.right + got, back: run.due.filter(id => !still.has(id)), xp: result.xp + run.xp, pfand: result.pfand + run.pfand, words: run.words.concat(result.words || []).filter((w, i, a) => a.indexOf(w) === i) });
+      news = run.news.concat(news);
+      inRun.current = null;
+    }
     commit(next);
     const now = levelInfo(next.xp);
     if (now.level > levelInfo(xpAtStart.current).level) news.unshift({ text: "Level " + now.level + "! " + now.title });
@@ -2414,7 +2489,7 @@ function App() {
     sound.play("win");
   }
   useEffect(() => {
-    if (!save || ["study", "game", "feed", "done", "shop"].includes(screen)) return;
+    if (!save || ["study", "game", "feed", "done", "shop", "bridge"].includes(screen)) return;
     const newly = BADGES.filter(b => save.badges.indexOf(b.id) === -1 && b.test(save, counts));
     if (newly.length) {
       commit(s => ({
@@ -2484,11 +2559,13 @@ function App() {
   }
   const more = () => {
     const kind = ended.result.kind;
+    if (ended.result.day && kind !== "gate") return playRun(navReplace);
+    if (kind === "skip") return play("lesson", navReplace);
     if (kind === "gate" && !ended.result.won && ended.result.missed.length) return begin(buildRescue(saveRef.current, ended.result.missed), navReplace);
     play(kind === "gate" && ended.result.won ? "lesson" : kind === "test" ? "lesson" : kind, navReplace);
   };
   // Android's forward button can land on a finished round; show the city instead
-  const at = screen === "study" && !lesson || screen === "game" && !game || screen === "done" && !ended ? "home" : screen;
+  const at = screen === "study" && !lesson || screen === "game" && !game || screen === "done" && !ended || screen === "bridge" && !bridge ? "home" : screen;
   const GameView = game && GAME_VIEWS[game.key];
   return /*#__PURE__*/React.createElement("div", {
     style: {
@@ -2504,7 +2581,8 @@ function App() {
     }
   }, at === "home" && e(Home, {
     save,
-    onStart: () => play("lesson"),
+    onStart: () => playRun(),
+    onSkip: u => { inRun.current = null; xpAtStart.current = saveRef.current.xp; skillsAtStart.current = saveRef.current.skills; begin(buildSkip(saveRef.current, u)); },
     onFight: () => play("gate"),
     onPlay: k => play(k),
     onGames: () => nav("modes"),
@@ -2558,6 +2636,10 @@ function App() {
       setGame(null);
       finish({ kind, words, ...r, xp: (r.bonus || 0) * xpFactor(saveRef.current) });
     },
+    onQuit: navBack
+  }), at === "bridge" && e(Bridge, {
+    ...bridge,
+    onGo: () => playRun(navReplace),
     onQuit: navBack
   }), at === "done" && e(Finish, {
     key: ended.result.kind + save.rounds.n,
@@ -2625,7 +2707,7 @@ function App() {
     },
     onClose: () => setBagOpen(false)
   }), /*#__PURE__*/React.createElement(Toast, {
-    toast: ["study", "game", "feed", "done", "shop"].includes(at) ? null : toast
+    toast: ["study", "game", "feed", "done", "shop", "bridge"].includes(at) ? null : toast
   }));
 }
 
@@ -2754,7 +2836,7 @@ function NextUp({ save }) {
       e("div", { className: "flex-1 min-w-0" }, e("div", { style: { fontWeight: 700 } }, x.name), e("div", { style: { color: C.muted, fontSize: 14, lineHeight: 1.35, marginTop: 2 } }, x.sub)),
       e("div", { style: { textAlign: "right", flex: "none", fontWeight: 700, color: C.link } }, x.id === "test" ? x.pct + "%" : x.away ? x.away + (x.away === 1 ? " word" : " words") : "Fight!"))));
 }
-function Home({ save, onFight, onStart, onPlay, onGames, onTest, onFeed, onBag, onSeenIntro, onShop }) {
+function Home({ save, onFight, onStart, onPlay, onGames, onTest, onFeed, onBag, onSeenIntro, onShop, onSkip }) {
   const open = useMemo(() => openTiers(save), [save.prog, save.opened, save.passed]);
   const unit = currentUnit(save, open);
   const gate = gateOf(save, open);
@@ -2770,6 +2852,11 @@ function Home({ save, onFight, onStart, onPlay, onGames, onTest, onFeed, onBag, 
   const back = needsWarmup(save, open);
   // the game of the day moves on every day, so the page never looks the same twice
   const riddle = FEED_HOOKS.find(h => h.id === feedOf(save).cliff);
+  const run = runOf(save);
+  const stolen = useMemo(() => run.at || run.n || back ? [] : dueIds(save).map(id => ITEM_BY_ID[id]), [save.prog, run.at, run.n]);
+  const loot = stolen.filter(it => it.em).slice(0, 5);
+  const nextStop = gate ? "Raccoon fight" : runGame(save).title;
+  const unmet = unit.items.filter(it => !isSeen(it, save.prog)).length;
   const day = Math.floor(Date.now() / DAY);
   // a game never played leads, so new ones get noticed
   const turn = GAMES.map((_, k) => GAMES[(day * 2 + k) % GAMES.length]);
@@ -2791,7 +2878,12 @@ function Home({ save, onFight, onStart, onPlay, onGames, onTest, onFeed, onBag, 
           e("div", { style: { color: C.muted, marginTop: 3 } }, sel.dist ? sel.dist.name + ", " : "", areaOpen(save, sel) || lit ? lit + " of " + sel.items.length + " lit" : "the raccoon has the keys")),
         e("div", { style: { textAlign: "right" } }, e("div", { style: { fontSize: 22, fontWeight: 700, color: C.link } }, score + "%"), e("div", { style: { color: C.muted, marginTop: 3 } }, unit.lv))),
       gate && e(GateCard, { gate, onFight }),
-      e("button", { className: "key", style: { minHeight: 72, fontSize: 22 }, onClick: onStart }, back ? "Light them up" : "Los!", e("small", null, back ? "Quick refresher" : save.lessonLen + " questions, about " + Math.max(2, Math.round(save.lessonLen / 4)) + " minutes")),
+      stolen.length > 0 && e("div", { className: "flex items-center gap-3" },
+        e("svg", { width: 52, height: 52, viewBox: "0 0 120 120", className: "hop", style: { flex: "none" }, "aria-hidden": true }, e(RaccoonShape, { mood: 0 })),
+        e("div", { className: "min-w-0" }, e("div", { style: { fontWeight: 700, lineHeight: 1.35 } }, "The raccoon took " + stolen.length + (stolen.length === 1 ? " word" : " words") + " last night."), loot.length > 0 && e("div", { style: { fontSize: 24, letterSpacing: 4, marginTop: 2 } }, loot.map(it => it.em).join("")))),
+      !run.at && run.n > 0 && !back && e("div", { className: "card", style: { textAlign: "center" } }, e("b", { style: { fontSize: 20, color: C.ok } }, "✓ Today is done"), e("div", { style: { color: C.muted, marginTop: 4, lineHeight: 1.45 } }, "Tomorrow: ", nextStop, ". Everything from here is extra.")),
+      e("button", { className: "key" + (!run.at && run.n && !back ? " soft" : ""), style: { minHeight: 72, fontSize: 22 }, onClick: onStart }, run.at ? "Carry on" : back ? "Light them up" : run.n ? "One more?" : stolen.length ? "Get them back" : "Los!", e("small", null, run.at ? "Last stop: " + nextStop : "5 minutes, ending with " + nextStop)),
+      sel === unit && areaOpen(save, unit) && unmet >= 3 && !back && !gate && e("button", { onClick: () => onSkip(unit), style: { color: C.link, fontWeight: 600, padding: "4px 0", marginTop: -6 } }, "Know these " + unmet + " words already? Prove it"),
       parked > 0 && e("div", { className: "card" },
         e("div", { style: { fontWeight: 700 } }, "Fresh start"),
         e("div", { style: { margin: "4px 0 12px", lineHeight: 1.5 } }, "You're starting from hello. Your " + parked + " harder words are safe in your log and come back when you're ready."),
@@ -3134,6 +3226,7 @@ function TeachCard({ step, speak }) {
     it.em && e("div", { className: "pic" }, it.em),
     e("button", { onClick: () => speak(fullDe(it)), "aria-label": "Hear it" }, e("div", { className: "big" }, e(De, { it }))),
     e("div", { style: { textAlign: "center", fontSize: 21 } }, it.en),
+    it.pl && it.pl !== it.de && e("div", { style: { textAlign: "center", color: C.muted } }, "more than one: ", e("span", { lang: "de", style: { color: C.paper } }, "die " + it.pl)),
     it.t === "n" && step.mode !== "new" && e("div", { style: { textAlign: "center", color: C.muted, fontSize: 15 } }, genderWhy(it)),
     it.s && it.t !== "p" && e("button", { className: "card", onClick: () => speak(it.s[0].replace("___", it.s[2])), style: { textAlign: "left" } },
       e("div", { lang: "de", style: { fontSize: 19, fontWeight: 600 } }, e(Marked, { text: it.s[0].replace("___", it.s[2]), word: it.s[2], color: tone(it) })),
@@ -3492,6 +3585,33 @@ function GateCard({ gate, onFight }) {
       e("div", { className: "min-w-0" }, e("div", { style: { fontWeight: 700, fontSize: 18 } }, gate.district ? "The raccoon guards " + gate.district.to.name : "The raccoon has the keys"), e("div", { style: { color: C.muted, marginTop: 3, lineHeight: 1.4 } }, gate.district ? "A longer fight with words from all of " + gate.district.from.name + ". You get five hearts." : "Beat him with your words from " + gate.from.name + " to open " + gate.unit.name + (gate.unit.em ? " " + gate.unit.em : "") + "."))),
     e("button", { className: "key", style: { marginTop: 14, "--signal": "var(--bad)", "--onsig": "var(--ink)" }, onClick: onFight }, "Fight the raccoon"));
 }
+/* the lesson is done: he runs, and the city game starts */
+function Bridge({ gate, game, onGo, onQuit }) {
+  return e("div", { className: "stage" },
+    e("div", null, e("button", { className: "x", onClick: onQuit, "aria-label": "Stop here" }, e(Icon, { d: "close" }))),
+    e("div", { className: "mid", style: { textAlign: "center" } },
+      e("div", { style: { fontSize: 20, fontWeight: 700 } }, gate ? "Now he's cornered." : "Good. One more stop."),
+      gate ? e("svg", { width: 150, height: 150, viewBox: "0 0 120 120", className: "hop", style: { alignSelf: "center" }, "aria-hidden": true }, e(RaccoonShape, { mood: 0 }))
+        : e("div", { className: "feed-pop", style: { "--tint": game.tint, background: game.tint, borderRadius: 20, overflow: "hidden", width: "min(100%,300px)", alignSelf: "center" } }, e(GameArt, { kind: game.key })),
+      e("div", { className: "big glow", style: { color: C.link } }, gate ? "Raccoon fight" : game.title),
+      e("div", { style: { color: C.muted, fontSize: 18 } }, gate ? "Beat him to open " + gate.unit.name : game.sub)),
+    e("button", { className: "key", onClick: onGo }, "Go"));
+}
+/* today's right answers as lit windows, switched on one after another */
+function StreetLights({ n }) {
+  const tops = [34, 12, 46, 22, 4, 38, 18];
+  const spots = [];
+  tops.forEach((top, b) => {
+    for (let y = top + 10; y < 84; y += 18) [0, 1].forEach(k => spots.push([b * 50 + 11 + k * 15, y]));
+  });
+  // spread the lights over the street instead of filling one house first
+  const order = spots.map((_, k) => k).sort((a, b) => a * 17 % spots.length - b * 17 % spots.length);
+  return e("svg", { viewBox: "0 0 350 100", width: "100%", style: { display: "block" }, role: "img", "aria-label": n + " windows lit" },
+    tops.map((top, b) => e("rect", { key: b, x: b * 50 + 3, y: top, width: 44, height: 96 - top, fill: b % 2 ? "var(--bld1)" : "var(--bld2)" })),
+    spots.map(([x, y], k) => e("rect", { key: k, x, y, width: 9, height: 11, fill: "var(--pane)" })),
+    order.slice(0, n).map((k, i) => e("rect", { key: "l" + k, x: spots[k][0], y: spots[k][1], width: 9, height: 11, fill: "var(--lamp)", className: "lamp-on", style: { animationDelay: 300 + i * 70 + "ms" } })),
+    e("rect", { y: 96, width: 350, height: 4, fill: "var(--rail)" }));
+}
 function Finish({ result, news, save, onBag, onMore, onHome, onFight, onShop }) {
   const r = result;
   const open = openTiers(save);
@@ -3511,30 +3631,35 @@ function Finish({ result, news, save, onBag, onMore, onHome, onFight, onShop }) 
   const cleared = !!r.glv && roundResult(r).cleared;
   const failed = r.kind === "test" && !(r.right / r.total >= TEST_PASS);
   const pct = r.goal ? r.right / r.goal : r.total ? r.right / r.total : 1;
-  const title = r.kind === "gate" ? r.won ? r.gate.district ? r.gate.district.from.name + " is yours!" : "Raccoon beaten!" : "The raccoon got away" : failed ? "Not yet" : cleared ? "Level " + r.glv + " cleared!" : r.glv && pct >= 0.5 ? "So close!" : (r.kind === "boss" || r.kind === "chase") && !cleared ? "The raccoon got away" : r.kind === "test" ? r.lv + " passed!" : r.lesson && pct === 1 ? "Perfect ride!" : pct >= 0.7 ? "Good ride!" : "Ride done";
+  const later = r.day ? nextUnlocks(save).find(x => x.away) : null;
+  const title = r.day && r.kind !== "gate" ? r.day === 1 ? "Today is done!" : "Extra run done!" : r.kind === "skip" ? r.right ? r.right + (r.right === 1 ? " word" : " words") + " skipped!" : "Not these yet" : r.kind === "gate" ? r.won ? r.gate.district ? r.gate.district.from.name + " is yours!" : "Raccoon beaten!" : "The raccoon got away" : failed ? "Not yet" : cleared ? "Level " + r.glv + " cleared!" : r.glv && pct >= 0.5 ? "So close!" : (r.kind === "boss" || r.kind === "chase") && !cleared ? "The raccoon got away" : r.kind === "test" ? r.lv + " passed!" : r.lesson && pct === 1 ? "Perfect ride!" : pct >= 0.7 ? "Good ride!" : "Ride done";
   const gate = r.kind === "gate" ? null : gateOf(save, open);
-  const again = r.kind === "gate" ? r.won ? "See what's inside" : "Practise and try again" : r.glv ? next > r.glv ? "Play level " + next : "Try level " + next + " again" : "One more";
+  const again = r.kind === "gate" ? r.won ? "See what's inside" : "Practise and try again" : r.day ? "One more?" : r.kind === "skip" ? "Carry on" : r.glv ? next > r.glv ? "Play level " + next : "Try level " + next + " again" : "One more";
   const lit = (r.words || []).filter(it => LEARN_ITEMS.includes(it));
   return e("div", { className: "stage" },
     e("div", { className: "mid" },
       e("div", { className: "big glow", style: { color: C.link } }, title),
-      e("div", { className: "flex justify-center", style: { gap: 28, textAlign: "center" } },
+      r.day && e(StreetLights, { n: r.answers }),
+      r.day && e("div", { style: { textAlign: "center", lineHeight: 1.5, fontSize: 17 } }, r.answers + " right answers, " + r.answers + " lights on." + (r.back.length ? " You got " + r.back.length + (r.back.length === 1 ? " word" : " words") + " back from the raccoon." : "")),
+      r.kind === "skip" && e("div", { style: { textAlign: "center", lineHeight: 1.5 } }, r.right < r.total ? "The other " + (r.total - r.right) + " will be taught as usual." : "You knew them all."),
+      !r.day && e("div", { className: "flex justify-center", style: { gap: 28, textAlign: "center" } },
         [["+" + xp, "XP"], r.goal || r.total ? [r.right + "/" + (r.goal || r.total), "right"] : [r.score, "points"], [liveStreak(save), liveStreak(save) === 1 ? "day" : "days"]].map(([n, l]) => e("div", { key: l }, e("div", { style: { fontSize: 32, fontWeight: 700 } }, n), e("div", { style: { color: C.muted } }, l)))),
       r.pfand > 0 && onSale(save).length > 0 && e("button", { onClick: onShop, className: "chip feed-pop", style: { alignSelf: "center", height: 44, borderRadius: 22 } }, "🍾 +" + r.pfand + " bottles, ", e("span", { style: { color: C.link } }, "to the shop")),
       failed && e("div", { style: { textAlign: "center", lineHeight: 1.5 } }, "You need " + Math.ceil(r.total * TEST_PASS) + " of " + r.total + ". The words you missed will come up in your next rides."),
       r.kind === "gate" && r.won && r.gate.district && e("div", { style: { textAlign: "center", lineHeight: 1.5 } }, "You have the words to " + r.gate.district.from.say + ". Next district: ", e("b", null, r.gate.district.to.name), "."),
       gate && e(GateCard, { gate, onFight }),
       news.length > 0 && e("div", { className: "card", style: { display: "grid", gap: 10 } }, news.map((x, k) => e("div", { key: k, className: "flex items-center gap-3", style: { fontWeight: 600 } }, e("span", { style: { fontSize: 22 } }, x.bag ? "🎁" : "✨"), x.text))),
-      r.gains && r.gains.length > 0 && e("div", { className: "card", style: { display: "grid", gap: 8 } }, r.gains.map(g => e("div", { key: g.k, className: "flex justify-between", style: { fontWeight: 600 } }, g.name, e("span", null,
+      !r.day && r.gains && r.gains.length > 0 && e("div", { className: "card", style: { display: "grid", gap: 8 } }, r.gains.map(g => e("div", { key: g.k, className: "flex justify-between", style: { fontWeight: 600 } }, g.name, e("span", null,
         g.up > 0 && e("span", { style: { color: C.ok } }, g.up + (g.up === 1 ? " word" : " words") + " up"), g.up > 0 && g.down > 0 && ", ", g.down > 0 && e("span", { style: { color: C.bad } }, g.down + (g.up ? "" : g.down === 1 ? " word" : " words") + " down"))))),
-      lit.length > 0 && r.goal && e("div", { style: { textAlign: "center", color: C.muted } }, "New words"),
-      lit.length > 0 && e("div", { className: "flex flex-wrap justify-center gap-2" }, lit.slice(0, 12).map((it, k) => e("span", { key: it.id, className: "chip", style: { opacity: r.goal || isLit(it, save.prog) ? 1 : 0.5, fontSize: 15, height: 34 } }, it.em, e(De, { it })))),
+      !r.day && lit.length > 0 && r.goal && e("div", { style: { textAlign: "center", color: C.muted } }, "New words"),
+      !r.day && r.kind !== "skip" && lit.length > 0 && e("div", { className: "flex flex-wrap justify-center gap-2" }, lit.slice(0, 12).map((it, k) => e("span", { key: it.id, className: "chip", style: { opacity: r.goal || isLit(it, save.prog) ? 1 : 0.5, fontSize: 15, height: 34 } }, it.em, e(De, { it })))),
       r.kind === "gate" && !r.won && e("div", { style: { textAlign: "center", lineHeight: 1.5 } }, "He still has the keys to " + (r.gate.district ? r.gate.district.to : r.gate.unit).name + ", but he's getting tired. Look at the words you missed, then have another go."),
-      teaser && !gate && !failed && r.kind !== "gate" && e("div", { style: { textAlign: "center", color: C.muted } }, "Next stop ", e("b", { style: { color: C.paper } }, unit.name), teaser.em ? ". What is " + teaser.em + " in German?" : ".")),
-    save.bags > 0 ? e("button", { className: "key", onClick: onBag }, "Open your surprise bag" + (save.bags > 1 ? "s (" + save.bags + ")" : "")) : e("button", { className: "key", onClick: onMore }, again),
+      r.day && !gate && r.kind !== "gate" && e("div", { className: "card", style: { lineHeight: 1.5 } }, e("b", null, "Tomorrow: " + runGame(save).title), later && e("div", { style: { color: C.muted } }, later.name + " opens in " + later.away + (later.away === 1 ? " word." : " words."))),
+      teaser && !r.day && !gate && !failed && r.kind !== "gate" && e("div", { style: { textAlign: "center", color: C.muted } }, "Next stop ", e("b", { style: { color: C.paper } }, unit.name), teaser.em ? ". What is " + teaser.em + " in German?" : ".")),
+    save.bags > 0 ? e("button", { className: "key", onClick: onBag }, "Open your surprise bag" + (save.bags > 1 ? "s (" + save.bags + ")" : "")) : r.day && r.kind !== "gate" ? e("button", { className: "key", onClick: onHome }, "Done for today") : e("button", { className: "key", onClick: onMore }, again),
     e("div", { className: "flex gap-2", style: { marginTop: 14 } },
-      save.bags > 0 && e("button", { className: "key soft", onClick: onMore }, again),
-      e("button", { className: "key soft", onClick: onHome }, "Done")));
+      (save.bags > 0 || r.day && r.kind !== "gate") && e("button", { className: "key soft", onClick: onMore }, again),
+      (save.bags > 0 || !r.day || r.kind === "gate") && e("button", { className: "key soft", onClick: onHome }, "Done")));
 }
 function BagArt({ size }) {
   return e("svg", { width: size, height: size, viewBox: "0 0 100 100", "aria-hidden": true },
@@ -4555,18 +4680,30 @@ const SkillRow = ({ name, part }) => e("div", { className: "flex items-center ga
 // LEARN_ITEMS, LEARN_TOPICS, USED_LEVELS and CEFR_LEVELS are declared with the
 // rest of the vocabulary state near the top of the file and filled by initVocab().
 
+const ROWS = 50; // the list draws this many at a time and adds more on the way down
 function Learn({ save, speak }) {
   const open = useMemo(() => openTiers(save), [save.prog, save.opened]);
   const [view, setView] = useState("mine");
   const [level, setLevel] = useState("All");
   const [topic, setTopic] = useState("All");
   const [row, setRow] = useState(null);
+  const [find, setFind] = useState("");
+  const [shown, setShown] = useState(ROWS);
+  const end = useRef(null);
+  useEffect(() => setShown(ROWS), [view, level, topic, find]);
   const groups = {
     mine: LEARN_ITEMS.filter(it => open[tierOf(it)] && isSeen(it, save.prog)),
     log: parkedWords(save, open),
     all: LEARN_ITEMS
   };
-  const rows = groups[view].filter(it => view !== "all" || (level === "All" || it.lv === level) && (topic === "All" || it.tp === topic)).slice().sort((a, b) => LEVEL_ORDER[a.lv] - LEVEL_ORDER[b.lv] || (a.u || 99) - (b.u || 99) || a.tp.localeCompare(b.tp));
+  const q = fold(find.trim().replace(/^(der|die|das)\s+/i, ""));
+  const rows = useMemo(() => groups[view].filter(it => (view !== "all" || (level === "All" || it.lv === level) && (topic === "All" || it.tp === topic)) && (!q || fold(it.de).includes(q) || it.en.toLowerCase().includes(find.trim().toLowerCase()))).sort((a, b) => LEVEL_ORDER[a.lv] - LEVEL_ORDER[b.lv] || (a.u || 99) - (b.u || 99) || a.tp.localeCompare(b.tp)), [view, level, topic, find, save.prog]);
+  useEffect(() => {
+    if (!end.current || shown >= rows.length) return;
+    const io = new IntersectionObserver(x => x[0].isIntersecting && setShown(n => n + ROWS), { rootMargin: "600px" });
+    io.observe(end.current);
+    return () => io.disconnect();
+  }, [shown, rows]);
   const pills = (list, value, set) => e("div", { className: "flex gap-2", style: { overflowX: "auto", margin: "0 -18px", padding: "0 18px 4px" } }, list.map(([k, label]) => e("button", { key: k, className: "chip", "aria-pressed": value === k, onClick: () => set(k), style: { flex: "none", height: 44, borderRadius: 22, fontSize: 15, background: value === k ? C.signal : C.panel, color: value === k ? C.onsig : C.paper } }, label)));
   const blurb = {
     mine: "Words you've met. The bars are its skills: spelling, pictures, listening, meaning and sentences. Tap a word to see each one.",
@@ -4575,16 +4712,17 @@ function Learn({ save, speak }) {
   }[view];
   return e("div", { style: { padding: "26px 18px 96px", display: "grid", gap: 14 } },
     e("div", { className: "big", style: { textAlign: "left" } }, "Words"),
+    e("input", { value: find, onChange: ev => setFind(ev.target.value), type: "search", placeholder: "Search German or English", "aria-label": "Search words", autoCapitalize: "off", autoCorrect: "off", spellCheck: false, style: { width: "100%", height: 48, borderRadius: 14, border: "1px solid " + C.edge, background: C.panel, color: C.paper, padding: "0 16px", fontSize: 17 } }),
     pills([["mine", "Mine (" + groups.mine.length + ")"], ["log", "Saved for later (" + groups.log.length + ")"], ["all", "All (" + groups.all.length + ")"]], view, setView),
     view === "all" && pills(["All"].concat(USED_LEVELS).map(l => [l, l === "All" ? "Every level" : l]), level, setLevel),
     view === "all" && pills(["All"].concat(LEARN_TOPICS).map(t => [t, t === "All" ? "Every topic" : t]), topic, setTopic),
     e("div", { style: { color: C.muted, lineHeight: 1.5 } }, blurb),
-    !rows.length && e("div", { className: "card" }, view === "log" ? "Nothing saved for later." : "Your first ride fills this page."),
-    e("div", { style: { display: "grid", gap: 8 } }, rows.map(it => e("div", { key: it.id, className: "card", style: { padding: "10px 14px" } },
+    !rows.length && e("div", { className: "card" }, q ? "No word like that here." : view === "log" ? "Nothing saved for later." : "Your first ride fills this page."),
+    e("div", { style: { display: "grid", gap: 8 } }, rows.slice(0, shown).map(it => e("div", { key: it.id, className: "card", style: { padding: "10px 14px" } },
       e("div", { className: "flex items-center gap-3" },
         e("button", { className: "flex-1 min-w-0 flex items-center gap-3", style: { textAlign: "left", padding: 0 }, "aria-expanded": row === it.id, onClick: () => setRow(row === it.id ? null : it.id) },
           e("span", { style: { fontSize: 28, width: 36, textAlign: "center", flexShrink: 0 } }, it.em || e("i", { style: { display: "inline-block", width: 12, height: 12, borderRadius: 6, background: isLit(it, save.prog) ? C.lamp : C.edge } })),
-          e("span", { className: "min-w-0" }, e("b", { style: { display: "block", fontSize: 17 } }, e(De, { it })), e("span", { style: { color: C.muted, fontSize: 15 } }, it.en))),
+          e("span", { className: "min-w-0" }, e("b", { style: { display: "block", fontSize: 17 } }, e(De, { it })), e("span", { style: { color: C.muted, fontSize: 15 } }, it.en, it.pl && it.pl !== it.de && ", plural " + it.pl))),
         e("div", { className: isRusty(it, save.prog) ? "win rusty" : "", title: "How well it sits" }, e(SkillDots, { it, save })),
         e("button", { onClick: () => speak(fullDe(it)), "aria-label": "Hear " + it.de, style: { color: C.link, width: 44, height: 44, display: "flex", alignItems: "center", justifyContent: "center", marginRight: -8 } }, e(Icon, { d: "sound" }))),
       row === it.id && e("div", { style: { display: "grid", gap: 8, borderTop: "1px solid " + C.edge, marginTop: 10, padding: "12px 0 4px" } }, skillsOf(it).map(k => e(SkillRow, { key: k, name: SKILL_NAME[k], part: skillScore(it, k, save) / 4 }))),
@@ -4925,16 +5063,17 @@ function Settings({
     }
   }, "Settings"), /*#__PURE__*/React.createElement(Eyebrow, null, "Daily amount"), /*#__PURE__*/React.createElement(SettingsRow, {
     title: "New words a day",
-    sub: "Eight is a good pace. Extra lessons on the same day add two more each."
+    sub: "Auto follows how long you played this week: about 3 words at 5 minutes a day, 10 at 20."
   }, /*#__PURE__*/React.createElement(Segmented, {
-    value: save.newPerDay,
+    value: save.newAuto && save.newPerDay === DEFAULT_SAVE.newPerDay ? 0 : save.newPerDay,
     onChange: n => commit(s => ({
       ...s,
-      newPerDay: n
+      newPerDay: n || DEFAULT_SAVE.newPerDay,
+      newAuto: !n
     })),
-    options: [4, 8, 12, 20].map(n => ({
+    options: [0, 4, 8, 12, 20].map(n => ({
       value: n,
-      label: String(n)
+      label: n ? String(n) : "Auto"
     }))
   })), e(SettingsRow, {
     title: "Questions per lesson",

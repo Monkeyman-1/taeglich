@@ -172,6 +172,11 @@ tips.forEach((t, i) => {
   });
 });
 
+// words that look like their English twin
+(doc.easy || []).forEach(id => {
+  if (!items.some(i => i.id === id)) errors.push(`easy: no word with id ${id}`);
+});
+
 // the shop: gear keyed by word id
 const EFFECTS = ["first", "time", "heart", "skip", "fifty", "block", "hit", "letter", "carry"];
 Object.entries(doc.shop || {}).forEach(([id, x]) => {

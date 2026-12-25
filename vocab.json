@@ -1,5 +1,6 @@
 {
   "schemaVersion": 2,
+  "easy": ["b032", "b060", "b082", "n27", "n29", "n60", "n90", "a42", "b114", "b149", "b161", "b162", "b172", "b185", "b187", "b194", "b197", "b200", "b213", "b215", "b079", "b080", "b103", "b159", "b225", "b001", "v42", "b120", "b126", "b170", "b196", "b226", "b230", "b023", "b058", "b062", "b081", "n63", "v51", "v56", "b134", "b156", "b189", "n68", "b007", "b017", "b018", "b028", "b029", "b098", "n45", "n46", "a15", "b123", "b141", "b147", "b180", "b210", "b025", "b048", "b052", "b054", "b097", "n86", "b030", "b209", "b013", "b047", "b099", "b112", "n87", "b167", "b198"],
   "shop": {
     "b020": {"price": 3, "effect": "first", "clues": ["Barks, and raccoons hate it", "Man's best friend. Not the raccoon's."]},
     "b017": {"price": 3, "effect": "time", "clues": ["Hot, black, wakes you up", "Berlin runs on this before 9 a.m."]},
