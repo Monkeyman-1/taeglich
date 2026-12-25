@@ -3728,15 +3728,16 @@ function BagOverlay({ save, onOpen, onClose, sound, speak }) {
    and calls onEnd({ score, right, goal, bonus }) once. `round` (see buildRound) holds
    the level and the words; onHit(word, skills) and onMiss(word, skills) name the skills tested.
    Also give it an entry in GAME_SKILLS and GAME_STEPS. */
+// the city games come first, in the order they open; the ones without `opens` are there from the start
 const GAMES = [
+  { key: "lights", title: "Lights out", sub: "Win back the power, window by window", tint: "var(--lamp)", opens: 10 },
+  { key: "boss", title: "Raccoon fight", sub: "Win back the words you miss", tint: "var(--bad)", opens: 25 },
+  { key: "chase", title: "Rooftop chase", sub: "Spell to catch the word thief", tint: "var(--das)", opens: 40 },
+  { key: "train", title: "Last train", sub: "Hear the word, find the door", tint: "var(--bld1)", opens: 60 },
   { key: "aster", title: "Asteroids", sub: "Type the word to shoot it down", tint: "var(--bld2)", opens: 100 },
   { key: "bins", title: "Bin day", sub: "Flick each word into its bin", tint: "var(--ok)", opens: 200 },
   { key: "gap", title: "Missing word", sub: "Spell the gap in a sentence", tint: "var(--signal)" },
   { key: "rain", title: "Word rain", sub: "Catch it before it lands", tint: "var(--der)" },
-  { key: "boss", title: "Raccoon fight", sub: "Win back the words you miss", tint: "var(--bad)" },
-  { key: "lights", title: "Lights out", sub: "Win back the power, window by window", tint: "var(--lamp)" },
-  { key: "chase", title: "Rooftop chase", sub: "Spell to catch the word thief", tint: "var(--das)" },
-  { key: "train", title: "Last train", sub: "Hear the word, find the door", tint: "var(--bld1)" },
   { key: "match", title: "Speed match", sub: "60 seconds of pairs", tint: "var(--die)" },
   { key: "smash", title: "Letter smash", sub: "Build words against the clock", tint: "var(--das)" },
   { key: "snap", title: "True or false", sub: "45 seconds, trust your gut", tint: "var(--ok)" },
@@ -5040,7 +5041,9 @@ function GamesScreen({ save, onPlay }) {
   return e("div", { style: { padding: "26px 18px 96px" } },
     e("div", { className: "big", style: { textAlign: "left", marginBottom: 6 } }, "Games"),
     e("div", { style: { color: C.muted, lineHeight: 1.5, marginBottom: 18 } }, "Each game trains different skills and has 20 levels. They share what you know, so a word you've learned steps back in all of them."),
-    e("div", { className: "games" }, GAMES.map(g => e(GameTile, { key: g.key, g, save, onPlay }))));
+    [["In the city", GAMES.filter(g => g.opens)], ["Quick practice", GAMES.filter(g => !g.opens)]].map(([name, list]) => e("section", { key: name, style: { marginBottom: 26 } },
+      e("h2", { style: { fontSize: 19, fontWeight: 700, margin: "0 0 12px" } }, name),
+      e("div", { className: "games" }, list.map(g => e(GameTile, { key: g.key, g, save, onPlay }))))));
 }
 
 /* ---------- method ---------- */
@@ -6278,7 +6281,8 @@ function FeedCard({ card, w, answer, onAnswer, onQuiet, speak, sound }) {
     rule: "Kurz gemerkt · quick rule", ask: "Weißt du's noch? · remember the rule?", game: { raid: "Waschbär-Alarm · raccoon raid", lights: "Stromausfall · power cut", flash: "Blitzrunde · four quick ones" }[card.game]
   }[card.type];
   const big = text => e("div", { style: { fontFamily: SERIF, fontSize: text.length > 14 ? 34 : 46, lineHeight: 1.12, overflowWrap: "anywhere" } }, text);
-  const picture = size => pic && e("div", { "aria-hidden": true, style: { fontSize: "min(" + size + "px, " + (answer ? 9 : 13) + "vh)", lineHeight: 1.1, marginBottom: 12 } }, pic);
+  // an answered card carries the most text, so a short screen gives up its picture
+  const picture = size => pic && !(answer && (card.type === "art" || card.type === "say") && innerHeight < 700) && e("div", { "aria-hidden": true, style: { fontSize: "min(" + size + "px, " + (answer ? 9 : 13) + "vh)", lineHeight: 1.1, marginBottom: 12 } }, pic);
   const say = text => e("button", { onClick: () => speak(text), "aria-label": "Anhören · listen", style: { marginTop: 16, padding: "10px 16px", borderRadius: 99, border: "1px solid color-mix(in oklab, " + C.onfeed + " 40%, transparent)", fontSize: 14 } }, "🔊 anhören");
   let body;
   if (card.type === "game") {
@@ -6337,7 +6341,7 @@ function FeedCard({ card, w, answer, onAnswer, onQuiet, speak, sound }) {
     e("div", { style: { marginTop: 18 } }, ...body),
     answer && e("div", { role: "status", style: { marginTop: 20, fontSize: 16, lineHeight: 1.5 } },
       e("strong", null, answer.ok ? "Richtig! " : "Fast. "), why,
-      (answer.done || answer.bonus > 0 || answer.pfand > 0) && e("div", null, e("div", { className: "feed-pop", style: { marginTop: 10, display: "inline-block", padding: "7px 16px", borderRadius: 99, background: C.onfeed, color: C.feedbase, fontWeight: 800 } }, [answer.done && "Word finished! A new one is coming.", answer.bonus > 0 && "🎁 Bonus! +" + answer.bonus + " XP", answer.pfand > 0 && "🍾 +" + answer.pfand].filter(Boolean).join("  ")))));
+      (answer.done || answer.bonus > 0 || answer.pfand > 0) && e("div", null, e("div", { className: "feed-pop", style: { marginTop: 10, display: "inline-block", padding: "7px 16px", borderRadius: 99, background: C.onfeed, color: C.feedbase, fontWeight: 800 } }, [answer.done && answer.bonus || answer.pfand ? "Word finished!" : "Word finished! A new one is coming.", answer.bonus > 0 && "🎁 Bonus! +" + answer.bonus + " XP", answer.pfand > 0 && "🍾 +" + answer.pfand].filter(Boolean).join("  ")))));
 }
 function Feed({ save, commit, onExit, speak, sound }) {
   const e = React.createElement;

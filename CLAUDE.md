@@ -211,6 +211,8 @@ tower, and a word that lands dents a house. After the wave every dented house is
 seeing its word and spelling it with no clock, so a round always ends whole.
 
 - A game with `opens: 100` in `GAMES` stays shut until that many words are met (`gameAway()`).
+  The city games all have one and sit at the top of the Games screen, locked or not, in the order they open; the first
+  ones open early. The basic games have none. The learner asked for this.
   Home shows the next one with its countdown. A game once played never shuts again.
 - Two rocks in the air never start with the same letter: the first letter picks the rock.
 
