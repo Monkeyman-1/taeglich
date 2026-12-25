@@ -99,9 +99,12 @@ items.forEach((it, i) => {
     if (typeof it.de === "string" && /^(der|die|das)\s/i.test(it.de)) {
       err(i, id, `de must be the bare noun — the article belongs in art (got ${JSON.stringify(it.de)})`);
     }
+    if (it.pl !== undefined && (typeof it.pl !== "string" || !it.pl.trim() || /^die\s/i.test(it.pl))) err(i, id, "pl must be the bare plural, without die (leave it out if there is none)");
   } else if (it.art !== undefined) {
     warn(i, id, `art is only meaningful for nouns (t:"n"), ignoring on t:"${it.t}"`);
   }
+
+  if (it.pl !== undefined && it.t !== "n") err(i, id, 'pl (plural) is only for nouns (t:"n")');
 
   // s = [german sentence, english sentence, target word]
   if (it.s !== undefined) {
