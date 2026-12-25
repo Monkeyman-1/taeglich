@@ -5731,6 +5731,7 @@ const FEED_SKILL = { yn: ["mean"], pick: ["mean"], say: ["mean"], spell: ["spell
 const FEED_STEPS = [{ yn: 2.5, pick: 2, say: 1, art: 0.4 }, { spell: 2, say: 1, art: 0.5, pick: 0.4, yn: 0.1 }, { type: 2.5, gap: 2, hear: 1.2 }];
 const FEED_FORMS = Object.keys(FEED_SKILL).concat("art");
 const FEED_HARD = Object.keys(FEED_STEPS[2]);
+const FEED_HARD_MAX = 1; // harder cards in a stretch of FEED_ROUND: he wants them rare
 const feedStep = (it, save) => {
   const k = known(it, save);
   if (save.miss[it.id]) return k >= 0.5 ? 1 : 0;
@@ -5898,6 +5899,7 @@ function feedMakeCard(n, save, run) {
     run.facts = 0;
     run.recalls = 0;
     run.rules = 0;
+    run.hard = 0;
     run.played = {};
     const open = n === 0 && FEED_HOOKS.find(h => h.id === run.cliff);
     if (open) {
@@ -5964,7 +5966,7 @@ function feedMakeCard(n, save, run) {
   if (oldFacts.length && run.recalls < (newFacts.length ? 1 : 3) && run.last !== "tf") choices.push(["recall", 1.2]);
   if (news.length && run.fresh < FEED_NEW_PER_ROUND && shaky < FEED_SHAKY) choices.push(["word", 3]);
   if (old.length) choices.push(["review", 2.5]);
-  if (sure.length) choices.push(["sure", 2]);
+  if (sure.length && run.hard < FEED_HARD_MAX) choices.push(["sure", 2]);
   if (hooks.length && run.hooks < 3 && run.last !== "hook") choices.push(["hook", (n === 0 ? 50 : 1.2) * taste("hook")]);
   if (tip && run.last !== "rule" && run.last !== "ask" && run.rules < 2 && n > 1) choices.push(["rule", 3]);
   if (!choices.length) choices.push(["free", 1]);
@@ -6021,7 +6023,8 @@ function feedMakeCard(n, save, run) {
   const it = type === "review" ? randomOf(old.slice(0, 4)) : type === "sure" ? randomOf(sure.slice(0, 8)) : randomOf(words.filter(x => rested(x.id))) || randomOf(words);
   run.used[it.id] = n;
   run.lastItem = it.id;
-  const form = feedNextForm(it, save, run, { taste });
+  const form = feedNextForm(it, save, run, { taste, most: run.hard < FEED_HARD_MAX ? 2 : 1 });
+  if (FEED_HARD.includes(form)) run.hard += 1;
   run.last = form;
   return wrap(feedWordCard(it, form));
 }

@@ -280,7 +280,8 @@ from `vocab.json`, so new words join it with no code change. Two optional extras
 - A rule or grammar card holds for a few seconds the first time (`feedHold()`). Fun facts never do.
 - How a word is asked follows how well it sits (`feedStep()`, `FEED_STEPS`): true or false and choices for a
   shaky word, letters for one on its way, and typing, gaps and listening for one he knows. He asked for the step
-  up to be obvious, so those cards carry a "Harder" badge. After a miss it comes back easier.
+  up to be obvious, so those cards carry a "Harder" badge. After a miss it comes back easier. Keep them rare: `FEED_HARD_MAX`
+  a stretch. Typing uses our own `Keys`, never the phone's keyboard.
 - Three cards a stretch are tiny games (`FEED_GAMES`), using only words already met.
 - Riddles are in `FEED_HOOKS`. A riddle `id` is
   saved against progress, so never reuse or change one.
