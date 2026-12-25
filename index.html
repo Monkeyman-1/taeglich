@@ -738,7 +738,10 @@ const DEFAULT_SAVE = {
   freezes: 1,
   boostUntil: 0,
   best: {},
-  bossWeek: null
+  bossWeek: null,
+  skills: null, // item id -> five skill scores, see SKILLS
+  games: {}, // game key -> { lv, weak }
+  hits: {} // item id -> [day, right answers in games that day]
 };
 async function loadSave() {
   try {
@@ -748,6 +751,7 @@ async function loadSave() {
         ...DEFAULT_SAVE,
         ...JSON.parse(v)
       };
+      if (!s.skills) s.skills = skillsFromProg(s.prog);
       return s.brand < 2 ? {
         ...s,
         theme: "neon",
@@ -757,6 +761,7 @@ async function loadSave() {
   } catch (e) {}
   return {
     ...DEFAULT_SAVE,
+    skills: {},
     introSeen: true,
     brand: 2
   };
@@ -1073,11 +1078,6 @@ function gradeWord(prog, card, grade, now) {
   return out;
 }
 
-/* ---------- building a lesson ----------
-   A lesson has exactly `total` questions, plus teaching cards in between.
-   Steps: teach (show a word), tip (short lesson), genders (three articles at once)
-   and test (one question). Lesson adds comebacks for misses, up to MAX_MISSES words. */
-const MAX_MISSES = 4; // each comes back twice, so a lesson can never exceed total + 8 questions
 const tileable = w => /^[\p{L}]{2,11}$/u.test(w || "");
 const gapWord = it => it.s && it.s[2];
 const wordsIn = s => s.split(/\s+/).length;
@@ -1085,13 +1085,179 @@ const canBuild = it => {
   const s = it.t === "p" ? it.de : it.s && it.s[0];
   return !!s && s.indexOf("___") < 0 && wordsIn(s) >= 3 && wordsIn(s) <= 6 && !/,/.test(s) && !/\.\s/.test(s);
 };
+
+/* ---------- five skills per word ----------
+   save.skills[id] = { spell: [score, day], see: …, hear: …, mean: …, use: … }, score 0-4.
+   Every question and every game answer moves the skills it tests: the first right
+   answer of a day counts 1, more on the same day count 0.25, a miss takes 1 off.
+   save.prog stays the review schedule; this is the record all the games share. */
+const SKILLS = [["spell", "Spelling"], ["see", "Pictures"], ["hear", "Listening"], ["mean", "Meaning"], ["use", "Sentences"]];
+const SKILL_NAME = Object.fromEntries(SKILLS);
+const skillsOf = it => SKILLS.map(s => s[0]).filter(k => k === "see" ? it.em : k === "spell" ? it.t !== "p" : k === "use" ? it.s || it.t === "p" : true);
+const skillScore = (it, k, save) => ((save.skills || {})[it.id] || {})[k] ? save.skills[it.id][k][0] : 0;
+const skillAvg = (it, ks, save) => {
+  const own = skillsOf(it).filter(k => ks.includes(k));
+  return own.length ? own.reduce((n, k) => n + skillScore(it, k, save), 0) / own.length / 4 : skillScore(it, "mean", save) / 4;
+};
+const ALL_SKILLS = SKILLS.map(s => s[0]);
+const known = (it, save) => skillAvg(it, ALL_SKILLS, save);
+// which skills a question form tests
+function exSkills(ex, it) {
+  const by = { pickDe: [it.em ? "see" : "mean", "mean"], pickPic: [it.em ? "see" : "mean", "mean"], match: ["mean"], ear: ["hear"], dictation: ["hear", "spell"], tiles: ["spell"], type: ["mean", "spell"], gapTiles: ["use", "spell"], gapType: ["use", "spell"], build: ["use"] }[ex] || [];
+  const own = skillsOf(it);
+  return by.filter((k, i) => own.includes(k) && by.indexOf(k) === i);
+}
+// result: 1 right, 0.5 nearly, 0 wrong
+function recordSkills(all, it, ks, result) {
+  const day = todayKey();
+  const rec = { ...(all[it.id] || {}) };
+  ks.forEach(k => {
+    const [was, on] = rec[k] || [0, null];
+    const now = result > 0 ? was + result * (on === day ? 0.25 : 1) : was - 1;
+    rec[k] = [Math.round(Math.max(0, Math.min(4, now)) * 100) / 100, day];
+  });
+  return { ...all, [it.id]: rec };
+}
+// saves from before skills existed start from what the review schedule already knows
+function skillsFromProg(prog) {
+  const out = {};
+  LEARN_ITEMS.forEach(it => {
+    const reps = kind => {
+      const c = cardsOf(it).find(x => x.kind === kind);
+      return c && prog[c.id] ? Math.min(4, prog[c.id].reps) : 0;
+    };
+    const p = reps("produce"), g = reps("cloze"), l = reps("listen");
+    if (!p && !g && !l) return;
+    const v = { spell: Math.max(p - 1, g), see: p, hear: l, mean: p, use: g };
+    out[it.id] = Object.fromEntries(skillsOf(it).filter(k => v[k] > 0).map(k => [k, [v[k], null]]));
+  });
+  return out;
+}
+// "I know this one": reviewed as if learned three weeks ago, so it only drops by now and then
+function markKnown(s, it) {
+  const now = Date.now();
+  const prog = { ...s.prog };
+  cardsOf(it).filter(c => c.kind !== "gender").forEach(c => {
+    prog[c.id] = { ...blankState(), ef: 2.5, iv: 21, reps: 3, stage: "review", due: dayStart(now + 21 * DAY) };
+  });
+  return { ...s, prog, skills: { ...s.skills, [it.id]: Object.fromEntries(skillsOf(it).map(k => [k, [3, null]])) } };
+}
+// a word shown before a game has been met: it is due in the next lesson
+function meetWords(s0, items) {
+  const day = todayKey();
+  return items.filter(it => !isSeen(it, s0.prog)).reduce((s, it) => {
+    const today = dayStatsFor(s, day);
+    return {
+      ...s,
+      prog: { ...s.prog, [cardsOf(it)[0].id]: { ...blankState(), due: Date.now() } },
+      introDay: day,
+      introCount: s.introDay === day ? s.introCount + 1 : 1,
+      dayStats: { ...s.dayStats, [day]: { ...today, learned: today.learned + 1 } }
+    };
+  }, s0);
+}
+
+/* ---------- game levels and the words of a round ----------
+   Each game has its own level, 1-20 (save.games[key] = { lv, weak }). Reaching a round's
+   goal moves it up one; two weak rounds in a row move it down one. */
+const TOP_LEVEL = 20;
+const GAME_SKILLS = { gap: ["use", "spell"], rain: ["see", "mean"], boss: ["mean", "spell", "use"], match: ["mean"], smash: ["spell"], snap: ["see", "mean"], guess: ["see", "hear"], order: ["use"], dictation: ["hear", "spell"] };
+// what changes at a level, told on the finish screen
+const GAME_STEPS = {
+  gap: { 4: "you type some of the gaps", 9: "you type every gap" },
+  rain: { 3: "a third word falls", 7: "the pictures are gone" },
+  boss: { 3: "you spell too", 5: "missing words in sentences" },
+  match: { 4: "four pairs at once", 7: "no more pictures", 8: "five pairs at once" },
+  smash: { 3: "longer words", 6: "even longer words", 8: "one wrong letter mixed in", 9: "long words" },
+  snap: { 6: "trickier wrong answers", 8: "the pictures are gone" },
+  guess: { 3: "you pick the German too", 4: "four answers", 5: "listening" },
+  order: { 3: "longer sentences", 4: "word-order puzzles", 6: "even longer sentences" },
+  dictation: { 3: "longer words", 6: "even longer words", 9: "long words" }
+};
+const gameLevel = (save, key) => ((save.games || {})[key] || { lv: 1 }).lv;
+const ramp = (lv, from, to) => from + (to - from) * Math.min(1, (lv - 1) / (TOP_LEVEL - 1));
+const letterCap = lv => lv < 3 ? 4 : lv < 6 ? 5 : lv < 9 ? 7 : lv < 13 ? 9 : 11;
+const sentenceOf = it => it.t === "p" ? it.de : it.s ? it.s[0] : "";
+const sentenceCap = lv => lv < 3 ? 3 : lv < 6 ? 4 : lv < 10 ? 5 : 6;
+// what a game can use at all, and what suits its level
+const GAME_FITS = {
+  gap: [it => !!gapWord(it), () => true],
+  smash: [it => tileable(it.de), (it, lv) => it.de.length <= letterCap(lv)],
+  dictation: [it => tileable(it.de), (it, lv) => it.de.length <= letterCap(lv)],
+  order: [canBuild, (it, lv) => wordsIn(sentenceOf(it)) <= sentenceCap(lv)],
+  guess: [() => true, () => true]
+};
+const MIN_WORDS = 5; // a round needs at least this many different words
+/* The words of one round. `fresh` are new and shown first; `words` moves forward along
+   the path: a few learned ones, then the ones still weak in this game's skills, newest
+   last. A word that sits well steps back in every game and leaves its place to a new one. */
+function buildRound(save, key, chosen) {
+  const lv = gameLevel(save, key);
+  const open = openTiers(save);
+  const [can, suits] = GAME_FITS[key] || [it => it.t !== "p", () => true];
+  const path = UNITS.filter(u => open[u.key]).reduce((a, u) => a.concat(u.items), []).filter(can);
+  const met = path.filter(it => isSeen(it, save.prog) && !(chosen || []).includes(it));
+  const size = Math.round(ramp(lv, 9, 20));
+  const need = it => 1 - skillAvg(it, GAME_SKILLS[key], save);
+  const solid = it => known(it, save) >= 0.7 || need(it) <= 0.25;
+  const at = new Map(path.map((it, i) => [it.id, i]));
+  const weight = new Map(met.map((it, i) => [it.id, need(it) * 0.6 + (i + 1) / met.length * 0.7 - known(it, save) * 0.6 + Math.min(3, save.miss[it.id] || 0) * 0.1 + (suits(it, lv) ? 0.8 : 0) + Math.random() * 0.2]));
+  const best = list => list.slice().sort((a, b) => weight.get(b.id) - weight.get(a.id));
+  const active = best(met.filter(it => !solid(it)));
+  const learned = best(met.filter(solid));
+  // new words: more when little is left to practise, none when many reviews are waiting
+  const now = Date.now();
+  const due = new Set(CARDS.filter(c => c.kind !== "gender" && save.prog[c.id] && save.prog[c.id].reps > 0 && save.prog[c.id].due <= now).map(c => c.itemId)).size;
+  const today = save.introDay === todayKey() ? save.introCount : 0;
+  let k = due > 60 || today >= save.newPerDay * 2 ? 0 : due > 30 ? 1 : (lv < 6 ? 1 : 2) + (active.length < 8 ? 1 : 0);
+  k = Math.max(k, MIN_WORDS - met.length);
+  const unmet = path.filter(it => !isSeen(it, save.prog));
+  const next = unmet.filter(it => suits(it, lv)).concat(unmet.filter(it => !suits(it, lv)));
+  const fresh = chosen || next.slice(0, k);
+  const keep = active.slice(0, size);
+  const old = learned.slice(0, Math.max(keep.length ? 2 : 0, MIN_WORDS + 1 - keep.length - fresh.length));
+  const order = list => list.sort((a, b) => at.get(a.id) - at.get(b.id));
+  return { key, lv, fresh, spare: chosen ? [] : next.slice(k, k + 40), words: order(old).concat(order(keep)), old };
+}
+// the order words come up in: forward along the path once, new ones early and again later,
+// then round again without the learned ones
+function roundStream(round) {
+  let bag = null,
+    last = null;
+  return () => {
+    if (!bag) {
+      bag = round.words.slice();
+      round.fresh.forEach((it, i) => bag.splice(1 + i * 2, 0, it));
+      round.fresh.forEach((it, i) => bag.splice(6 + i * 3 + round.fresh.length, 0, it));
+    } else if (!bag.length) {
+      const rest = round.words.filter(it => !round.old.includes(it)).concat(round.fresh);
+      bag = shuffleArr(rest.length >= MIN_WORDS ? rest : round.words.concat(round.fresh));
+    }
+    if (bag[0] === last && bag.length > 1) bag.push(bag.shift());
+    last = bag.shift();
+    return last;
+  };
+}
+// how a round went: { part: 0-1 of the goal, cleared }
+function roundResult(r) {
+  const part = r.goal ? r.right / r.goal : r.total ? r.right / r.total / 0.75 : 0;
+  return { part, cleared: part >= 1 };
+}
+
+/* ---------- building a lesson ----------
+   A lesson has exactly `total` questions, plus teaching cards in between.
+   Steps: teach (show a word), tip (short lesson), genders (three articles at once)
+   and test (one question). Lesson adds comebacks for misses, up to MAX_MISSES words. */
+const MAX_MISSES = 4; // each comes back twice, so a lesson can never exceed total + 8 questions
 const pickEx = () => Math.random() < 0.5 ? "pickPic" : "pickDe";
-function exFor(card, reps) {
+function exFor(card, reps, save) {
   const it = ITEM_BY_ID[card.itemId];
   if (card.kind === "order" || card.kind === "case" || card.kind === "gender") return card.kind;
   if (card.kind === "listen") return reps < 1 ? "ear" : "dictation";
   if (card.kind === "cloze") return reps < 1 && tileable(gapWord(it)) ? "gapTiles" : "gapType";
   if (reps < 1) return pickEx();
+  // a word that has hardly been heard is asked by ear
+  if (save && tileable(it.de) && skillScore(it, "hear", save) < Math.min(2, skillScore(it, "mean", save) - 1)) return reps < 2 ? "ear" : "dictation";
   if (it.t === "p") return canBuild(it) ? "build" : "type";
   return reps < 2 && tileable(it.de) ? "tiles" : "type";
 }
@@ -1120,7 +1286,7 @@ function buildLesson(save) {
   const room = Math.max(2, save.newPerDay - (save.introDay === todayKey() ? save.introCount : 0));
   const words = warmup ? [] : nextWords(save, open, Math.min(room, dueWords > 45 ? 0 : dueWords > 30 ? 1 : dueWords > 12 ? 2 : Math.round(total / (dueWords >= 4 ? 4 : 3))));
   const test = (card, ex, extra) => ({ type: "test", item: ITEM_BY_ID[card.itemId], card, ex, ...extra });
-  const T = card => test(card, exFor(card, prog[card.id] ? prog[card.id].reps : 0));
+  const T = card => test(card, exFor(card, prog[card.id] ? prog[card.id].reps : 0, save));
 
   // teaching cards that lead into questions
   const tip = pickTip(save, open);
@@ -1208,26 +1374,36 @@ function finishSteps(steps, meta) {
   const list = steps.map(s => s.type === "test" ? { ...s, seg: seg++ } : s);
   return { id: Date.now() + Math.random(), steps: list, total: seg, ...meta };
 }
-// words for the games: ones already met, topped up with the next few on the path
-function gamePool(save, min) {
-  const open = openTiers(save);
-  const all = UNITS.filter(u => open[u.key]).reduce((a, u) => a.concat(u.items), []);
-  const seen = all.filter(it => isSeen(it, save.prog));
-  return seen.length >= min ? seen : seen.concat(all.filter(it => !isSeen(it, save.prog)).slice(0, min - seen.length));
-}
-function buildDrillRound(save, kind) {
-  const pool = shuffleArr(gamePool(save, 14));
-  const step = (item, ex) => ({ type: "test", item, card: cardsOf(item)[0], ex, practice: true });
-  let steps = [];
-  if (kind === "gap") steps = pool.filter(gapWord).slice(0, 10).map(it => step(it, isLit(it, save.prog) || !tileable(gapWord(it)) ? "gapType" : "gapTiles"));
-  if (kind === "guess") steps = pool.slice(0, 12).map((it, i) => step(it, ["pickDe", "pickPic", "ear"][i % 3]));
-  if (kind === "dictation") steps = pool.filter(it => tileable(it.de)).slice(0, 8).map(it => step(it, "dictation"));
-  if (kind === "order") {
-    const open = openTiers(save);
-    const drills = shuffleArr(ORDER_ITEMS.filter(it => open[tierOf(it)])).slice(0, 4).map(it => step(it, "order"));
-    steps = drills.concat(pool.filter(canBuild).slice(0, 8 - drills.length).map(it => step(it, "build")));
+function buildDrillRound(save, round) {
+  const { key: kind, lv, fresh } = round;
+  const n = Math.round(ramp(lv, 6, 12));
+  const now = Date.now();
+  // a due word counts as its review; anything else is extra practice
+  const step = (item, ex) => {
+    const card = /^gap/.test(ex) && cardsOf(item).find(c => c.kind === "cloze") || cardsOf(item)[0];
+    const st = save.prog[card.id];
+    return { type: "test", item, card, ex, practice: !(st ? st.due <= now : isSeen(item, save.prog)), opts: lv < 4 ? 3 : 4 };
+  };
+  const drills = kind === "order" && lv >= 4 ? shuffleArr(ORDER_ITEMS.filter(it => openTiers(save)[tierOf(it)])).slice(0, Math.min(5, Math.floor((lv - 1) / 3))).map(it => ({ ...step(it, "order"), practice: true })) : [];
+  const draw = roundStream(round);
+  const met = {};
+  const steps = [];
+  let last = null;
+  while (steps.length < n - drills.length) {
+    let it = draw();
+    if (it === last) it = draw();
+    last = it;
+    const time = met[it.id] = (met[it.id] || 0) + 1;
+    const first = fresh.includes(it) && time === 1;
+    const i = steps.length;
+    let ex = "build";
+    if (kind === "gap") ex = !tileable(gapWord(it)) || !first && (lv >= 9 || lv >= 4 && (i % 2 || skillScore(it, "spell", save) >= 2)) ? "gapType" : "gapTiles";
+    if (kind === "guess") ex = first ? "pickPic" : lv < 3 ? "pickPic" : lv < 5 ? ["pickPic", "pickDe"][i % 2] : ["ear", "pickDe", "pickPic"][i % 3];
+    if (kind === "dictation") ex = first ? "ear" : "dictation";
+    steps.push(step(it, ex));
+    if (time > 1) steps[steps.length - 1].practice = true;
   }
-  return finishSteps(steps, { kind, name: (GAMES.find(g => g.key === kind) || {}).title });
+  return finishSteps(steps.concat(drills), { kind, name: (GAMES.find(g => g.key === kind) || {}).title });
 }
 function buildLevelTest(save, lv) {
   const words = shuffleArr(LEARN_ITEMS.filter(it => it.lv === lv)).slice(0, 20);
@@ -1237,7 +1413,7 @@ function buildLevelTest(save, lv) {
 // answer options: same kind of word, never two with the same meaning or picture
 function optionsFor(it, n, save) {
   const near = UNITS.find(u => u.items.includes(it));
-  const pool = shuffleArr(near ? near.items : []).concat(shuffleArr(gamePool(save, 24)), shuffleArr(LEARN_ITEMS));
+  const pool = shuffleArr(near ? near.items : []).concat(shuffleArr(LEARN_ITEMS.filter(x => isSeen(x, save.prog))).slice(0, 24), shuffleArr(LEARN_ITEMS.filter(x => x.lv === it.lv)), shuffleArr(LEARN_ITEMS));
   const out = [it];
   for (const pass of [0, 1]) pool.forEach(x => {
     if (out.length >= n || !pass && (x.t !== it.t || !x.em !== !it.em)) return;
@@ -1297,6 +1473,15 @@ function finishRound(s0, r) {
   const best = s.best[r.kind] || 0;
   const record = r.score > best && best > 0;
   if (record) news.push({ text: "New best: " + r.score });
+  if (GAME_SKILLS[r.kind]) {
+    const { part, cleared } = roundResult(r);
+    const g = s.games[r.kind] || { lv: 1, weak: 0 };
+    const weak = cleared || part >= 0.5 ? 0 : g.weak + 1;
+    const lv = cleared ? Math.min(TOP_LEVEL, g.lv + 1) : weak >= 2 ? Math.max(1, g.lv - 1) : g.lv;
+    s = { ...s, games: { ...s.games, [r.kind]: { lv, weak: weak >= 2 ? 0 : weak } } };
+    if (lv > g.lv) news.push({ text: "Level " + lv + ": " + (GAME_STEPS[r.kind][lv] || "a little harder") });
+    if (lv < g.lv) news.push({ text: "Back to level " + lv + " for some easier rounds" });
+  }
   const open = openTiers(s);
   Object.keys(open).filter(k => !s.opened[k]).forEach(k => {
     if (Object.keys(s.opened).length && k !== "A1-1") news.push({ text: "New district open: " + k.slice(0, 2) + (k.slice(3) === "1" ? " begins" : k.slice(3) === "2" ? ", harder words" : ", hardest words") });
@@ -1964,6 +2149,7 @@ function App() {
   const [bagOpen, setBagOpen] = useState(false);
   const saveRef = useRef(null);
   const xpAtStart = useRef(0);
+  const skillsAtStart = useRef({});
   const speak = useSpeech();
   const sound = useSound(!!(save && save.soundOn));
   useEffect(() => {
@@ -1997,12 +2183,23 @@ function App() {
   // every kind of round starts here, so "One more" can repeat the last one
   function play(key, how) {
     xpAtStart.current = saveRef.current.xp;
+    skillsAtStart.current = saveRef.current.skills;
     if (key === "lesson") return begin(buildLesson(saveRef.current), how);
-    if (GAME_VIEWS[key]) {
-      setGame({ key, run: Date.now() });
-      return (how || nav)("game");
-    }
-    begin(buildDrillRound(saveRef.current, key), how);
+    const round = buildRound(saveRef.current, key);
+    if (!round.fresh.length) return startGame(round, how || nav);
+    setGame({ key, run: Date.now(), round, teach: true });
+    (how || nav)("game");
+  }
+  function startGame(round, how) {
+    if (!GAME_VIEWS[round.key]) return begin(buildDrillRound(saveRef.current, round), how);
+    setGame({ key: round.key, run: Date.now() + 1, round });
+    how("game");
+  }
+  // the new words have been shown: they count as met, and the round is built around them
+  function gameReady(key, fresh) {
+    commit(s => meetWords(s, fresh));
+    const round = buildRound(saveRef.current, key, fresh);
+    startGame({ ...round, lv: gameLevel(saveRef.current, key) }, navReplace);
   }
   function answer(step, grade, xp) {
     const now = Date.now();
@@ -2023,10 +2220,12 @@ function App() {
         const st = tipState(s, step.tip.id);
         tips = { ...tips, [step.tip.id]: { views: st.views + 1, last: now, recent: st.recent.concat(grade > 0 ? 1 : 0).slice(-8) } };
       }
+      const word = step.item && LEARN_ITEMS.includes(step.item);
       return {
         ...s,
         miss,
         tips,
+        skills: word && (grade > 0 || !step.comeback) ? recordSkills(s.skills, step.item, exSkills(step.ex, step.item), [0, 0.5, 1][grade]) : s.skills,
         prog: card ? gradeWord(s.prog, card, grade, now) : s.prog,
         hist: { ...s.hist, [day]: (s.hist[day] || 0) + 1 },
         dayStats: step.comeback ? s.dayStats : {
@@ -2042,14 +2241,38 @@ function App() {
       };
     });
   }
-  // games feed the raccoon's list: a miss counts double, a hit takes one off
-  const gameMark = useCallback((it, d) => commit(s => {
-    const m = Math.max(0, Math.min(9, (s.miss[it.id] || 0) + d));
+  // Every answer in a game moves the word's skills and the raccoon's list (a miss counts
+  // double, a hit takes one off). Two right answers in a day also count as one review.
+  const gameMark = useCallback((it, ks, result) => commit(s => {
+    const day = todayKey();
+    const now = Date.now();
+    const m = Math.max(0, Math.min(9, (s.miss[it.id] || 0) + (result ? -1 : 2)));
     const miss = { ...s.miss, [it.id]: m };
     if (!m) delete miss[it.id];
-    return { ...s, miss, hist: { ...s.hist, [todayKey()]: (s.hist[todayKey()] || 0) + 1 } };
+    const was = s.hits[it.id] && s.hits[it.id][0] === day ? s.hits[it.id][1] : 0;
+    const n = result ? was + 1 : was >= 2 ? was : 0;
+    const card = cardsOf(it)[0];
+    const st = s.prog[card.id];
+    const review = n === 2 && was < 2 && st && st.due <= now;
+    return {
+      ...s,
+      miss,
+      hits: { ...s.hits, [it.id]: [day, n] },
+      skills: recordSkills(s.skills, it, ks, result),
+      prog: review ? gradeWord(s.prog, card, 2, now) : s.prog,
+      hist: { ...s.hist, [day]: (s.hist[day] || 0) + 1 }
+    };
   }), []);
-  function finish(result) {
+  function finish(result0) {
+    // which words got better or worse in each skill during this round
+    const before = skillsAtStart.current,
+      after = saveRef.current.skills;
+    const moved = Object.keys(after).filter(id => after[id] !== before[id]);
+    const gains = SKILLS.map(([k, name]) => {
+      const d = moved.map(id => ((after[id][k] || [0])[0]) - (((before[id] || {})[k] || [0])[0]));
+      return { k, name, up: d.filter(x => x > 0).length, down: d.filter(x => x < 0).length };
+    }).filter(g => g.up || g.down);
+    const result = { ...result0, gains, glv: GAME_SKILLS[result0.kind] ? gameLevel(saveRef.current, result0.kind) : 0 };
     const [next, news] = finishRound(saveRef.current, result);
     commit(next);
     const now = levelInfo(next.xp);
@@ -2152,6 +2375,7 @@ function App() {
     onGames: () => nav("modes"),
     onTest: lv => {
       xpAtStart.current = saveRef.current.xp;
+      skillsAtStart.current = saveRef.current.skills;
       begin(buildLevelTest(saveRef.current, lv));
     },
     onFeed: () => nav("feed"),
@@ -2167,20 +2391,30 @@ function App() {
     onFinish: t => {
       const l = lesson;
       setLesson(null);
+      setGame(null);
       finish({ ...t, lesson: true, bonus: l.kind === "lesson" ? 20 : 10, xp: t.xp + (l.kind === "lesson" ? 20 : 10) * xpFactor(saveRef.current) });
     },
     onQuit: navBack
-  }), at === "game" && e(GameView, {
+  }), at === "game" && game.teach && e(NewWords, {
+    key: game.run,
+    round: game.round,
+    speak,
+    onKnown: it => commit(s => markKnown(s, it)),
+    onReady: fresh => gameReady(game.key, fresh),
+    onQuit: navBack
+  }), at === "game" && !game.teach && e(GameView, {
     key: game.run,
     save,
+    round: game.round,
     speak,
     sound,
-    onHit: it => gameMark(it, -1),
-    onMiss: it => gameMark(it, 2),
+    onHit: (it, ks, result) => gameMark(it, ks, result || 1),
+    onMiss: (it, ks) => gameMark(it, ks, 0),
     onEnd: r => {
       const kind = game.key;
+      const words = game.round.fresh;
       setGame(null);
-      finish({ kind, ...r, xp: (r.bonus || 0) * xpFactor(saveRef.current) });
+      finish({ kind, words, ...r, xp: (r.bonus || 0) * xpFactor(saveRef.current) });
     },
     onQuit: navBack
   }), at === "done" && e(Finish, {
@@ -2207,7 +2441,7 @@ function App() {
     save,
     onNav: nav,
     onReset: () => {
-      commit({ ...DEFAULT_SAVE, introSeen: true });
+      commit({ ...DEFAULT_SAVE, skills: {}, introSeen: true });
       navBack();
     }
   }), at === "why" && /*#__PURE__*/React.createElement(Why, {
@@ -2401,6 +2635,13 @@ function Me({ save, onNav, onReset }) {
           e("div", { style: { fontSize: 13, color: C.muted, marginTop: 5 } }, ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"][new Date(k + "T12:00:00").getDay()]));
       })),
       openDay && e(DayDetail, { save, day: openDay, onClose: () => setOpenDay(null) })),
+    e("div", { className: "card", style: { display: "grid", gap: 10 } },
+      e("div", { style: { fontWeight: 700, fontSize: 18 } }, "Your five skills"),
+      SKILLS.map(([k, name]) => {
+        const met = LEARN_ITEMS.filter(it => isSeen(it, save.prog) && skillsOf(it).includes(k));
+        return e(SkillRow, { key: k, name, part: met.length ? met.reduce((n, it) => n + skillScore(it, k, save), 0) / met.length / 4 : 0 });
+      }),
+      e("div", { style: { color: C.muted, fontSize: 14, lineHeight: 1.5 } }, "Across all the words you've met. A right answer raises the skill it tested, a miss lowers it.")),
     e("div", { className: "card" },
       e("div", { style: { fontWeight: 700, fontSize: 18, marginBottom: 12 } }, "How well your words sit"),
       USED_LEVELS.map(lv => {
@@ -2734,7 +2975,7 @@ function Earphone({ onClick }) {
   return e("button", { className: "ear", onClick, "aria-label": "Hear it again" }, e(Icon, { d: "sound", size: 54 }));
 }
 function ExPick({ step, item, done, speak, save, over }) {
-  const [opts] = useState(() => optionsFor(item, 4, save));
+  const [opts] = useState(() => optionsFor(item, step.opts || 4, save));
   const [hit, setHit] = useState(null);
   const pics = step.ex !== "pickDe";
   useEffect(() => {
@@ -2758,9 +2999,10 @@ function ExPick({ step, item, done, speak, save, over }) {
     step.ex === "ear" && !over && e("button", { onClick: () => done("skip"), style: { color: C.muted, padding: 10 } }, "Can't listen right now"));
 }
 // tap the letters in order. Slips shake; the third one ends the word.
-function Letters({ word, onDone, over, color, onSlip }) {
+function Letters({ word, onDone, over, color, onSlip, spare: count }) {
   const extra = useMemo(() => {
     const spare = shuffleArr("aeinrst".split("").filter(c => word.toLowerCase().indexOf(c) < 0));
+    if (count !== undefined) return spare.slice(0, count);
     return word.length <= 3 ? spare.slice(0, 3) : word.length <= 7 ? spare.slice(0, 1) : [];
   }, [word]);
   const [tiles] = useState(() => {
@@ -3055,22 +3297,28 @@ function Finish({ result, news, save, onBag, onMore, onHome }) {
     }), 35);
     return () => clearInterval(id);
   }, []);
+  const next = r.glv ? gameLevel(save, r.kind) : 0;
+  const cleared = !!r.glv && roundResult(r).cleared;
   const failed = r.kind === "test" && !(r.right / r.total >= TEST_PASS);
-  const pct = r.total ? r.right / r.total : 1;
-  const title = failed ? "Not yet" : r.kind === "boss" && !r.won ? "The raccoon got away" : r.kind === "test" ? r.lv + " passed!" : r.lesson && pct === 1 ? "Perfect ride!" : pct >= 0.7 ? "Good ride!" : "Ride done";
+  const pct = r.goal ? r.right / r.goal : r.total ? r.right / r.total : 1;
+  const title = failed ? "Not yet" : cleared ? "Level " + r.glv + " cleared!" : r.glv && pct >= 0.5 ? "So close!" : r.kind === "boss" && !r.won ? "The raccoon got away" : r.kind === "test" ? r.lv + " passed!" : r.lesson && pct === 1 ? "Perfect ride!" : pct >= 0.7 ? "Good ride!" : "Ride done";
+  const again = r.glv ? next > r.glv ? "Play level " + next : "Try level " + next + " again" : "One more";
   const lit = (r.words || []).filter(it => LEARN_ITEMS.includes(it));
   return e("div", { className: "stage" },
     e("div", { className: "mid" },
       e("div", { className: "big glow", style: { color: C.link } }, title),
       e("div", { className: "flex justify-center", style: { gap: 28, textAlign: "center" } },
-        [["+" + xp, "XP"], r.total ? [r.right + "/" + r.total, "right"] : [r.score, "points"], [liveStreak(save), liveStreak(save) === 1 ? "day" : "days"]].map(([n, l]) => e("div", { key: l }, e("div", { style: { fontSize: 32, fontWeight: 700 } }, n), e("div", { style: { color: C.muted } }, l)))),
+        [["+" + xp, "XP"], r.goal || r.total ? [r.right + "/" + (r.goal || r.total), "right"] : [r.score, "points"], [liveStreak(save), liveStreak(save) === 1 ? "day" : "days"]].map(([n, l]) => e("div", { key: l }, e("div", { style: { fontSize: 32, fontWeight: 700 } }, n), e("div", { style: { color: C.muted } }, l)))),
       failed && e("div", { style: { textAlign: "center", lineHeight: 1.5 } }, "You need " + Math.ceil(r.total * TEST_PASS) + " of " + r.total + ". The words you missed will come up in your next rides."),
       news.length > 0 && e("div", { className: "card", style: { display: "grid", gap: 10 } }, news.map((x, k) => e("div", { key: k, className: "flex items-center gap-3", style: { fontWeight: 600 } }, e("span", { style: { fontSize: 22 } }, x.bag ? "🎁" : "✨"), x.text))),
-      lit.length > 0 && e("div", { className: "flex flex-wrap justify-center gap-2" }, lit.slice(0, 12).map((it, k) => e("span", { key: it.id, className: "chip", style: { opacity: isLit(it, save.prog) ? 1 : 0.5, fontSize: 15, height: 34 } }, it.em, e(De, { it })))),
+      r.gains && r.gains.length > 0 && e("div", { className: "card", style: { display: "grid", gap: 8 } }, r.gains.map(g => e("div", { key: g.k, className: "flex justify-between", style: { fontWeight: 600 } }, g.name, e("span", null,
+        g.up > 0 && e("span", { style: { color: C.ok } }, g.up + (g.up === 1 ? " word" : " words") + " up"), g.up > 0 && g.down > 0 && ", ", g.down > 0 && e("span", { style: { color: C.bad } }, g.down + (g.up ? "" : g.down === 1 ? " word" : " words") + " down"))))),
+      lit.length > 0 && r.goal && e("div", { style: { textAlign: "center", color: C.muted } }, "New words"),
+      lit.length > 0 && e("div", { className: "flex flex-wrap justify-center gap-2" }, lit.slice(0, 12).map((it, k) => e("span", { key: it.id, className: "chip", style: { opacity: r.goal || isLit(it, save.prog) ? 1 : 0.5, fontSize: 15, height: 34 } }, it.em, e(De, { it })))),
       teaser && !failed && e("div", { style: { textAlign: "center", color: C.muted } }, "Next stop ", e("b", { style: { color: C.paper } }, unit.name), teaser.em ? ". What is " + teaser.em + " in German?" : ".")),
-    save.bags > 0 ? e("button", { className: "key", onClick: onBag }, "Open your surprise bag" + (save.bags > 1 ? "s (" + save.bags + ")" : "")) : e("button", { className: "key", onClick: onMore }, "One more"),
+    save.bags > 0 ? e("button", { className: "key", onClick: onBag }, "Open your surprise bag" + (save.bags > 1 ? "s (" + save.bags + ")" : "")) : e("button", { className: "key", onClick: onMore }, again),
     e("div", { className: "flex gap-2", style: { marginTop: 14 } },
-      save.bags > 0 && e("button", { className: "key soft", onClick: onMore }, "One more"),
+      save.bags > 0 && e("button", { className: "key soft", onClick: onMore }, again),
       e("button", { className: "key soft", onClick: onHome }, "Done")));
 }
 function BagArt({ size }) {
@@ -3112,10 +3360,12 @@ function BagOverlay({ save, onOpen, onClose, sound, speak }) {
 
 /* ---------- games ----------
    Add a game: one entry in GAMES, one component in GAME_VIEWS (or a `kind`
-   handled by buildDrillRound). It gets { save, sound, speak, onMiss, onHit, onEnd, onQuit }
-   and calls onEnd({ score, right?, total?, bonus }) once. */
+   handled by buildDrillRound). It gets { save, round, sound, speak, onMiss, onHit, onEnd, onQuit }
+   and calls onEnd({ score, right, goal, bonus }) once. `round` (see buildRound) holds
+   the level and the words; onHit(word, skills) and onMiss(word, skills) name the skills tested.
+   Also give it an entry in GAME_SKILLS and GAME_STEPS. */
 const GAMES = [
-  { key: "gap", title: "Missing word", sub: "Spell the gap in ten sentences", tint: "var(--signal)" },
+  { key: "gap", title: "Missing word", sub: "Spell the gap in a sentence", tint: "var(--signal)" },
   { key: "rain", title: "Word rain", sub: "Catch it before it lands", tint: "var(--der)" },
   { key: "boss", title: "Raccoon fight", sub: "Win back the words you miss", tint: "var(--bad)" },
   { key: "match", title: "Speed match", sub: "60 seconds of pairs", tint: "var(--die)" },
@@ -3141,13 +3391,12 @@ function GameArt({ kind }) {
   return e("svg", { className: "art", viewBox: "0 0 160 92", preserveAspectRatio: "xMidYMid slice", "aria-hidden": true }, art[kind]);
 }
 function GameTile({ g, save, onPlay }) {
-  const best = save.best[g.key];
-  return e("button", { className: "game", onClick: () => onPlay(g.key), style: { "--tint": g.tint } }, e(GameArt, { kind: g.key }), e("div", { className: "t" }, g.title, e("small", null, best ? "Best: " + best : g.sub)));
+  return e("button", { className: "game", onClick: () => onPlay(g.key), style: { "--tint": g.tint } }, e(GameArt, { kind: g.key }), e("div", { className: "t" }, g.title, e("small", null, g.sub), e("small", { style: { color: C.link, fontWeight: 600 } }, "Level " + gameLevel(save, g.key) + ", " + GAME_SKILLS[g.key].map(k => SKILL_NAME[k].toLowerCase()).slice(0, 2).join(" and "))));
 }
-function GameTop({ onQuit, left, mid, right }) {
-  return e("div", { className: "flex items-center gap-3", style: { minHeight: 40 } },
+function GameTop({ onQuit, left, mid, right, lv }) {
+  return e(React.Fragment, null, e("div", { className: "flex items-center gap-3", style: { minHeight: 40 } },
     e("button", { className: "x", onClick: onQuit, "aria-label": "Leave the game" }, e(Icon, { d: "close" })),
-    e("div", { style: { fontWeight: 700, minWidth: 62 } }, left), e("div", { className: "flex-1" }, mid), e("div", { style: { fontWeight: 700, minWidth: 48, textAlign: "right", color: C.link, fontSize: 20 } }, right));
+    e("div", { style: { fontWeight: 700, minWidth: 62 } }, left), e("div", { className: "flex-1" }, mid), e("div", { style: { fontWeight: 700, minWidth: 48, textAlign: "right", color: C.link, fontSize: 20 } }, right)), lv && e("div", { style: { textAlign: "center", color: C.muted, fontSize: 14, fontWeight: 600 } }, "Level " + lv));
 }
 const Hearts = ({ n, of }) => e("span", { "aria-label": n + " lives", style: { letterSpacing: 2, color: C.bad, fontSize: 20 } }, "♥".repeat(n), e("span", { style: { opacity: 0.25 } }, "♥".repeat(of - n)));
 // counts down in tenths; `cut` shortens it as a penalty
@@ -3172,38 +3421,74 @@ function useClock(secs, onZero) {
 function TimeBar({ part }) {
   return e("div", { style: { height: 12, borderRadius: 6, background: C.panel2, overflow: "hidden" } }, e("div", { style: { height: "100%", width: part * 100 + "%", background: part < 0.25 ? C.bad : C.signal, transition: "width .1s linear" } }));
 }
-// an endless stream of words that never repeats back to back
-function useStream(save, min) {
-  const pool = useMemo(() => gamePool(save, min).filter(it => it.t !== "p"), []);
-  const bagRef = useRef([]);
-  const draw = () => {
-    if (!bagRef.current.length) bagRef.current = shuffleArr(pool);
-    return bagRef.current.pop();
+// new words of a round, shown before the game asks them
+function NewWords({ round, speak, onKnown, onReady, onQuit }) {
+  const [list, setList] = useState(round.fresh);
+  const [spare, setSpare] = useState(round.spare);
+  const [i, setI] = useState(0);
+  const it = list[i];
+  const go = (l, n) => n >= l.length ? onReady(l) : setI(n);
+  const skip = () => {
+    onKnown(it);
+    const l = list.slice(0, i).concat(spare.slice(0, 1), list.slice(i + 1));
+    setList(l);
+    setSpare(spare.slice(1));
+    go(l, i);
   };
-  return draw;
+  if (!it) return null;
+  return e("div", { className: "stage" },
+    e(GameTop, { onQuit, left: "", mid: e("div", { style: { textAlign: "center", fontWeight: 700 } }, GAMES.find(g => g.key === round.key).title + ", level " + round.lv), right: i + 1 + "/" + list.length }),
+    e("div", { className: "mid", key: it.id }, e(TeachCard, { step: { item: it, mode: "new" }, speak })),
+    e("button", { className: "key", onClick: () => go(list, i + 1) }, i + 1 < list.length ? "Got it" : "Got it, play"),
+    e("button", { className: "key soft", style: { marginTop: 14 }, onClick: skip }, "I know this one"));
 }
+// ends a round once, whichever comes first: the goal or the clock
+function useEnd(onEnd) {
+  const over = useRef(false);
+  const t = useRef(0);
+  useEffect(() => () => clearTimeout(t.current), []);
+  return (r, wait) => {
+    if (over.current) return;
+    over.current = true;
+    t.current = setTimeout(() => onEnd(r), wait || 0);
+  };
+}
+// wrong answers: words from this round while a game is easy, look-alikes later
+function decoys(it, n, round, save, easy) {
+  if (!easy) return optionsFor(it, n, save);
+  const out = [it];
+  shuffleArr(round.words.concat(round.fresh)).concat(optionsFor(it, n + 2, save)).forEach(x => {
+    if (out.length < n && !out.some(o => o.id === x.id || o.en === x.en || fold(o.de) === fold(x.de) || o.em && o.em === x.em)) out.push(x);
+  });
+  return shuffleArr(out);
+}
+const seeOr = (it, pics) => pics && it.em ? ["see", "mean"] : ["mean"];
 
-function WordRain({ save, sound, onMiss, onHit, onEnd, onQuit }) {
-  const draw = useStream(save, 14);
+function WordRain({ save, round, sound, onMiss, onHit, onEnd, onQuit }) {
+  const { lv } = round;
+  const goal = Math.round(ramp(lv, 8, 24));
+  const pics = lv < 7;
+  const [draw] = useState(() => roundStream(round));
   const wave = n => {
     const it = draw();
-    return { n, it, chips: shuffleArr(optionsFor(it, 3, save)).map(o => ({ o, delay: Math.random() * 0.7 })) };
+    return { n, it, chips: decoys(it, lv < 3 ? 2 : 3, round, save, lv < 6).map(o => ({ o, delay: Math.random() * 0.7 })) };
   };
   const [w, setW] = useState(() => wave(0));
   const [lives, setLives] = useState(3);
-  const [score, setScore] = useState(0);
   const [combo, setCombo] = useState(0);
   const [hit, setHit] = useState(null);
   const [h, setH] = useState(420);
   const box = useRef(null);
+  const score = useRef(0);
   const right = useRef(0);
-  const secs = Math.max(2.3, 6.2 - w.n * 0.16);
+  const secs = Math.max(2.3, ramp(lv, 8, 4) - w.n * ramp(lv, 0.05, 0.1));
+  const lane = 100 / w.chips.length;
   useEffect(() => {
     if (box.current) setH(box.current.clientHeight);
   }, []);
   const lose = () => {
     sound.play("miss");
-    onMiss(w.it);
+    onMiss(w.it, seeOr(w.it, pics));
     setCombo(0);
     setHit("lost");
     setLives(l => l - 1);
@@ -3211,11 +3496,11 @@ function WordRain({ save, sound, onMiss, onHit, onEnd, onQuit }) {
   useEffect(() => {
     if (hit) {
       const t = setTimeout(() => {
-        if (lives <= 0) onEnd({ score, right: right.current, total: right.current + 3, bonus: Math.min(60, right.current * 3) });else {
+        if (lives <= 0 || right.current >= goal) onEnd({ score: score.current, right: right.current, goal, bonus: Math.min(60, right.current * 3) });else {
           setHit(null);
           setW(wave(w.n + 1));
         }
-      }, hit === "lost" ? 1100 : 280);
+      }, hit === "lost" ? 1500 : 280);
       return () => clearTimeout(t);
     }
     const mine = w.chips.find(c => c.o.id === w.it.id);
@@ -3228,49 +3513,60 @@ function WordRain({ save, sound, onMiss, onHit, onEnd, onQuit }) {
     const r = ev.currentTarget.getBoundingClientRect();
     burst(r.left + r.width / 2, r.top + r.height / 2, 18);
     sound.play("success", Math.min(10, combo));
-    onHit(o);
+    onHit(o, seeOr(o, pics));
     right.current += 1;
-    setScore(s => s + 10 + Math.min(20, combo * 2));
+    score.current += 10 + Math.min(20, combo * 2);
     setCombo(c => c + 1);
     setHit("got");
   };
   return e("div", { className: "stage" },
-    e(GameTop, { onQuit, left: e(Hearts, { n: Math.max(0, lives), of: 3 }), mid: combo > 1 && e("span", { key: combo, className: "wob", style: { display: "inline-block", fontWeight: 700, color: C.link } }, "×" + combo), right: score }),
+    e(GameTop, { onQuit, lv, left: e(Hearts, { n: Math.max(0, lives), of: 3 }), mid: combo > 1 && e("span", { key: combo, className: "wob", style: { display: "inline-block", fontWeight: 700, color: C.link } }, "×" + combo), right: right.current + "/" + goal }),
     e("div", { ref: box, style: { position: "relative", flex: 1, overflow: "hidden", margin: "12px -18px 0", borderBottom: "4px solid " + C.signal } },
-      w.chips.map((c, i) => e("div", { key: w.n + "-" + i, className: "lane", style: { left: i * 33.33 + "%", width: "33.33%", padding: "0 5px", "--t": secs + "s", "--dl": c.delay + "s", "--h": h + "px", animationPlayState: hit ? "paused" : "running" } },
+      w.chips.map((c, i) => e("div", { key: w.n + "-" + i, className: "lane", style: { left: i * lane + "%", width: lane + "%", padding: "0 5px", "--t": secs + "s", "--dl": c.delay + "s", "--h": h + "px", animationPlayState: hit ? "paused" : "running" } },
         e("button", { className: "opt" + (hit ? c.o.id === w.it.id ? " good" : " off" : ""), style: { width: "100%", padding: "8px 4px", fontSize: c.o.de.length > 8 ? 14 : 18 }, onClick: ev => tap(c.o, ev) }, c.o.de)))),
-    e("div", { style: { minHeight: 112, display: "flex", alignItems: "center", justifyContent: "center", gap: 16, paddingTop: 12 } }, w.it.em && e("span", { style: { fontSize: 62 } }, w.it.em), e("span", { style: { fontSize: 26, fontWeight: 700 } }, w.it.en)));
+    e("div", { style: { minHeight: 112, display: "flex", alignItems: "center", justifyContent: "center", gap: 16, paddingTop: 12 } }, w.it.em && (pics || hit === "lost") && e("span", { style: { fontSize: 62 } }, w.it.em), e("span", { style: { fontSize: 26, fontWeight: 700 } }, w.it.en)));
 }
 
-function SpeedMatch({ save, sound, onMiss, onHit, onEnd, onQuit }) {
-  const draw = useStream(save, 16);
+function SpeedMatch({ save, round, sound, onMiss, onHit, onEnd, onQuit }) {
+  const { lv } = round;
+  const goal = Math.round(ramp(lv, 9, 26));
+  const pics = lv < 7;
+  const all = round.words.concat(round.fresh);
+  const rows = Math.min(lv < 4 ? 3 : lv < 8 ? 4 : 5, all.length - 1);
+  const [draw] = useState(() => roundStream(round));
+  const end = useEnd(onEnd);
+  // a word that is not on the board and does not mean the same as one that is
+  const pull = board => {
+    let it = draw();
+    for (let i = 0; i < 40 && board.some(o => o.id === it.id || o.en === it.en); i++) it = draw();
+    return it;
+  };
   const first = useMemo(() => {
     const out = [];
-    for (let i = 0; i < 60 && out.length < 5; i++) {
-      const it = draw();
-      if (!out.some(o => o.id === it.id || o.en === it.en)) out.push(it);
-    }
+    while (out.length < rows) out.push(pull(out));
     return out;
   }, []);
   const [L, setL] = useState(() => shuffleArr(first));
   const [R, setR] = useState(() => shuffleArr(first));
   const [sel, setSel] = useState(null);
   const [bad, setBad] = useState(null);
-  const [score, setScore] = useState(0);
   const [combo, setCombo] = useState(0);
+  const score = useRef(0);
   const pairs = useRef(0);
-  const [left, cut] = useClock(60, () => onEnd({ score, bonus: Math.min(60, pairs.current * 3) }));
+  const result = () => ({ score: score.current, right: pairs.current, goal, bonus: Math.min(60, pairs.current * 3) });
+  const [left, cut] = useClock(60, () => end(result()));
   const pick = (side, it, ev) => {
-    if (bad) return;
+    if (bad || pairs.current >= goal) return;
     if (!sel || sel.side === side) {
       sound.play("tap");
       return setSel({ side, it });
     }
     if (sel.it.id !== it.id) {
       sound.play("miss");
-      onMiss(it);
+      // the German word is the one that was not known
+      onMiss(side === "L" ? it : sel.it, ["mean"]);
       setCombo(0);
-      cut(2);
+      cut(ramp(lv, 0, 3));
       setBad([sel.it.id, it.id]);
       setTimeout(() => {
         setBad(null);
@@ -3281,13 +3577,13 @@ function SpeedMatch({ save, sound, onMiss, onHit, onEnd, onQuit }) {
     const r = ev.currentTarget.getBoundingClientRect();
     burst(r.left + r.width / 2, r.top + r.height / 2, 14);
     sound.play("success", Math.min(10, combo));
-    onHit(it);
+    onHit(it, ["mean"]);
     pairs.current += 1;
-    setScore(s => s + 10 + Math.min(20, combo * 2));
+    score.current += 10 + Math.min(20, combo * 2);
     setCombo(c => c + 1);
     setSel(null);
-    let fresh = draw();
-    for (let i = 0; i < 40 && L.some(o => o.id === fresh.id || o.en === fresh.en); i++) fresh = draw();
+    if (pairs.current >= goal) return end(result(), 500);
+    const fresh = pull(L);
     // the new pair lands in two different rows, so it never lines up by itself
     const swap = (list, move) => {
       const n = list.map(o => o.id === it.id ? fresh : o);
@@ -3301,98 +3597,110 @@ function SpeedMatch({ save, sound, onMiss, onHit, onEnd, onQuit }) {
     setL(swap(L));
     setR(swap(R, true));
   };
-  const cell = (side, it) => e("button", { key: side + it.id, className: "opt" + (bad && bad.includes(it.id) && (sel.side === side) === (sel.it.id === it.id) ? " miss" : ""), style: { flex: 1, minHeight: 58, padding: "6px 8px", fontSize: 17, borderColor: sel && sel.side === side && sel.it.id === it.id ? C.link : undefined, animation: "pop .2s" }, onClick: ev => pick(side, it, ev) }, side === "L" ? e(De, { it }) : e("span", null, it.em ? it.em + " " : "", it.en));
+  const cell = (side, it) => e("button", { key: side + it.id, className: "opt" + (bad && bad.includes(it.id) && (sel.side === side) === (sel.it.id === it.id) ? " miss" : ""), style: { flex: 1, minHeight: 58, maxHeight: 120, padding: "6px 8px", fontSize: 17, borderColor: sel && sel.side === side && sel.it.id === it.id ? C.link : undefined, animation: "pop .2s" }, onClick: ev => pick(side, it, ev) }, side === "L" ? e(De, { it }) : e("span", null, it.em && pics ? it.em + " " : "", it.en));
   return e("div", { className: "stage" },
-    e(GameTop, { onQuit, left: Math.ceil(left) + " s", mid: e(TimeBar, { part: left / 60 }), right: score }),
+    e(GameTop, { onQuit, lv, left: Math.ceil(left) + " s", mid: e(TimeBar, { part: left / 60 }), right: pairs.current + "/" + goal }),
     e("div", { style: { textAlign: "center", height: 34, paddingTop: 10, fontWeight: 700, color: C.link } }, combo > 1 && e("span", { key: combo, className: "wob", style: { display: "inline-block", fontSize: 20 } }, "×" + combo)),
     e("div", { className: "flex-1 flex gap-3", style: { padding: "10px 0" } }, e("div", { className: "flex-1 flex flex-col gap-3 min-w-0" }, L.map(it => cell("L", it))), e("div", { className: "flex-1 flex flex-col gap-3 min-w-0" }, R.map(it => cell("R", it)))));
 }
 
-function SmashWord({ it, onSolved, onSlip }) {
-  const L = Letters({ word: it.de, onDone: onSolved, over: null, color: tone(it), onSlip });
+function SmashWord({ it, onSolved, onSlip, spare }) {
+  const L = Letters({ word: it.de, onDone: onSolved, over: null, color: tone(it), onSlip, spare });
   return e(React.Fragment, null, e(Prompt, { item: it }), e("div", { style: { textAlign: "center", fontSize: Math.min(32, 280 / it.de.length + 4), fontWeight: 700, color: tone(it) } }, it.t === "n" ? it.art + " " : "", L.slots), L.tray);
 }
-function LetterSmash({ save, sound, onMiss, onHit, onEnd, onQuit }) {
-  const drawAny = useStream(save, 16);
-  const draw = () => {
-    let it = drawAny();
-    for (let i = 0; i < 80 && !tileable(it.de); i++) it = drawAny();
-    return it;
-  };
+function LetterSmash({ save, round, sound, onMiss, onHit, onEnd, onQuit }) {
+  const { lv } = round;
+  const goal = Math.round(ramp(lv, 5, 12));
+  const [draw] = useState(() => roundStream(round));
   const [it, setIt] = useState(draw);
   const [n, setN] = useState(0);
-  const [score, setScore] = useState(0);
-  const [left, cut] = useClock(75, () => onEnd({ score, bonus: Math.min(60, n * 5) }));
+  const solved = useRef(0);
+  const score = useRef(0);
+  const end = useEnd(onEnd);
+  const result = () => ({ score: score.current, right: solved.current, goal, bonus: Math.min(60, solved.current * 5) });
+  const [left, cut] = useClock(75, () => end(result()));
+  const move = () => {
+    setN(x => x + 1);
+    setIt(draw());
+  };
   return e("div", { className: "stage" },
-    e(GameTop, { onQuit, left: Math.ceil(left) + " s", mid: e(TimeBar, { part: left / 75 }), right: score }),
+    e(GameTop, { onQuit, lv, left: Math.ceil(left) + " s", mid: e(TimeBar, { part: left / 75 }), right: solved.current + "/" + goal }),
     e("div", { className: "mid", key: n }, e(SmashWord, {
       it,
+      spare: lv < 3 ? 0 : lv < 8 ? undefined : 1,
       onSlip: () => {
         sound.play("miss");
-        cut(2);
+        cut(ramp(lv, 0.5, 3));
       },
       onSolved: r => {
+        if (solved.current >= goal) return;
         sound.play("success", Math.min(10, n));
         burstMid(24);
-        if (r === "right") onHit(it);else onMiss(it);
-        setScore(s => s + it.de.length * (r === "right" ? 4 : 2));
-        cut(-2);
-        setN(x => x + 1);
-        setIt(draw());
+        onHit(it, ["spell"], r === "right" ? 1 : 0.5);
+        solved.current += 1;
+        score.current += it.de.length * (r === "right" ? 4 : 2);
+        if (solved.current >= goal) return end(result(), 500);
+        move();
       }
     })),
     e("button", { className: "key soft", onClick: () => {
-      onMiss(it);
+      onMiss(it, ["spell"]);
       cut(3);
-      setN(x => x + 1);
-      setIt(draw());
+      move();
     } }, "Skip"));
 }
 
-function TrueFalse({ save, sound, onMiss, onHit, onEnd, onQuit }) {
-  const draw = useStream(save, 16);
+function TrueFalse({ save, round, sound, onMiss, onHit, onEnd, onQuit }) {
+  const { lv } = round;
+  const goal = Math.round(ramp(lv, 9, 26));
+  const pics = lv < 8;
+  const [draw] = useState(() => roundStream(round));
   const make = () => {
     const it = draw();
     const real = Math.random() < 0.5;
-    return { it, shown: real ? it : optionsFor(it, 2, save).find(o => o.id !== it.id), real };
+    return { it, shown: real ? it : decoys(it, 2, round, save, lv < 6).find(o => o.id !== it.id), real };
   };
   const [q, setQ] = useState(make);
   const [n, setN] = useState(0);
-  const [score, setScore] = useState(0);
   const [combo, setCombo] = useState(0);
   const [fix, setFix] = useState(false);
+  const score = useRef(0);
   const right = useRef(0);
-  const [left, cut] = useClock(45, () => onEnd({ score, bonus: Math.min(50, right.current * 2) }));
+  const end = useEnd(onEnd);
+  const result = () => ({ score: score.current, right: right.current, goal, bonus: Math.min(50, right.current * 2) });
+  const [left, cut] = useClock(45, () => end(result()));
   const next = () => {
     setFix(false);
     setQ(make());
     setN(x => x + 1);
   };
   const say = yes => {
-    if (fix) return;
+    if (fix || right.current >= goal) return;
     if (yes === q.real) {
       sound.play("success", Math.min(10, combo));
       burst(innerWidth * (yes ? 0.75 : 0.25), innerHeight - 90, 12);
-      onHit(q.it);
+      onHit(q.it, seeOr(q.it, pics));
       right.current += 1;
-      setScore(s => s + 5 + Math.min(15, combo));
+      score.current += 5 + Math.min(15, combo);
       setCombo(c => c + 1);
+      if (right.current >= goal) return end(result(), 400);
       next();
     } else {
       sound.play("miss");
-      onMiss(q.it);
+      onMiss(q.it, seeOr(q.it, pics));
       setCombo(0);
-      cut(1);
+      cut(ramp(lv, 0, 2));
       setFix(true);
       setTimeout(next, 1300);
     }
   };
+  const shown = fix ? q.it : pics ? q.shown : { ...q.shown, em: null };
   return e("div", { className: "stage" },
-    e(GameTop, { onQuit, left: Math.ceil(left) + " s", mid: e(TimeBar, { part: left / 45 }), right: score }),
+    e(GameTop, { onQuit, lv, left: Math.ceil(left) + " s", mid: e(TimeBar, { part: left / 45 }), right: right.current + "/" + goal }),
     e("div", { className: "mid", key: n },
       e("div", { className: "big" }, e(De, { it: q.it })),
       e("div", { style: { textAlign: "center", color: C.muted, fontSize: 24 } }, fix ? "means" : "means … ?"),
-      e(Prompt, { item: fix ? q.it : q.shown })),
+      e(Prompt, { item: shown })),
     e("div", { className: "flex gap-3" },
       e("button", { className: "key", style: { "--signal": "var(--bad)", "--onsig": "var(--ink)", minHeight: 76, fontSize: 21 }, onClick: () => say(false) }, "Nein"),
       e("button", { className: "key", style: { "--signal": "var(--ok)", "--onsig": "var(--ink)", minHeight: 76, fontSize: 21 }, onClick: () => say(true) }, "Ja")));
@@ -3409,15 +3717,20 @@ function RaccoonShape({ mood }) {
     e("ellipse", { cx: 60, cy: 80, rx: 9, ry: 7, fill: "var(--fur3)" }),
     e("path", { d: mood ? "M46 100c8-8 20-8 28 0" : "M42 92c10 12 26 12 36 0", stroke: "var(--fur3)", strokeWidth: 4, fill: "none", strokeLinecap: "round" }));
 }
-function RaccoonFight({ save, sound, speak, onMiss, onHit, onEnd, onQuit }) {
-  const HP = 10;
+function RaccoonFight({ save, round, sound, speak, onMiss, onHit, onEnd, onQuit }) {
+  const { lv } = round;
+  const HP = Math.round(ramp(lv, 6, 14));
   const words = useMemo(() => {
-    const pool = shuffleArr(gamePool(save, 12).filter(it => it.t !== "p"));
-    return pool.sort((a, b) => (save.miss[b.id] || 0) - (save.miss[a.id] || 0) || strength(a, save.prog) - strength(b, save.prog)).slice(0, 12);
+    // the words missed most lead, then the round's own
+    const open = openTiers(save);
+    const shaky = LEARN_ITEMS.filter(it => it.t !== "p" && open[tierOf(it)] && save.miss[it.id] && isSeen(it, save.prog) && !round.fresh.includes(it)).sort((a, b) => save.miss[b.id] - save.miss[a.id]).slice(0, 6);
+    const list = shaky.concat(round.words.slice().reverse().filter(it => !shaky.includes(it)));
+    round.fresh.forEach((it, i) => list.splice(2 + i * 2, 0, it));
+    return list.slice(0, Math.max(8, HP));
   }, []);
   const turn = n => {
     const it = words[n % words.length];
-    return { n, it, ex: n % 2 && tileable(gapWord(it)) ? "gapTiles" : tileable(it.de) && n % 3 === 2 ? "tiles" : "pickDe" };
+    return { n, it, ex: lv >= 5 && n % 2 && tileable(gapWord(it)) ? "gapTiles" : lv >= 3 && tileable(it.de) && n % 3 === 2 ? "tiles" : "pickDe", opts: lv < 4 ? 3 : 4 };
   };
   const [q, setQ] = useState(() => turn(0));
   const [hp, setHp] = useState(HP);
@@ -3425,20 +3738,20 @@ function RaccoonFight({ save, sound, speak, onMiss, onHit, onEnd, onQuit }) {
   const [over, setOver] = useState(null);
   const start = useRef(Date.now());
   const [part, setPart] = useState(1);
-  const secs = q.ex === "pickDe" ? 9 : 20;
+  const secs = q.ex === "pickDe" ? ramp(lv, 14, 6) : ramp(lv, 28, 15);
   const right = useRef(0);
   function done(r) {
     if (over) return;
     setOver(r);
     if (r === "wrong") {
       sound.play("fail");
-      onMiss(q.it);
+      onMiss(q.it, exSkills(q.ex, q.it));
       setHearts(h => h - 1);
     } else {
       const fast = r === "right" && (Date.now() - start.current) / 1000 < secs * 0.35;
       sound.play(fast ? "combo" : "success", 3);
       burst(innerWidth / 2, 130, fast ? 50 : 22);
-      onHit(q.it);
+      onHit(q.it, exSkills(q.ex, q.it), r === "right" ? 1 : 0.5);
       right.current += 1;
       setHp(h => Math.max(0, h - (fast ? 2 : 1)));
     }
@@ -3459,7 +3772,7 @@ function RaccoonFight({ save, sound, speak, onMiss, onHit, onEnd, onQuit }) {
   useEffect(() => {
     if (!over) return;
     const t = setTimeout(() => {
-      if (hp <= 0 || hearts <= 0) return onEnd({ won: hp <= 0, score: (HP - hp) * 10 + Math.max(0, hearts) * 20, right: right.current, total: q.n + 1, bonus: hp <= 0 ? 60 : right.current * 3 });
+      if (hp <= 0 || hearts <= 0) return onEnd({ won: hp <= 0, score: (HP - hp) * 10 + Math.max(0, hearts) * 20, right: HP - hp, goal: HP, bonus: hp <= 0 ? 60 : right.current * 3 });
       start.current = Date.now();
       setPart(1);
       setOver(null);
@@ -3468,7 +3781,7 @@ function RaccoonFight({ save, sound, speak, onMiss, onHit, onEnd, onQuit }) {
     return () => clearTimeout(t);
   }, [over]);
   return e("div", { className: "stage" },
-    e(GameTop, { onQuit, left: e(Hearts, { n: Math.max(0, hearts), of: 3 }), mid: e(TimeBar, { part }), right: "" }),
+    e(GameTop, { onQuit, lv, left: e(Hearts, { n: Math.max(0, hearts), of: 3 }), mid: e(TimeBar, { part }), right: "" }),
     e("div", { style: { textAlign: "center", paddingTop: 6 } },
       e("svg", { width: 108, height: 108, viewBox: "0 0 120 120", key: over ? q.n + "h" : "i", className: over && over !== "wrong" ? "wob" : "hop", role: "img", "aria-label": "Raccoon" }, e(RaccoonShape, { mood: hp <= 0 ? 2 : over && over !== "wrong" ? 1 : 0 })),
       e("div", { style: { height: 14, borderRadius: 7, background: C.panel2, overflow: "hidden", maxWidth: 240, margin: "4px auto 0" } }, e("div", { style: { height: "100%", width: hp / HP * 100 + "%", background: C.bad, transition: "width .3s" } }))),
@@ -3479,7 +3792,7 @@ const GAME_VIEWS = { rain: WordRain, match: SpeedMatch, smash: LetterSmash, snap
 function GamesScreen({ save, onPlay }) {
   return e("div", { style: { padding: "26px 18px 96px" } },
     e("div", { className: "big", style: { textAlign: "left", marginBottom: 6 } }, "Games"),
-    e("div", { style: { color: C.muted, lineHeight: 1.5, marginBottom: 18 } }, "They use the words you've met. Any game keeps your streak alive."),
+    e("div", { style: { color: C.muted, lineHeight: 1.5, marginBottom: 18 } }, "Each game trains different skills and has 20 levels. They share what you know, so a word you've learned steps back in all of them."),
     e("div", { className: "games" }, GAMES.map(g => e(GameTile, { key: g.key, g, save, onPlay }))));
 }
 
@@ -3540,6 +3853,13 @@ function Why({
     }
   }, "The one thing this app can't do is give you conversation. Once the reviews feel routine, add a weekly tandem partner or an italki hour — output with a human is what turns the deck into speech."));
 }
+/* ---------- skill bars ---------- */
+// five little columns, one per skill
+function SkillDots({ it, save }) {
+  const own = skillsOf(it);
+  return e("span", { "aria-label": own.map(k => SKILL_NAME[k] + " " + Math.round(skillScore(it, k, save) * 25) + "%").join(", "), role: "img", style: { display: "flex", alignItems: "flex-end", gap: 3, height: 26 } }, own.map(k => e("i", { key: k, style: { position: "relative", width: 6, height: "100%", borderRadius: 3, background: C.panel2, overflow: "hidden" } }, e("i", { style: { position: "absolute", left: 0, right: 0, bottom: 0, height: skillScore(it, k, save) * 25 + "%", background: C.lamp } }))));
+}
+const SkillRow = ({ name, part }) => e("div", { className: "flex items-center gap-3", style: { fontSize: 15 } }, e("span", { style: { width: 84, color: C.muted } }, name), e("span", { className: "flex-1", style: { height: 10, borderRadius: 5, background: C.panel2, overflow: "hidden" } }, e("i", { style: { display: "block", height: "100%", width: part * 100 + "%", background: C.lamp } })), e("span", { style: { width: 42, textAlign: "right", fontWeight: 600 } }, Math.round(part * 100) + "%"));
 /* ---------- learn (vocabulary browser) ---------- */
 // LEARN_ITEMS, LEARN_TOPICS, USED_LEVELS and CEFR_LEVELS are declared with the
 // rest of the vocabulary state near the top of the file and filled by initVocab().
@@ -3558,7 +3878,7 @@ function Learn({ save, speak }) {
   const rows = groups[view].filter(it => view !== "all" || (level === "All" || it.lv === level) && (topic === "All" || it.tp === topic)).slice().sort((a, b) => LEVEL_ORDER[a.lv] - LEVEL_ORDER[b.lv] || (a.u || 99) - (b.u || 99) || a.tp.localeCompare(b.tp));
   const pills = (list, value, set) => e("div", { className: "flex gap-2", style: { overflowX: "auto", margin: "0 -18px", padding: "0 18px 4px" } }, list.map(([k, label]) => e("button", { key: k, className: "chip", "aria-pressed": value === k, onClick: () => set(k), style: { flex: "none", height: 44, borderRadius: 22, fontSize: 15, background: value === k ? C.signal : C.panel, color: value === k ? C.onsig : C.paper } }, label)));
   const blurb = {
-    mine: "Words you've met. A flickering one hasn't been seen for a while.",
+    mine: "Words you've met. The bars are its skills: spelling, pictures, listening, meaning and sentences. Tap a word to see each one.",
     log: "Your harder words from before. Their progress is saved, and they return when their level opens.",
     all: "Every word in the app."
   }[view];
@@ -3574,8 +3894,9 @@ function Learn({ save, speak }) {
         e("button", { className: "flex-1 min-w-0 flex items-center gap-3", style: { textAlign: "left", padding: 0 }, "aria-expanded": row === it.id, onClick: () => setRow(row === it.id ? null : it.id) },
           e("span", { style: { fontSize: 28, width: 36, textAlign: "center", flexShrink: 0 } }, it.em || e("i", { style: { display: "inline-block", width: 12, height: 12, borderRadius: 6, background: isLit(it, save.prog) ? C.lamp : C.edge } })),
           e("span", { className: "min-w-0" }, e("b", { style: { display: "block", fontSize: 17 } }, e(De, { it })), e("span", { style: { color: C.muted, fontSize: 15 } }, it.en))),
-        e("div", { className: isRusty(it, save.prog) ? "win rusty" : "", style: { width: 38, height: 8, borderRadius: 4, background: C.panel2, overflow: "hidden" }, title: "How well it sits" }, e("div", { style: { height: "100%", width: strength(it, save.prog) * 100 + "%", background: C.lamp } })),
+        e("div", { className: isRusty(it, save.prog) ? "win rusty" : "", title: "How well it sits" }, e(SkillDots, { it, save })),
         e("button", { onClick: () => speak(fullDe(it)), "aria-label": "Hear " + it.de, style: { color: C.link, width: 44, height: 44, display: "flex", alignItems: "center", justifyContent: "center", marginRight: -8 } }, e(Icon, { d: "sound" }))),
+      row === it.id && e("div", { style: { display: "grid", gap: 8, borderTop: "1px solid " + C.edge, marginTop: 10, padding: "12px 0 4px" } }, skillsOf(it).map(k => e(SkillRow, { key: k, name: SKILL_NAME[k], part: skillScore(it, k, save) / 4 }))),
       row === it.id && it.s && e("button", { onClick: () => speak(it.s[0]), style: { textAlign: "left", display: "block", borderTop: "1px solid " + C.edge, width: "100%", marginTop: 10, padding: "10px 0 2px", lineHeight: 1.5 } }, e("div", null, it.s[0]), e("div", { style: { color: C.muted } }, it.s[1]))))));
 }
 
@@ -4131,6 +4452,7 @@ const FEED_ROUND = 12; // cards per round, before the end card
 const FEED_HEAD_START = 2; // ring segments already filled when a round starts
 const FEED_NEW_PER_ROUND = 4;
 const FEED_XP = 4;
+const FEED_SKILL = { pick: ["mean"], say: ["mean"], spell: ["spell", "use"] };
 const FEED_FORMS = ["pick", "say", "spell", "art"];
 const BLANK_FEED = {
   w: {}, // itemId -> { n shown, r right, x wrong, t last seen }
@@ -4274,8 +4596,9 @@ function feedMakeCard(n, save, run) {
     return wrap({ ...feedWordCard(it, p.form), again: p.again });
   }
   const words = feedWordPool(save);
-  const news = words.filter(it => !feed.w[it.id] && !run.used[it.id]);
-  const old = feedReviewPool(feed, now).filter(id => !run.used[id]);
+  // words learned elsewhere are not news here
+  const news = words.filter(it => !feed.w[it.id] && !run.used[it.id] && known(it, save) < 0.4);
+  const old = feedReviewPool(feed, now).filter(id => !run.used[id] && known(ITEM_BY_ID[id], save) < 0.7);
   const hooks = freshHooks();
   // answered / shown, smoothed, so one skipped card can't bury a type for good
   const taste = type => {
@@ -4533,6 +4856,7 @@ function Feed({ save, commit, onExit, speak, sound }) {
       const today = dayStatsFor(s, day);
       return {
         ...s, feed: next,
+        skills: card.itemId && FEED_SKILL[card.type] ? recordSkills(s.skills, ITEM_BY_ID[card.itemId], FEED_SKILL[card.type], ok ? 1 : 0) : s.skills,
         xp: s.xp + ((ok ? FEED_XP : 0) + bonus) * xpFactor(s),
         hist: { ...s.hist, [day]: (s.hist[day] || 0) + 1 },
         dayStats: { ...s.dayStats, [day]: { ...today, right: today.right + (ok ? 1 : 0), total: today.total + 1 } }
