@@ -193,6 +193,20 @@ Object.entries(doc.shop || {}).forEach(([id, x]) => {
   else if (x.clues.some(c => c.toLowerCase().includes(it.de.toLowerCase()))) say("a clue gives the German word away");
 });
 
+// facts for the feed: read once, then asked back as true or false
+const facts = doc.facts || [];
+const factIds = new Set();
+facts.forEach((f, i) => {
+  const say = msg => errors.push(`facts[${i}]${f.id ? ` (${f.id})` : ""}: ${msg}`);
+  if (!f.id || factIds.has(f.id)) say("needs its own id");
+  factIds.add(f.id);
+  if (!["land", "word", "satz", "gram"].includes(f.k)) say("k must be land, word, satz or gram");
+  if (!LEVELS.includes(f.lv)) say(`unknown level "${f.lv}"`);
+  ["pic", "t", "yes", "no"].forEach(k => { if (!f[k] || typeof f[k] !== "string") say(`needs ${k}`); });
+  if (f.t && f.t.length > 125) say("t is too long for one card (125 characters at most)");
+  [f.yes, f.no].forEach(x => { if (x && x.length > 75) say(`"${x}" is too long (75 characters at most)`); });
+});
+
 const fmt = (label, list) => list.length ? `\n${label}:\n  ${list.join("\n  ")}` : "";
 
 if (errors.length) {
@@ -206,7 +220,7 @@ items.forEach(it => {
   byLevel[it.lv] = (byLevel[it.lv] || 0) + 1;
   byType[it.t] = (byType[it.t] || 0) + 1;
 });
-console.log(`vocab.json OK — ${items.length} items, ${seen.size} unique ids, ${units.length} stations, ${tips.length} short lessons`);
+console.log(`vocab.json OK — ${items.length} items, ${seen.size} unique ids, ${units.length} stations, ${tips.length} short lessons, ${facts.length} facts`);
 console.log(`  by level: ${LEVELS.filter(l => byLevel[l]).map(l => `${l}=${byLevel[l]}`).join("  ")}`);
 console.log(`  by type:  ${TYPES.filter(t => byType[t]).map(t => `${t}=${byType[t]}`).join("  ")}`);
 if (warnings.length) console.log(fmt("Warnings", warnings).trimStart());

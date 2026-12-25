@@ -249,9 +249,24 @@ from `vocab.json`, so new words join it with no code change. Two optional extras
 - Riddles are in `FEED_HOOKS` and short rules in `FEED_RULES`. A riddle `id` is
   saved against progress, so never reuse or change one.
 
-Feed progress is `save.feed`. It counts towards the streak, XP and day stats but
-must not write `save.prog`: tapping an option is easier than typing the word. It does
-update `save.skills`.
+- `facts` in `vocab.json` are read once and come back a few cards later as true or false,
+  then on later visits until two right in a row. No code change is needed for a new one.
+  Every fact must be true and checked against a source; leave it out if you can't.
+- The raccoon in the feed only takes words with a `save.miss` entry (got wrong before).
+
+```jsonc
+{"id": "f002", "k": "land", "lv": "A1", "pic": "👑",   // k: land | word | satz | gram
+ "t": "The city of Kassel is called the raccoon capital of Europe.",  // 125 characters at most
+ "de": "...",                                          // optional: German to listen to
+ "yes": "Kassel is famous for raccoons.",              // a true statement
+ "no": "Kassel is famous for penguins."}               // a clearly false one
+```
+
+Feed progress is `save.feed`. It counts towards the streak, XP and day stats, and for half
+towards the words (`FEED_WEIGHT`, `feedCredit()`): tapping an option is easier than typing.
+Two right game answers in a day are one review, so it takes four from the feed. A new word
+lights its window after `FEED_MEETS` right answers. Don't let the feed write `save.prog`
+any other way.
 
 ## Hard constraints
 
@@ -262,7 +277,7 @@ served as static content. Don't introduce JSX — the code is written as
 transpiles it.
 
 **Data loads before the first render.** `ITEMS`, `CARDS`, `ITEM_BY_ID`,
-`LEARN_ITEMS`, `LEARN_TOPICS`, `USED_LEVELS`, `UNITS`, `TIERS`, `TIPS` and `SHOP` are `let` bindings filled by
+`LEARN_ITEMS`, `LEARN_TOPICS`, `USED_LEVELS`, `UNITS`, `TIERS`, `TIPS`, `SHOP` and `FACTS` are `let` bindings filled by
 `initVocab()` after `vocab.json` arrives, then the app renders. Read them inside
 components or functions, never at module scope — at module scope they are still
 empty. If you need a new derived collection, build it inside `initVocab()`.
