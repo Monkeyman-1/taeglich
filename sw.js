@@ -1,5 +1,5 @@
-const CACHE = "taeglich-v20";
-const FILES = ["./", "./index.html", "./vocab.json", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./icon-512-maskable.png"];
+const CACHE = "taeglich-v21";
+const FILES = ["./", "./index.html", "./vocab.json", "./manifest.webmanifest?v=3", "./icon-192.png?v=3", "./icon-512.png?v=3", "./icon-512-maskable.png?v=3", "./badge-96.png"];
 self.addEventListener("install", (e) => {
   self.skipWaiting();
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).catch(() => {}));
@@ -108,7 +108,8 @@ async function onPush() {
   }
   await self.registration.showNotification(title, {
     body,
-    icon: "icon-192.png",
+    icon: "icon-192.png?v=3",
+    badge: "badge-96.png",
     tag: "taeglich-reminder",
     renotify: !quiet,
     silent: quiet
@@ -132,7 +133,8 @@ async function checkAndNotify() {
   if (!streakLate && !dailyDue) return;
   await self.registration.showNotification(streakLate ? "Dein Streak ist in Gefahr" : "Zeit für Täglich", {
     body: streakLate ? (doc.streak || 0) + " Tage Streak — heute noch nicht geübt." : "Ein paar Minuten Deutsch üben?",
-    icon: "icon-192.png",
+    icon: "icon-192.png?v=3",
+    badge: "badge-96.png",
     tag: "taeglich-reminder"
   });
   doc.lastNotified = today;

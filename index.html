@@ -7,8 +7,9 @@
 <meta name="theme-color" content="#071A20">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="manifest" href="manifest.webmanifest?v=2">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest?v=3">
+<link rel="icon" type="image/png" href="icon-192.png?v=3">
+<link rel="apple-touch-icon" href="icon-192.png?v=3">
 <style>
 :root{--onfeed:#FBF5EA;--feedbase:#14130F;--feedmix:1}
 :root[data-theme="light"]{--onfeed:#0F2A2E;--feedbase:#FBFDFC;--feedmix:.45}
@@ -2321,7 +2322,8 @@ function App() {
       if (!streakLate && !dailyDue) return;
       navigator.serviceWorker && navigator.serviceWorker.ready.then(reg => reg.showNotification(streakLate ? "Dein Streak ist in Gefahr" : "Zeit für Täglich", {
         body: streakLate ? s.streak + " Tage Streak — heute noch nicht geübt." : "Ein paar Minuten Deutsch üben?",
-        icon: "icon-192.png",
+        icon: "icon-192.png?v=3",
+        badge: "badge-96.png",
         tag: "taeglich-reminder"
       })).catch(() => {});
       commit(sv => ({
@@ -2559,6 +2561,19 @@ function City({ save, open, unit, sel, onSelect }) {
       e("rect", { x: 1, y: 2, width: 70, height: 24, rx: k === 2 ? 8 : 3, fill: "var(--signal)" }), [0, 1, 2, 3].map(j => e("rect", { key: j, x: 7 + j * 16, y: 7, width: 11, height: 9, rx: 1, fill: "var(--onsig)", opacity: 0.8 })), e("rect", { x: 8, y: 25, width: 12, height: 5, fill: "var(--rail)" }), e("rect", { x: 50, y: 25, width: 12, height: 5, fill: "var(--rail)" })))));
 }
 
+/* ---------- logo ---------- */
+// The cuckoo clock from the app icon (tools/icon.svg) next to the name
+function Logo({ size }) {
+  return e("div", { className: "flex items-center gap-2", role: "img", "aria-label": "täglich", style: { color: C.link } },
+    e("svg", { width: size * 1.15, height: size * 1.25, viewBox: "84 70 344 384", fill: "currentColor", "aria-hidden": true },
+      e("path", { d: "M256 74L424 206l-26 34L256 128 114 240l-26-34z" }),
+      e("path", { fillRule: "evenodd", d: "M256 150l110 87v115H146V237zM256 200a62 62 0 1 0 0 124 62 62 0 0 0 0-124z" }),
+      e("path", { d: "M186 350h12v40h-12zM314 350h12v60h-12z" }),
+      e("rect", { x: 176, y: 380, width: 32, height: 54, rx: 16 }), e("rect", { x: 304, y: 396, width: 32, height: 54, rx: 16 }),
+      e("path", { d: "M256 222v40l28 20", fill: "none", stroke: "currentColor", strokeWidth: 16, strokeLinecap: "round", strokeLinejoin: "round" })),
+    e("span", { className: "sign glow", style: { fontSize: size } }, "täglich"));
+}
+
 /* ---------- home ---------- */
 function Home({ save, onStart, onPlay, onGames, onTest, onFeed, onBag, onSeenIntro }) {
   const open = useMemo(() => openTiers(save), [save.prog, save.opened, save.passed]);
@@ -2580,7 +2595,7 @@ function Home({ save, onStart, onPlay, onGames, onTest, onFeed, onBag, onSeenInt
   const next = away >= 7 ? "It's been " + (away >= 14 ? "a while" : "a week") + "." : "It's been " + away + " days.";
   return e("div", { style: { paddingBottom: 96 } },
     e("div", { className: "flex items-center gap-2", style: { padding: "12px 18px 10px" } },
-      e("div", { className: "sign glow", style: { flex: 1, fontSize: 30, color: C.link } }, "täglich"),
+      e("div", { style: { flex: 1 } }, e(Logo, { size: 30 })),
       save.boostUntil > Date.now() && e("span", { className: "chip" }, "⚡2×"),
       save.freezes > 0 && e("span", { className: "chip", title: "Streak freezes" }, "🧊", save.freezes),
       e("span", { className: "chip", "aria-label": streak + " day streak" }, e("span", { style: n ? null : { filter: "grayscale(1)" } }, "🔥"), streak)),
@@ -4208,7 +4223,8 @@ function Settings({
       const reg = await navigator.serviceWorker.ready;
       await reg.showNotification("Täglich", {
         body: "Testbenachrichtigung — wenn du das siehst, funktioniert es.",
-        icon: "icon-192.png",
+        icon: "icon-192.png?v=3",
+        badge: "badge-96.png",
         tag: "taeglich-test"
       });
       setTestSent(true);
