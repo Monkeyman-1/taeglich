@@ -113,6 +113,9 @@ input{font:inherit}
 :root[data-theme="light"] .glow{text-shadow:none}
 .lane{position:absolute;top:0;left:0;animation:fall var(--t) linear var(--dl) both}
 .over{position:fixed;inset:0;z-index:60;background:color-mix(in oklab,var(--ink) 94%,transparent);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:24px;text-align:center}
+.tram{animation:arrive .5s ease-out}
+.tram.gone{animation:leave .9s ease-in both}
+.roofs{animation:roofs .9s linear infinite}
 .wob{animation:wob .5s ease-in-out}
 .hop{animation:hop 1.6s ease-in-out infinite}
 @keyframes pop{0%{transform:scale(.5);opacity:0}70%{transform:scale(1.12)}100%{transform:scale(1);opacity:1}}
@@ -121,6 +124,9 @@ input{font:inherit}
 @keyframes ride{from{transform:translateX(-230px)}to{transform:translateX(max(100vw,560px))}}
 @keyframes flick{50%{opacity:.25}}
 @keyframes fall{from{transform:translateY(-70px)}to{transform:translateY(var(--h))}}
+@keyframes arrive{from{transform:translateX(110%)}}
+@keyframes leave{35%{transform:none}to{transform:translateX(-115%)}}
+@keyframes roofs{to{transform:translateX(-85px)}}
 @keyframes wob{20%{transform:rotate(-9deg) scale(1.05)}50%{transform:rotate(8deg) scale(1.1)}80%{transform:rotate(-5deg)}}
 @keyframes hop{50%{transform:translateY(-6px)}}
 @media (prefers-reduced-motion: reduce){.lane{animation:fall var(--t) linear var(--dl) both !important}.train{display:none}}
@@ -741,6 +747,8 @@ const DEFAULT_SAVE = {
   best: {},
   bossWeek: null,
   skills: null, // item id -> five skill scores, see SKILLS
+  areas: null, // unit ids the raccoon has been beaten for; their words can be learned
+  gateTries: 0, // fights lost at the current gate; each one makes him weaker
   games: {}, // game key -> { lv, weak }
   hits: {} // item id -> [day, right answers in games that day]
 };
@@ -753,6 +761,8 @@ async function loadSave() {
         ...JSON.parse(v)
       };
       if (!s.skills) s.skills = skillsFromProg(s.prog);
+      // buildings already started before the raccoon held the keys stay open
+      if (!s.areas) s.areas = UNITS.filter(u => u.items.some(it => isSeen(it, s.prog))).map(u => u.id);
       return s.brand < 2 ? {
         ...s,
         theme: "neon",
@@ -763,6 +773,7 @@ async function loadSave() {
   return {
     ...DEFAULT_SAVE,
     skills: {},
+    areas: [],
     introSeen: true,
     brand: 2
   };
@@ -1016,11 +1027,21 @@ function currentUnit(save, open) {
   const list = UNITS.filter(u => o[u.key]);
   return list.find(u => u.items.some(it => !isLit(it, save.prog))) || list[list.length - 1];
 }
+/* The raccoon holds the keys to every next building. Once all words of the buildings
+   before it have been met, gateOf() names the fight; until it is won, no new words come
+   from behind the gate, but everything already met can still be played. */
+const areaOpen = (save, u) => u === UNITS[0] || (save.areas || []).includes(u.id);
+function gateOf(save, open) {
+  const o = open || openTiers(save);
+  const list = UNITS.filter(u => o[u.key]);
+  const k = list.findIndex(u => u.items.some(it => !isSeen(it, save.prog)));
+  return k > 0 && !areaOpen(save, list[k]) ? { unit: list[k], from: list[k - 1] } : null;
+}
 // words with saved progress whose tier is still closed: "the log"
 const parkedWords = (save, open) => LEARN_ITEMS.filter(it => !open[tierOf(it)] && isSeen(it, save.prog));
 // mostly the easiest open tier, plus one stretch word from the tier above it
 function nextWords(save, open, k) {
-  const byTier = TIERS.filter(t => open[t]).map(t => UNITS.filter(u => u.key === t).reduce((a, u) => a.concat(u.items), []).filter(it => !isSeen(it, save.prog))).filter(l => l.length);
+  const byTier = TIERS.filter(t => open[t]).map(t => UNITS.filter(u => u.key === t && (areaOpen(save, u) || t !== TIERS[0] && u === UNITS.find(x => x.key === t))).reduce((a, u) => a.concat(u.items), []).filter(it => !isSeen(it, save.prog))).filter(l => l.length);
   if (!byTier.length || k < 1) return [];
   const stretch = byTier.length > 1 && k > 1 ? [byTier[1][0]] : [];
   return byTier[0].slice(0, k - stretch.length).concat(stretch);
@@ -1162,9 +1183,12 @@ function meetWords(s0, items) {
    Each game has its own level, 1-20 (save.games[key] = { lv, weak }). Reaching a round's
    goal moves it up one; two weak rounds in a row move it down one. */
 const TOP_LEVEL = 20;
-const GAME_SKILLS = { gap: ["use", "spell"], rain: ["see", "mean"], boss: ["mean", "spell", "use"], match: ["mean"], smash: ["spell"], snap: ["see", "mean"], guess: ["see", "hear"], order: ["use"], dictation: ["hear", "spell"] };
+const GAME_SKILLS = { lights: ["see", "mean"], chase: ["spell", "use"], train: ["hear"], gap: ["use", "spell"], rain: ["see", "mean"], boss: ["mean", "spell", "use"], match: ["mean"], smash: ["spell"], snap: ["see", "mean"], guess: ["see", "hear"], order: ["use"], dictation: ["hear", "spell"] };
 // what changes at a level, told on the finish screen
 const GAME_STEPS = {
+  lights: { 7: "the pictures are gone", 13: "four windows across" },
+  chase: { 3: "longer words", 4: "words inside sentences", 6: "even longer words", 8: "one wrong letter mixed in", 9: "long words" },
+  train: { 3: "a third door", 6: "trickier doors", 8: "the doors show German", 10: "four doors" },
   gap: { 4: "you type some of the gaps", 9: "you type every gap" },
   rain: { 3: "a third word falls", 7: "the pictures are gone" },
   boss: { 3: "you spell too", 5: "missing words in sentences" },
@@ -1182,6 +1206,7 @@ const sentenceOf = it => it.t === "p" ? it.de : it.s ? it.s[0] : "";
 const sentenceCap = lv => lv < 3 ? 3 : lv < 6 ? 4 : lv < 10 ? 5 : 6;
 // what a game can use at all, and what suits its level
 const GAME_FITS = {
+  chase: [it => tileable(it.de), (it, lv) => it.de.length <= letterCap(lv)],
   gap: [it => !!gapWord(it), () => true],
   smash: [it => tileable(it.de), (it, lv) => it.de.length <= letterCap(lv)],
   dictation: [it => tileable(it.de), (it, lv) => it.de.length <= letterCap(lv)],
@@ -1212,9 +1237,11 @@ function buildRound(save, key, chosen) {
   const today = save.introDay === todayKey() ? save.introCount : 0;
   let k = due > 60 || today >= save.newPerDay * 2 ? 0 : due > 30 ? 1 : (lv < 6 ? 1 : 2) + (active.length < 8 ? 1 : 0);
   k = Math.max(k, MIN_WORDS - met.length);
-  const unmet = path.filter(it => !isSeen(it, save.prog));
+  const unmetIn = isOpen => UNITS.filter(u => open[u.key] && areaOpen(save, u) === isOpen).reduce((a, u) => a.concat(u.items), []).filter(it => can(it) && !isSeen(it, save.prog));
+  const unmet = unmetIn(true);
   const next = unmet.filter(it => suits(it, lv)).concat(unmet.filter(it => !suits(it, lv)));
-  const fresh = chosen || next.slice(0, k);
+  // only a game that would have too few words may borrow from behind the raccoon's gate
+  const fresh = chosen || next.slice(0, k).concat(unmetIn(false).slice(0, Math.max(0, MIN_WORDS - met.length - Math.min(k, next.length))));
   const keep = active.slice(0, size);
   const old = learned.slice(0, Math.max(keep.length ? 2 : 0, MIN_WORDS + 1 - keep.length - fresh.length));
   const order = list => list.sort((a, b) => at.get(a.id) - at.get(b.id));
@@ -1238,6 +1265,21 @@ function roundStream(round) {
     last = bag.shift();
     return last;
   };
+}
+// the fight at the gate: the words of the building before it. Harder further down the
+// path, easier after every loss
+function gateRound(save) {
+  const gate = gateOf(save);
+  if (!gate) return null;
+  const words = shuffleArr(gate.from.items);
+  return { key: "gate", gate, lv: Math.min(12, 2 + Math.floor(UNITS.indexOf(gate.from) / 2)), hp: Math.max(4, Math.min(7, words.length) - save.gateTries), fresh: [], words, old: [] };
+}
+// after a lost fight: see the missed words again, answer each twice, then back to him
+function buildRescue(save, missed) {
+  const list = missed.filter((it, i) => missed.indexOf(it) === i).slice(0, 4);
+  const ask = (it, ex) => ({ type: "test", item: it, card: cardsOf(it)[0], ex, practice: true });
+  const steps = list.map(item => ({ type: "teach", item, mode: "fix" })).concat(shuffleArr(list).map(it => ask(it, "pickPic")), shuffleArr(list).map(it => ask(it, tileable(it.de) ? "tiles" : "pickDe")));
+  return finishSteps(steps, { kind: "rescue", strict: true });
 }
 // how a round went: { part: 0-1 of the goal, cleared }
 function roundResult(r) {
@@ -1324,7 +1366,7 @@ function buildLesson(save) {
   const extra = [];
   const kinds = ["ear", "build", "pickPic", "pickDe"];
   for (let i = 0; reviews.length + extra.length < wanted && i < 60; i++) {
-    const pool = words.length ? words : LEARN_ITEMS.filter(it => open[tierOf(it)]).slice(0, 12);
+    const pool = words.length ? words : LEARN_ITEMS.filter(it => open[tierOf(it)] && isSeen(it, prog)).slice(0, 12);
     const it = pool[i % pool.length];
     const ex = kinds[Math.floor(i / pool.length) % kinds.length];
     if (ex === "build" && !canBuild(it)) continue;
@@ -1471,9 +1513,15 @@ function finishRound(s0, r) {
     s = { ...s, passed: { ...s.passed, [r.lv]: todayKey() } };
     bag(r.lv + " passed");
   }
+  if (r.kind === "gate") {
+    if (r.won) {
+      s = { ...s, areas: (s.areas || []).concat(r.gate.unit.id), gateTries: 0 };
+      bag(r.gate.unit.name + " is open");
+    } else s = { ...s, gateTries: s.gateTries + 1 };
+  }
   const best = s.best[r.kind] || 0;
   const record = r.score > best && best > 0;
-  if (record) news.push({ text: "New best: " + r.score });
+  if (record && r.kind !== "gate") news.push({ text: "New best: " + r.score });
   if (GAME_SKILLS[r.kind]) {
     const { part, cleared } = roundResult(r);
     const g = s.games[r.kind] || { lv: 1, weak: 0 };
@@ -2186,6 +2234,10 @@ function App() {
     xpAtStart.current = saveRef.current.xp;
     skillsAtStart.current = saveRef.current.skills;
     if (key === "lesson") return begin(buildLesson(saveRef.current), how);
+    if (key === "gate") {
+      const fight = gateRound(saveRef.current);
+      return fight ? startGame(fight, how || nav) : play("lesson", how);
+    }
     const round = buildRound(saveRef.current, key);
     if (!round.fresh.length) return startGame(round, how || nav);
     setGame({ key, run: Date.now(), round, teach: true });
@@ -2353,7 +2405,8 @@ function App() {
   }
   const more = () => {
     const kind = ended.result.kind;
-    play(kind === "test" ? "lesson" : kind, navReplace);
+    if (kind === "gate" && !ended.result.won && ended.result.missed.length) return begin(buildRescue(saveRef.current, ended.result.missed), navReplace);
+    play(kind === "gate" && ended.result.won ? "lesson" : kind === "test" ? "lesson" : kind, navReplace);
   };
   // Android's forward button can land on a finished round; show the city instead
   const at = screen === "study" && !lesson || screen === "game" && !game || screen === "done" && !ended ? "home" : screen;
@@ -2373,6 +2426,7 @@ function App() {
   }, at === "home" && e(Home, {
     save,
     onStart: () => play("lesson"),
+    onFight: () => play("gate"),
     onPlay: k => play(k),
     onGames: () => nav("modes"),
     onTest: lv => {
@@ -2394,6 +2448,7 @@ function App() {
       const l = lesson;
       setLesson(null);
       setGame(null);
+      if (l.kind === "rescue") return play("gate", navReplace);
       finish({ ...t, lesson: true, bonus: l.kind === "lesson" ? 20 : 10, xp: t.xp + (l.kind === "lesson" ? 20 : 10) * xpFactor(saveRef.current) });
     },
     onQuit: navBack
@@ -2426,6 +2481,7 @@ function App() {
     save,
     onBag: () => setBagOpen(true),
     onMore: more,
+    onFight: () => play("gate", navReplace),
     onHome: navBack
   }), at === "feed" && e(Feed, {
     onExit: navBack,
@@ -2443,7 +2499,7 @@ function App() {
     save,
     onNav: nav,
     onReset: () => {
-      commit({ ...DEFAULT_SAVE, skills: {}, introSeen: true });
+      commit({ ...DEFAULT_SAVE, skills: {}, areas: [], introSeen: true });
       navBack();
     }
   }), at === "why" && /*#__PURE__*/React.createElement(Why, {
@@ -2529,6 +2585,8 @@ function City({ save, open, unit, sel, onSelect }) {
     if (el) el.scrollLeft = focus.x + focus.w / 2 - el.clientWidth / 2;
   }, []);
   const lit = LEARN_ITEMS.filter(it => isLit(it, save.prog)).length;
+  // he sits on the first building he still holds the keys to
+  const his = plan.list.find(b => !areaOpen(save, b.u) && b.u.items.some(it => !isSeen(it, save.prog)));
   return e("div", { className: "city" },
     e("svg", { width: "100%", height: CITY_H, viewBox: "0 0 520 " + CITY_H, preserveAspectRatio: "xMidYMax slice", style: { position: "absolute", inset: 0 }, "aria-hidden": true },
       [[40, 30], [120, 62], [205, 22], [290, 74], [352, 34], [470, 58], [420, 96], [84, 104], [250, 110]].map(([x, y], i) => e("circle", { key: i, cx: x, cy: y, r: i % 3 ? 1.2 : 1.9, fill: "var(--fur2)", opacity: 0.75 })),
@@ -2541,7 +2599,7 @@ function City({ save, open, unit, sel, onSelect }) {
           const fill = "var(--bld" + (b.i % 3 + 1) + ")";
           return e("g", { key: b.u.id },
             b.after && e(Landmark, { kind: b.after, x: b.ax, lit: full }),
-            e("g", { onClick: () => onSelect(b.u), role: "button", tabIndex: 0, "aria-label": b.u.name, onKeyDown: ev => ev.key === "Enter" && onSelect(b.u), style: { cursor: "pointer" } },
+            e("g", { onClick: () => onSelect(b.u), role: "button", tabIndex: 0, opacity: areaOpen(save, b.u) || b.u.items.some(it => isSeen(it, save.prog)) ? 1 : 0.5, "aria-label": b.u.name, onKeyDown: ev => ev.key === "Enter" && onSelect(b.u), style: { cursor: "pointer" } },
               e(Roof, { b }),
               e("rect", { x: b.x, y: b.top, width: b.w, height: b.h, fill, stroke: b.u === sel ? "var(--signal)" : "none", strokeWidth: 3 }),
               b.u.items.map((it, k) => {
@@ -2550,7 +2608,8 @@ function City({ save, open, unit, sel, onSelect }) {
               }),
               e("rect", { x: b.x + b.w / 2 - 7, y: GROUND - 16, width: 14, height: 16, fill: "var(--pane)" }),
               full && b.u.em && e("text", { x: b.x + b.w / 2, y: b.top - 24, textAnchor: "middle", fontSize: 21 }, b.u.em)),
-            b.u === unit && e("g", { className: "hop", style: { pointerEvents: "none" } }, e("path", { d: "M" + (b.x + b.w / 2 - 11) + " " + (b.top - 48) + "h22v17l-11 12-11-12z", fill: "var(--signal)" })));
+            b === his && e("g", { transform: "translate(" + (b.x + b.w / 2 - 20) + " " + (b.top - 42) + ") scale(.34)", style: { pointerEvents: "none" } }, e(RaccoonShape, { mood: 0 })),
+            b.u === unit && b !== his && e("g", { className: "hop", style: { pointerEvents: "none" } }, e("path", { d: "M" + (b.x + b.w / 2 - 11) + " " + (b.top - 48) + "h22v17l-11 12-11-12z", fill: "var(--signal)" })));
         }),
         plan.locked && e("g", { opacity: 0.55 }, e("path", { d: "M" + plan.lx + " " + GROUND + "v-90h34v-34h36v60h30v64z", fill: "var(--far)", stroke: "var(--edge)", strokeDasharray: "5 5" }), e("text", { x: plan.lx + 50, y: GROUND - 30, textAnchor: "middle", fontSize: 13, fill: "var(--muted)" }, plan.locked.lv)),
         e("rect", { x: 0, y: GROUND, width: plan.width, height: 4, fill: "var(--rail)" }))),
@@ -2575,9 +2634,10 @@ function Logo({ size }) {
 }
 
 /* ---------- home ---------- */
-function Home({ save, onStart, onPlay, onGames, onTest, onFeed, onBag, onSeenIntro }) {
+function Home({ save, onFight, onStart, onPlay, onGames, onTest, onFeed, onBag, onSeenIntro }) {
   const open = useMemo(() => openTiers(save), [save.prog, save.opened, save.passed]);
   const unit = currentUnit(save, open);
+  const gate = gateOf(save, open);
   const [sel, setSel] = useState(unit);
   const streak = liveStreak(save);
   const n = roundsToday(save);
@@ -2591,7 +2651,9 @@ function Home({ save, onStart, onPlay, onGames, onTest, onFeed, onBag, onSeenInt
   // the game of the day moves on every day, so the page never looks the same twice
   const riddle = FEED_HOOKS.find(h => h.id === feedOf(save).cliff);
   const day = Math.floor(Date.now() / DAY);
-  const picks = [0, 1, 2, 3].map(k => GAMES[(day * 2 + k) % GAMES.length]);
+  // a game never played leads, so new ones get noticed
+  const turn = GAMES.map((_, k) => GAMES[(day * 2 + k) % GAMES.length]);
+  const picks = turn.filter(g => !save.games[g.key]).slice(0, 2).concat(turn).filter((g, k, a) => a.indexOf(g) === k).slice(0, 4);
   const next = away >= 7 ? "It's been " + (away >= 14 ? "a while" : "a week") + "." : "It's been " + away + " days.";
   return e("div", { style: { paddingBottom: 96 } },
     e("div", { className: "flex items-center gap-2", style: { padding: "12px 18px 10px" } },
@@ -2606,8 +2668,9 @@ function Home({ save, onStart, onPlay, onGames, onTest, onFeed, onBag, onSeenInt
         e("div", { style: { color: C.muted, marginTop: 4, lineHeight: 1.45 } }, dim + (dim === 1 ? " word needs" : " words need") + " a refresher. You'll see each one again before you're asked.")) : e("div", { className: "flex items-end gap-3" },
         e("div", { className: "flex-1 min-w-0" },
           e("div", { style: { fontSize: 22, fontWeight: 700, lineHeight: 1.2 } }, sel.em, " ", sel.name),
-          e("div", { style: { color: C.muted, marginTop: 3 } }, sel.en ? sel.en + ", " : "", lit + " of " + sel.items.length + " lit")),
+          e("div", { style: { color: C.muted, marginTop: 3 } }, sel.en ? sel.en + ", " : "", areaOpen(save, sel) || lit ? lit + " of " + sel.items.length + " lit" : "the raccoon has the keys")),
         e("div", { style: { textAlign: "right" } }, e("div", { style: { fontSize: 22, fontWeight: 700, color: C.link } }, score + "%"), e("div", { style: { color: C.muted, marginTop: 3 } }, unit.lv))),
+      gate && e(GateCard, { gate, onFight }),
       e("button", { className: "key", style: { minHeight: 72, fontSize: 22 }, onClick: onStart }, back ? "Light them up" : "Los!", e("small", null, back ? "Quick refresher" : save.lessonLen + " questions, about " + Math.max(2, Math.round(save.lessonLen / 4)) + " minutes")),
       parked > 0 && e("div", { className: "card" },
         e("div", { style: { fontWeight: 700 } }, "Fresh start"),
@@ -3297,7 +3360,14 @@ function Lesson({ lesson, save, onAnswer, onFinish, onQuit, speak, sound }) {
 }
 
 /* ---------- after a round ---------- */
-function Finish({ result, news, save, onBag, onMore, onHome }) {
+function GateCard({ gate, onFight }) {
+  return e("div", { className: "card", style: { border: "2px solid " + C.bad } },
+    e("div", { className: "flex items-center gap-3" },
+      e("svg", { width: 70, height: 70, viewBox: "0 0 120 120", className: "hop", style: { flex: "none" }, "aria-hidden": true }, e(RaccoonShape, { mood: 0 })),
+      e("div", { className: "min-w-0" }, e("div", { style: { fontWeight: 700, fontSize: 18 } }, "The raccoon has the keys"), e("div", { style: { color: C.muted, marginTop: 3, lineHeight: 1.4 } }, "Beat him with your words from " + gate.from.name + " to open " + gate.unit.name + (gate.unit.em ? " " + gate.unit.em : "") + "."))),
+    e("button", { className: "key", style: { marginTop: 14, "--signal": "var(--bad)", "--onsig": "var(--ink)" }, onClick: onFight }, "Fight the raccoon"));
+}
+function Finish({ result, news, save, onBag, onMore, onHome, onFight }) {
   const r = result;
   const open = openTiers(save);
   const unit = currentUnit(save, open);
@@ -3316,8 +3386,9 @@ function Finish({ result, news, save, onBag, onMore, onHome }) {
   const cleared = !!r.glv && roundResult(r).cleared;
   const failed = r.kind === "test" && !(r.right / r.total >= TEST_PASS);
   const pct = r.goal ? r.right / r.goal : r.total ? r.right / r.total : 1;
-  const title = failed ? "Not yet" : cleared ? "Level " + r.glv + " cleared!" : r.glv && pct >= 0.5 ? "So close!" : r.kind === "boss" && !r.won ? "The raccoon got away" : r.kind === "test" ? r.lv + " passed!" : r.lesson && pct === 1 ? "Perfect ride!" : pct >= 0.7 ? "Good ride!" : "Ride done";
-  const again = r.glv ? next > r.glv ? "Play level " + next : "Try level " + next + " again" : "One more";
+  const title = r.kind === "gate" ? r.won ? "Raccoon beaten!" : "The raccoon got away" : failed ? "Not yet" : cleared ? "Level " + r.glv + " cleared!" : r.glv && pct >= 0.5 ? "So close!" : (r.kind === "boss" || r.kind === "chase") && !cleared ? "The raccoon got away" : r.kind === "test" ? r.lv + " passed!" : r.lesson && pct === 1 ? "Perfect ride!" : pct >= 0.7 ? "Good ride!" : "Ride done";
+  const gate = r.kind === "gate" ? null : gateOf(save, open);
+  const again = r.kind === "gate" ? r.won ? "See what's inside" : "Practise and try again" : r.glv ? next > r.glv ? "Play level " + next : "Try level " + next + " again" : "One more";
   const lit = (r.words || []).filter(it => LEARN_ITEMS.includes(it));
   return e("div", { className: "stage" },
     e("div", { className: "mid" },
@@ -3325,12 +3396,14 @@ function Finish({ result, news, save, onBag, onMore, onHome }) {
       e("div", { className: "flex justify-center", style: { gap: 28, textAlign: "center" } },
         [["+" + xp, "XP"], r.goal || r.total ? [r.right + "/" + (r.goal || r.total), "right"] : [r.score, "points"], [liveStreak(save), liveStreak(save) === 1 ? "day" : "days"]].map(([n, l]) => e("div", { key: l }, e("div", { style: { fontSize: 32, fontWeight: 700 } }, n), e("div", { style: { color: C.muted } }, l)))),
       failed && e("div", { style: { textAlign: "center", lineHeight: 1.5 } }, "You need " + Math.ceil(r.total * TEST_PASS) + " of " + r.total + ". The words you missed will come up in your next rides."),
+      gate && e(GateCard, { gate, onFight }),
       news.length > 0 && e("div", { className: "card", style: { display: "grid", gap: 10 } }, news.map((x, k) => e("div", { key: k, className: "flex items-center gap-3", style: { fontWeight: 600 } }, e("span", { style: { fontSize: 22 } }, x.bag ? "🎁" : "✨"), x.text))),
       r.gains && r.gains.length > 0 && e("div", { className: "card", style: { display: "grid", gap: 8 } }, r.gains.map(g => e("div", { key: g.k, className: "flex justify-between", style: { fontWeight: 600 } }, g.name, e("span", null,
         g.up > 0 && e("span", { style: { color: C.ok } }, g.up + (g.up === 1 ? " word" : " words") + " up"), g.up > 0 && g.down > 0 && ", ", g.down > 0 && e("span", { style: { color: C.bad } }, g.down + (g.up ? "" : g.down === 1 ? " word" : " words") + " down"))))),
       lit.length > 0 && r.goal && e("div", { style: { textAlign: "center", color: C.muted } }, "New words"),
       lit.length > 0 && e("div", { className: "flex flex-wrap justify-center gap-2" }, lit.slice(0, 12).map((it, k) => e("span", { key: it.id, className: "chip", style: { opacity: r.goal || isLit(it, save.prog) ? 1 : 0.5, fontSize: 15, height: 34 } }, it.em, e(De, { it })))),
-      teaser && !failed && e("div", { style: { textAlign: "center", color: C.muted } }, "Next stop ", e("b", { style: { color: C.paper } }, unit.name), teaser.em ? ". What is " + teaser.em + " in German?" : ".")),
+      r.kind === "gate" && !r.won && e("div", { style: { textAlign: "center", lineHeight: 1.5 } }, "He still has the keys to " + r.gate.unit.name + ", but he's getting tired. Look at the words you missed, then have another go."),
+      teaser && !gate && !failed && r.kind !== "gate" && e("div", { style: { textAlign: "center", color: C.muted } }, "Next stop ", e("b", { style: { color: C.paper } }, unit.name), teaser.em ? ". What is " + teaser.em + " in German?" : ".")),
     save.bags > 0 ? e("button", { className: "key", onClick: onBag }, "Open your surprise bag" + (save.bags > 1 ? "s (" + save.bags + ")" : "")) : e("button", { className: "key", onClick: onMore }, again),
     e("div", { className: "flex gap-2", style: { marginTop: 14 } },
       save.bags > 0 && e("button", { className: "key soft", onClick: onMore }, again),
@@ -3383,6 +3456,9 @@ const GAMES = [
   { key: "gap", title: "Missing word", sub: "Spell the gap in a sentence", tint: "var(--signal)" },
   { key: "rain", title: "Word rain", sub: "Catch it before it lands", tint: "var(--der)" },
   { key: "boss", title: "Raccoon fight", sub: "Win back the words you miss", tint: "var(--bad)" },
+  { key: "lights", title: "Lights out", sub: "Win back the power, window by window", tint: "var(--lamp)" },
+  { key: "chase", title: "Rooftop chase", sub: "Spell to catch the word thief", tint: "var(--das)" },
+  { key: "train", title: "Last train", sub: "Hear the word, find the door", tint: "var(--signal)" },
   { key: "match", title: "Speed match", sub: "60 seconds of pairs", tint: "var(--die)" },
   { key: "smash", title: "Letter smash", sub: "Build words against the clock", tint: "var(--das)" },
   { key: "snap", title: "True or false", sub: "45 seconds, trust your gut", tint: "var(--ok)" },
@@ -3393,6 +3469,9 @@ const GAMES = [
 function GameArt({ kind }) {
   const box = (x, y, w, h, t, o) => e("g", { key: t + x + y, opacity: o || 1 }, e("rect", { x, y, width: w, height: h, rx: 7, fill: "var(--ink)" }), t && e("text", { x: x + w / 2, y: y + h / 2 + 6, textAnchor: "middle", fontSize: 17, fontWeight: 700, fill: "var(--paper)" }, t));
   const art = {
+    lights: [e("path", { key: "r", d: "M42 26L80 4l38 22z", fill: "var(--ink)" }), e("rect", { key: "h", x: 46, y: 26, width: 68, height: 66, fill: "var(--ink)" })].concat([0, 1, 2, 3, 4, 5].map(k => e("rect", { key: k, x: 54 + k % 3 * 19, y: 36 + Math.floor(k / 3) * 25, width: 13, height: 17, rx: 2, fill: "var(--lamp)", opacity: k % 4 === 1 ? 0.2 : 1 }))),
+    chase: [e("path", { key: "r", d: "M0 92V70h44V58h40v14h34V62h42v30z", fill: "var(--ink)" }), e("g", { key: "b", transform: "translate(82 8) scale(.44)" }, e(RaccoonShape, { mood: 0 })), e("text", { key: "c", x: 10, y: 64, fontSize: 28 }, "🐈")],
+    train: [e("rect", { key: "t", x: 8, y: 22, width: 144, height: 48, rx: 14, fill: "var(--ink)" })].concat([0, 1, 2].map(k => e("rect", { key: k, x: 22 + k * 41, y: 32, width: 32, height: 26, rx: 4, fill: "var(--signal)", opacity: k === 1 ? 1 : 0.35 })), [e("path", { key: "l", d: "M0 82h160", stroke: "var(--ink)", strokeWidth: 5 }), e("circle", { key: "w", cx: 38, cy: 73, r: 6, fill: "var(--ink)" }), e("circle", { key: "v", cx: 122, cy: 73, r: 6, fill: "var(--ink)" })]),
     gap: [box(16, 34, 34, 28, "Ich"), e("path", { key: "l", d: "M58 62h52", stroke: "var(--ink)", strokeWidth: 5, strokeLinecap: "round" }), e("path", { key: "c", d: "M84 30v24", stroke: "var(--ink)", strokeWidth: 4, strokeLinecap: "round" }), box(118, 34, 30, 28, "bin", 0.35)],
     rain: [box(14, 6, 42, 26, "Hut"), box(62, 34, 42, 26, "Tee"), box(110, 14, 40, 26, "rot"), e("path", { key: "r", d: "M24 44v12M40 50v14M76 10v12M92 6v14M122 52v12M138 58v12", stroke: "var(--ink)", strokeWidth: 3, strokeLinecap: "round", opacity: 0.5 })],
     boss: [e("g", { key: "b", transform: "translate(44 2) scale(.72)" }, e(RaccoonShape, { mood: 0 }))],
@@ -3411,7 +3490,7 @@ function GameTile({ g, save, onPlay }) {
 function GameTop({ onQuit, left, mid, right, lv }) {
   return e(React.Fragment, null, e("div", { className: "flex items-center gap-3", style: { minHeight: 40 } },
     e("button", { className: "x", onClick: onQuit, "aria-label": "Leave the game" }, e(Icon, { d: "close" })),
-    e("div", { style: { fontWeight: 700, minWidth: 62 } }, left), e("div", { className: "flex-1" }, mid), e("div", { style: { fontWeight: 700, minWidth: 48, textAlign: "right", color: C.link, fontSize: 20 } }, right)), lv && e("div", { style: { textAlign: "center", color: C.muted, fontSize: 14, fontWeight: 600 } }, "Level " + lv));
+    e("div", { style: { fontWeight: 700, minWidth: 62 } }, left), e("div", { className: "flex-1" }, mid), e("div", { style: { fontWeight: 700, minWidth: 48, textAlign: "right", color: C.link, fontSize: 20 } }, right)), lv > 0 && e("div", { style: { textAlign: "center", color: C.muted, fontSize: 14, fontWeight: 600 } }, "Level " + lv));
 }
 const Hearts = ({ n, of }) => e("span", { "aria-label": n + " lives", style: { letterSpacing: 2, color: C.bad, fontSize: 20 } }, "♥".repeat(n), e("span", { style: { opacity: 0.25 } }, "♥".repeat(of - n)));
 // counts down in tenths; `cut` shortens it as a penalty
@@ -3734,11 +3813,12 @@ function RaccoonShape({ mood }) {
 }
 function RaccoonFight({ save, round, sound, speak, onMiss, onHit, onEnd, onQuit }) {
   const { lv } = round;
-  const HP = Math.round(ramp(lv, 6, 14));
+  const HP = round.hp || Math.round(ramp(lv, 6, 14));
+  const missed = useRef([]);
   const words = useMemo(() => {
+    if (round.gate) return round.words;
     // the words missed most lead, then the round's own
-    const open = openTiers(save);
-    const shaky = LEARN_ITEMS.filter(it => it.t !== "p" && open[tierOf(it)] && save.miss[it.id] && isSeen(it, save.prog) && !round.fresh.includes(it)).sort((a, b) => save.miss[b.id] - save.miss[a.id]).slice(0, 6);
+    const shaky = shakyWords(save, 6, round.fresh);
     const list = shaky.concat(round.words.slice().reverse().filter(it => !shaky.includes(it)));
     round.fresh.forEach((it, i) => list.splice(2 + i * 2, 0, it));
     return list.slice(0, Math.max(8, HP));
@@ -3761,6 +3841,7 @@ function RaccoonFight({ save, round, sound, speak, onMiss, onHit, onEnd, onQuit 
     if (r === "wrong") {
       sound.play("fail");
       onMiss(q.it, exSkills(q.ex, q.it));
+      missed.current.push(q.it);
       setHearts(h => h - 1);
     } else {
       const fast = r === "right" && (Date.now() - start.current) / 1000 < secs * 0.35;
@@ -3787,7 +3868,7 @@ function RaccoonFight({ save, round, sound, speak, onMiss, onHit, onEnd, onQuit 
   useEffect(() => {
     if (!over) return;
     const t = setTimeout(() => {
-      if (hp <= 0 || hearts <= 0) return onEnd({ won: hp <= 0, score: (HP - hp) * 10 + Math.max(0, hearts) * 20, right: HP - hp, goal: HP, bonus: hp <= 0 ? 60 : right.current * 3 });
+      if (hp <= 0 || hearts <= 0) return onEnd({ won: hp <= 0, gate: round.gate, missed: missed.current, score: (HP - hp) * 10 + Math.max(0, hearts) * 20, right: HP - hp, goal: HP, bonus: hp <= 0 ? 60 : right.current * 3 });
       start.current = Date.now();
       setPart(1);
       setOver(null);
@@ -3796,14 +3877,256 @@ function RaccoonFight({ save, round, sound, speak, onMiss, onHit, onEnd, onQuit 
     return () => clearTimeout(t);
   }, [over]);
   return e("div", { className: "stage" },
-    e(GameTop, { onQuit, lv, left: e(Hearts, { n: Math.max(0, hearts), of: 3 }), mid: e(TimeBar, { part }), right: "" }),
+    e(GameTop, { onQuit, lv: round.gate ? 0 : lv, left: e(Hearts, { n: Math.max(0, hearts), of: 3 }), mid: e(TimeBar, { part }), right: "" }),
     e("div", { style: { textAlign: "center", paddingTop: 6 } },
       e("svg", { width: 108, height: 108, viewBox: "0 0 120 120", key: over ? q.n + "h" : "i", className: over && over !== "wrong" ? "wob" : "hop", role: "img", "aria-label": "Raccoon" }, e(RaccoonShape, { mood: hp <= 0 ? 2 : over && over !== "wrong" ? 1 : 0 })),
       e("div", { style: { height: 14, borderRadius: 7, background: C.panel2, overflow: "hidden", maxWidth: 240, margin: "4px auto 0" } }, e("div", { style: { height: "100%", width: hp / HP * 100 + "%", background: C.bad, transition: "width .3s" } }))),
     e("div", { className: "mid", key: q.n, style: { justifyContent: "flex-start", gap: 14 } }, e(EXERCISES[q.ex], { step: q, item: q.it, done, speak: () => {}, save, over })),
     over === "wrong" && e("div", { style: { textAlign: "center", fontSize: 20, fontWeight: 700 } }, e(De, { it: q.it }), " = " + q.it.en));
 }
-const GAME_VIEWS = { rain: WordRain, match: SpeedMatch, smash: LetterSmash, snap: TrueFalse, boss: RaccoonFight };
+// words that keep slipping away, most missed first
+const shakyWords = (save, n, except) => {
+  const open = openTiers(save);
+  return LEARN_ITEMS.filter(it => it.t !== "p" && open[tierOf(it)] && save.miss[it.id] && isSeen(it, save.prog) && !except.includes(it)).sort((a, b) => save.miss[b.id] - save.miss[a.id]).slice(0, n);
+};
+// no two words with the same meaning, picture or spelling
+const distinct = list => list.filter((it, i) => !list.slice(0, i).some(o => o.id === it.id || o.en === it.en || fold(o.de) === fold(it.de) || o.em && o.em === it.em));
+// one window of a dark house: a picture, or the meaning in words
+function HouseWindow({ it, lit, state, pics, onClick, text }) {
+  const show = pics && it.em;
+  const label = lit && text ? text : it.en;
+  const longest = Math.max(...label.split(" ").map(w => w.length));
+  return e("button", { onClick, "aria-label": it.en, "aria-pressed": lit, className: state === "bad" ? "win rusty" : "", style: { minHeight: 56, minWidth: 0, borderRadius: 6, padding: 3, display: "flex", alignItems: "center", justifyContent: "center", overflowWrap: "anywhere", textAlign: "center", lineHeight: 1.15, fontWeight: 700, fontSize: show && !(lit && text) ? 30 : longest > 8 ? 11 : longest > 6 || label.length > 12 ? 13 : 15, background: lit ? "var(--lamp)" : "var(--pane)", color: lit ? "var(--fur3)" : "var(--fur2)", border: "3px solid " + (state === "bad" ? C.bad : "transparent"), transition: "background .25s" } }, show && !(lit && text) ? it.em : label);
+}
+/* The power is out. A German word comes up; tap the window it belongs to and the light
+   comes back on. A wrong tap puts one light out again, so it has to be won back. */
+function LightsOut({ save, round, sound, speak, onMiss, onHit, onEnd, onQuit }) {
+  const { lv } = round;
+  const pics = lv < 7;
+  const [house] = useState(() => {
+    const n = Math.round(ramp(lv, 6, 16));
+    const list = distinct(round.fresh.concat(shakyWords(save, Math.ceil(n / 2), round.fresh), shuffleArr(round.words.slice().reverse().slice(0, n))));
+    return shuffleArr(list.slice(0, n));
+  });
+  const goal = house.length;
+  const cols = goal > 12 ? 4 : 3;
+  const [queue, setQueue] = useState(() => {
+    const q = shuffleArr(house);
+    // a word that is new today is never the very first question
+    return q.filter(it => !round.fresh.includes(it)).slice(0, 1).concat(q).filter((it, i, a) => a.indexOf(it) === i);
+  });
+  const [bad, setBad] = useState(null);
+  const lit = useRef(0);
+  const got = useRef(0);
+  const end = useEnd(onEnd);
+  const result = () => ({ score: got.current * 10, right: lit.current, goal, bonus: Math.min(60, lit.current * 4) });
+  const secs = Math.round(goal * ramp(lv, 9, 4));
+  const [left, cut] = useClock(secs, () => end(result()));
+  const it = queue[0];
+  const tap = (o, ev) => {
+    if (bad || !it || !queue.includes(o)) return;
+    if (o.id === it.id) {
+      const r = ev.currentTarget.getBoundingClientRect();
+      burst(r.left + r.width / 2, r.top + r.height / 2, 20);
+      sound.play("success", Math.min(10, got.current));
+      onHit(it, seeOr(it, pics));
+      got.current += 1;
+      const rest = queue.slice(1);
+      lit.current = goal - rest.length;
+      setQueue(rest);
+      if (!rest.length) {
+        burstMid(60);
+        end(result(), 900);
+      }
+      return;
+    }
+    sound.play("miss");
+    onMiss(it, seeOr(it, pics));
+    cut(ramp(lv, 0, 2));
+    setBad({ tapped: o, right: it });
+    setTimeout(() => {
+      setBad(null);
+      setQueue(q => {
+        const on = house.filter(x => !q.includes(x));
+        const next = q.slice(1).concat(q[0]).concat(on.length ? [randomOf(on)] : []);
+        lit.current = goal - next.length;
+        return next;
+      });
+    }, 1300);
+  };
+  return e("div", { className: "stage" },
+    e(GameTop, { onQuit, lv, left: Math.ceil(left) + " s", mid: e(TimeBar, { part: left / secs }), right: goal - queue.length + "/" + goal }),
+    e("div", { className: "mid", style: { justifyContent: "flex-end", gap: 12 } },
+      e("button", { onClick: () => it && speak(fullDe(it)), style: { textAlign: "center" } },
+        e("div", { style: { color: C.muted } }, !it ? "" : bad ? "It was " + bad.right.en : "Whose light is it?"),
+        e("div", { className: "big", key: queue.length }, it ? e(De, { it }) : "Light's back!")),
+      e("div", { "aria-hidden": true, style: { width: 0, height: 0, margin: "0 auto -12px", borderLeft: "min(42vw, 200px) solid transparent", borderRight: "min(42vw, 200px) solid transparent", borderBottom: "34px solid var(--bld2)" } }),
+      e("div", { style: { background: "var(--bld1)", padding: 12, display: "grid", gap: 9, gridTemplateColumns: "repeat(" + cols + ",minmax(0,1fr))" } }, house.map(o => e(HouseWindow, { key: o.id, it: o, lit: !queue.includes(o), pics, text: o.de.length < 9 ? o.de : null, state: bad && bad.tapped === o ? "bad" : bad && bad.right === o ? "bad" : "", onClick: ev => tap(o, ev) })))));
+}
+
+function ChaseGap({ it, onSolved, onSlip, spare }) {
+  const L = Letters({ word: it.s[2], onDone: onSolved, over: null, color: tone(it), onSlip, spare });
+  return e(React.Fragment, null, e(GapSentence, { item: it }, L.slots), L.tray);
+}
+/* The raccoon runs over the roofs with your words. Every word you spell brings you
+   closer and wins it back; he pulls away with time and with every wrong letter. */
+function RooftopChase({ save, round, sound, speak, onMiss, onHit, onEnd, onQuit }) {
+  const { lv } = round;
+  const goal = Math.round(ramp(lv, 4, 10));
+  const [draw] = useState(() => {
+    const first = shakyWords(save, 3, round.fresh).filter(it => tileable(it.de));
+    const next = roundStream({ ...round, words: round.words.filter(it => !first.includes(it)).concat(first.length && round.words.length < MIN_WORDS ? first : []) });
+    return () => first.length ? first.shift() : next();
+  });
+  const turn = n => {
+    const it = draw();
+    return { n, it, gap: lv >= 4 && n % 2 === 1 && tileable(gapWord(it)) };
+  };
+  const [q, setQ] = useState(() => turn(0));
+  const [won, setWon] = useState([]);
+  const [lead, setLead] = useState(55); // 0 caught … 100 gone
+  const lead_ = useRef(55);
+  const over = useRef(false);
+  const end = useEnd(onEnd);
+  const speed = ramp(lv, 1.3, 4);
+  const move = d => {
+    lead_.current = Math.max(10, Math.min(100, lead_.current + d));
+    setLead(lead_.current);
+  };
+  const count = useRef(0);
+  const finish = wait => {
+    over.current = true;
+    end({ score: count.current * 10 + Math.round(100 - lead_.current), right: count.current, goal, bonus: count.current * 6 }, wait);
+  };
+  useEffect(() => {
+    const id = setInterval(() => {
+      if (over.current || document.hidden) return;
+      move(speed / 5);
+      if (lead_.current >= 100) {
+        sound.play("fail");
+        finish(1200);
+      }
+    }, 200);
+    return () => clearInterval(id);
+  }, []);
+  const solved = r => {
+    if (over.current) return;
+    sound.play("success", Math.min(10, count.current));
+    burst(innerWidth / 2, 130, 26);
+    onHit(q.it, q.gap ? ["use", "spell"] : ["spell"], r === "right" ? 1 : 0.5);
+    speak(q.gap ? q.it.s[0].replace("___", q.it.s[2]) : fullDe(q.it));
+    count.current += 1;
+    setWon(w => w.concat(q.it));
+    move(r === "right" ? -22 : -14);
+    if (count.current >= goal) {
+      lead_.current = 0;
+      setLead(0);
+      burstMid(60);
+      return finish(1100);
+    }
+    setTimeout(() => !over.current && setQ(turn(q.n + 1)), 450);
+  };
+  const props = { it: q.it, spare: lv < 3 ? 0 : lv < 8 ? undefined : 1, onSolved: solved, onSlip: () => {
+    sound.play("miss");
+    if (!over.current) move(ramp(lv, 2, 6));
+  } };
+  const caught = won.length >= goal;
+  const him = 74 + lead * 2.1;
+  return e("div", { className: "stage" },
+    e(GameTop, { onQuit, lv, left: "", mid: e("div", { style: { textAlign: "center", fontWeight: 700, color: lead > 80 ? C.bad : C.paper } }, caught ? "Got him!" : lead >= 100 ? "He got away" : lead > 80 ? "He's getting away!" : lead < 30 ? "Nearly got him!" : ""), right: won.length + "/" + goal }),
+    e("svg", { viewBox: "0 0 340 120", style: { width: "100%", display: "block", marginTop: 8, borderRadius: 16, background: "linear-gradient(var(--sky1),var(--sky2))" }, role: "img", "aria-label": "The raccoon is " + Math.round(lead) + " percent ahead" },
+      e("circle", { cx: 292, cy: 24, r: 11, fill: "var(--lamp)" }),
+      e("path", { d: "M0 120V88h52V76h44v14h40V80l24-14 24 14v8h46V78h50v10h60v32z", fill: "var(--far)" }),
+      e("g", { className: "roofs" }, [0, 1, 2, 3, 4, 5].map(k => e("g", { key: k, transform: "translate(" + k * 85 + " 0)" }, e("rect", { x: 2, y: 92, width: 78, height: 30, fill: "var(--bld" + (k % 3 + 1) + ")" }), e("rect", { x: 54, y: 82, width: 10, height: 12, fill: "var(--bld" + (k % 3 + 1) + ")" }), [12, 32, 52].map(x => e("rect", { key: x, x, y: 102, width: 10, height: 11, fill: (k + x) % 3 ? "var(--pane)" : "var(--lamp)" }))))),
+      e("g", { style: { transform: "translateX(" + him + "px)", transition: "transform .3s linear" } }, e("g", { className: "hop" }, e("circle", { cx: -10, cy: 74, r: 13, fill: "var(--signal)" }), e("path", { d: "M-10 61l4-7h-8z", fill: "var(--signal)" }), e("g", { transform: "translate(-8 50) scale(.36)" }, e(RaccoonShape, { mood: caught ? 2 : lead < 30 ? 1 : 0 })))),
+      e("text", { x: 14, y: 90, fontSize: 34, className: "hop" }, "🐈")),
+    e("div", { className: "flex flex-wrap justify-center gap-2", style: { minHeight: 30, paddingTop: 8, fontSize: 14, fontWeight: 600 } }, won.slice(-3).map((it, k) => e("span", { key: k + it.id }, it.em, " ", e(De, { it })))),
+    e("div", { className: "mid", key: q.n, style: { justifyContent: "flex-start", gap: 14 } }, e(q.gap ? ChaseGap : SmashWord, props)),
+    e("button", { className: "key soft", onClick: () => {
+      if (over.current) return;
+      onMiss(q.it, ["spell"]);
+      move(10);
+      setQ(turn(q.n + 1));
+    } }, "Skip"));
+}
+
+/* A train pulls in and a word is announced. Board through the door that matches
+   before it leaves. Three missed trains end the round. */
+function LastTrain({ save, round, sound, speak, onMiss, onHit, onEnd, onQuit }) {
+  const { lv } = round;
+  const goal = Math.round(ramp(lv, 7, 18));
+  const doors = lv < 3 ? 2 : lv < 10 ? 3 : 4;
+  const written = lv >= 8; // the doors show German, so the ear has to tell look-alikes apart
+  const [draw] = useState(() => roundStream(round));
+  const make = n => {
+    const it = draw();
+    return { n, it, opts: decoys(it, doors, round, save, lv < 6) };
+  };
+  const [q, setQ] = useState(() => make(0));
+  const [hit, setHit] = useState(null);
+  const [lives, setLives] = useState(3);
+  const [quiet, setQuiet] = useState(false);
+  const [part, setPart] = useState(1);
+  const start = useRef(0);
+  const right = useRef(0);
+  const secs = ramp(lv, 12, 5);
+  const ks = quiet ? ["mean"] : ["hear"];
+  useEffect(() => {
+    start.current = Date.now() + 700;
+    const t = quiet ? 0 : setTimeout(() => speak(fullDe(q.it)), 500);
+    return () => clearTimeout(t);
+  }, [q]);
+  const done = o => {
+    if (hit) return;
+    const ok = !!o && o.id === q.it.id;
+    setHit({ o, ok });
+    if (ok) {
+      right.current += 1;
+      sound.play("success", Math.min(10, right.current));
+      burst(innerWidth / 2, innerHeight / 2, 22);
+      onHit(q.it, ks);
+    } else {
+      sound.play("miss");
+      onMiss(q.it, ks);
+      setLives(l => l - 1);
+    }
+  };
+  useEffect(() => {
+    if (hit) return;
+    const id = setInterval(() => {
+      const p = 1 - Math.max(0, Date.now() - start.current) / 1000 / secs;
+      setPart(Math.max(0, p));
+      if (p <= 0) {
+        clearInterval(id);
+        done(null);
+      }
+    }, 100);
+    return () => clearInterval(id);
+  }, [q, hit]);
+  useEffect(() => {
+    if (!hit) return;
+    const t = setTimeout(() => {
+      if (lives <= 0 || right.current >= goal) return onEnd({ score: right.current * 10 + lives * 10, right: right.current, goal, bonus: Math.min(60, right.current * 4) });
+      setHit(null);
+      setPart(1);
+      setQ(make(q.n + 1));
+    }, hit.ok ? 900 : 2000);
+    return () => clearTimeout(t);
+  }, [hit]);
+  return e("div", { className: "stage" },
+    e(GameTop, { onQuit, lv, left: e(Hearts, { n: Math.max(0, lives), of: 3 }), mid: e(TimeBar, { part }), right: right.current + "/" + goal }),
+    e("div", { className: "mid", style: { overflow: "hidden", gap: 20 } },
+      e("div", { style: { textAlign: "center", minHeight: 150, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 10 } },
+        quiet || hit ? e("div", { className: "big" }, e(De, { it: q.it })) : e(Earphone, { onClick: () => speak(fullDe(q.it), 0.75) }),
+        e("div", { style: { color: C.muted } }, hit ? q.it.en : quiet ? "Which door?" : "Listen. Which door?")),
+      e("div", { key: q.n, className: "tram" + (hit ? " gone" : ""), style: { margin: "0 -6px", background: "var(--signal)", borderRadius: "26px 26px 8px 8px", padding: "14px 12px 10px" } },
+        e("div", { style: { display: "flex", justifyContent: "space-between", color: "var(--onsig)", fontWeight: 700, fontSize: 14, padding: "0 6px 10px" } }, e("span", null, "U" + (q.n % 9 + 1)), e("span", null, hit ? hit.ok ? "Einsteigen!" : "Zurückbleiben, bitte!" : "Letzter Zug")),
+        e("div", { style: { display: "grid", gap: 9, gridTemplateColumns: "repeat(" + (doors === 4 || written && doors > 2 ? 2 : doors) + ",minmax(0,1fr))" } }, q.opts.map(o => e("button", { key: o.id, className: "opt" + (hit ? o.id === q.it.id ? " good" : hit.o === o ? " miss" : " off" : ""), style: { minHeight: written ? 64 : 104, padding: 6, boxShadow: "none" }, onClick: () => done(o) },
+          written ? o.de : e(React.Fragment, null, o.em && e("span", { className: "em" }, o.em), o.em ? e("small", null, o.en) : o.en)))))),
+    !quiet && e("button", { onClick: () => setQuiet(true), style: { color: C.muted, padding: 12 } }, "Can't listen right now"));
+}
+// gate is the raccoon fight that opens the next building; it is not in GAMES
+const GAME_VIEWS = { gate: RaccoonFight, lights: LightsOut, chase: RooftopChase, train: LastTrain, rain: WordRain, match: SpeedMatch, smash: LetterSmash, snap: TrueFalse, boss: RaccoonFight };
 function GamesScreen({ save, onPlay }) {
   return e("div", { style: { padding: "26px 18px 96px" } },
     e("div", { className: "big", style: { textAlign: "left", marginBottom: 6 } }, "Games"),
@@ -4539,7 +4862,7 @@ function feedFormOk(it, form) {
 // the words of every open station, in path order, so the feed never runs ahead of the lessons
 function feedWordPool(save) {
   const open = openTiers(save);
-  return UNITS.filter(u => open[u.key]).reduce((a, u) => a.concat(u.items), []).filter(it => it.t !== "p" && it.t !== "k");
+  return UNITS.filter(u => open[u.key]).reduce((a, u) => a.concat(areaOpen(save, u) ? u.items : u.items.filter(it => isSeen(it, save.prog))), []).filter(it => it.t !== "p" && it.t !== "k");
 }
 // Words worth asking again: missed ones first, then those left alone longest.
 function feedReviewPool(feed, now) {
@@ -4585,6 +4908,7 @@ function feedMakeCard(n, save, run) {
   if (slot === 0) {
     run.fresh = 0;
     run.hooks = 0;
+    run.played = {};
     const open = FEED_HOOKS.find(h => h.id === run.cliff);
     if (open) {
       run.used[open.id] = true;
@@ -4602,6 +4926,17 @@ function feedMakeCard(n, save, run) {
     const cliff = hooks.length ? randomOf(hooks) : null;
     run.cliff = cliff && cliff.id;
     return wrap({ type: "end", hook: cliff });
+  }
+  if (FEED_GAME_SLOTS.includes(slot)) {
+    // starts with a different game each round; one that lacks words gives way to the next
+    const from = feed.rounds + FEED_GAME_SLOTS.indexOf(slot);
+    for (let k = 0; k < FEED_GAMES.length; k++) {
+      const made = feedGameCard(FEED_GAMES[(from + k) % FEED_GAMES.length], save, run);
+      if (!made) continue;
+      run.last = "game";
+      run.lastItem = null;
+      return wrap(made);
+    }
   }
   const due = run.pending.findIndex(p => p.at <= n && p.itemId !== run.lastItem);
   if (due >= 0) {
@@ -4677,6 +5012,7 @@ const feedShade = (color, pct) => "color-mix(in oklab, " + color + " calc(" + pc
 // The three gender colours mean der/die/das and nothing else, so other cards use
 // blends, and a noun's card turns its gender colour once the article is known.
 const feedBlend = (a, b) => "color-mix(in oklab, " + a + ", " + b + ")";
+const FEED_GAME_TONE = { raid: feedBlend(C.bad, C.warn), lights: feedBlend(C.der, C.ok), flash: feedBlend(C.die, C.warn) };
 const FEED_TONE = { word: C.signal, hook: C.warn, end: C.signal, spell: feedBlend(C.der, C.das), pick: feedBlend(C.der, C.die), say: feedBlend(C.der, C.die), art: C.signal };
 function FeedOptions({ opts, right, picked, onPick, label }) {
   const e = React.createElement;
@@ -4725,22 +5061,141 @@ function FeedSpell({ card, it, done, onDone }) {
       style: { width: 50, height: 54, borderRadius: 12, fontSize: 22, fontWeight: 700, background: shake === i ? C.bad : C.onfeed, color: shake === i ? C.onfeed : C.feedbase, opacity: used.includes(i) ? 0.15 : 1, transform: shake === i ? "translateX(5px)" : "none" }
     }, ch))));
 }
+/* ---------- games inside the feed ----------
+   Three cards of every round are tiny games with words already met: win a missed word
+   back from the raccoon, light four windows, or four quick true-or-falses. Each calls
+   onDone(ok, marks) once; marks are [word, skills, right] for save.skills. */
+const FEED_GAME_SLOTS = [3, 6, 9];
+const FEED_GAMES = ["raid", "lights", "flash"];
+function feedGameCard(kind, save, run) {
+  const feed = feedOf(save);
+  const met = distinct(shuffleArr(feedWordPool(save).filter(it => (isSeen(it, save.prog) || feed.w[it.id]) && !run.played[it.id])));
+  const shaky = it => (save.miss[it.id] || 0) * 2 + ((feed.w[it.id] || {}).x || 0) - known(it, save) * 3;
+  const pool = met.sort((a, b) => shaky(b) - shaky(a));
+  if (kind === "raid") {
+    const it = pool.filter(feedSpellTarget)[0];
+    if (!it) return null;
+    run.played[it.id] = true;
+    return { ...feedWordCard(it, "spell"), type: "game", game: kind, itemId: undefined, items: [it.id], opts: feedOptions(it, "de") };
+  }
+  const items = pool.slice(0, 4);
+  if (items.length < 4) return null;
+  items.forEach(it => run.played[it.id] = true);
+  const ids = items.map(it => it.id);
+  if (kind === "lights") return { type: "game", game: kind, items: shuffleArr(ids), order: shuffleArr(ids) };
+  // never the same answer four times
+  const truth = shuffleArr([true, false, Math.random() < 0.5, Math.random() < 0.5]);
+  return { type: "game", game: kind, items: ids, truth, shown: ids.map((id, i) => truth[i] ? id : ids[(i + 1 + Math.floor(Math.random() * 3)) % 4]) };
+}
+// a word won back from the raccoon comes off his list faster
+function feedMiss(miss, card, marks, ok) {
+  const out = { ...miss };
+  marks.forEach(([it, , right]) => {
+    const m = Math.max(0, Math.min(9, (out[it.id] || 0) + (right ? card.game === "raid" && ok ? -2 : -1 : 1)));
+    if (m) out[it.id] = m;else delete out[it.id];
+  });
+  return out;
+}
+function FeedRaid({ card, answer, onDone, sound }) {
+  const it = ITEM_BY_ID[card.items[0]];
+  const [pick, setPick] = useState(null);
+  const [spell, setSpell] = useState(false);
+  const right = pick === it.de;
+  useEffect(() => {
+    if (pick === null) return;
+    const t = setTimeout(() => setSpell(true), right ? 650 : 1500);
+    return () => clearTimeout(t);
+  }, [pick]);
+  const mood = answer ? answer.ok ? 2 : 0 : right && spell ? 1 : 0;
+  return e("div", null,
+    e("div", { className: "flex items-center gap-3" },
+      e("svg", { width: answer ? 72 : 92, height: answer ? 72 : 92, viewBox: "0 0 120 120", className: mood ? "wob" : "hop", key: mood, style: { flex: "none" }, "aria-hidden": true }, e(RaccoonShape, { mood })),
+      e("div", { style: { fontFamily: SERIF, fontSize: 25, lineHeight: 1.2 } }, answer ? answer.ok ? "You won it back!" : "He kept it. Next time!" : spell ? "Now spell it to win it back" : "He stole your word for " + (it.em ? it.em + " " : "") + it.en + ". Which one was it?")),
+    e("div", { style: { marginTop: 18 } }, spell || answer
+      ? e(FeedSpell, { card, it, done: !!answer, onDone: ok => onDone(ok && right, [[it, ["mean"], right], [it, ["spell", "use"], ok]]) })
+      : e(FeedOptions, { opts: card.opts, right: it.de, picked: pick, onPick: o => {
+        setPick(o);
+        sound.play(o === it.de ? "tap" : "miss");
+      } })));
+}
+function FeedLights({ card, answer, onDone, sound }) {
+  const [n, setN] = useState(0);
+  const [bad, setBad] = useState(null);
+  const marks = useRef([]);
+  const slipped = useRef(false);
+  const id = card.order[Math.min(n, 3)];
+  const it = ITEM_BY_ID[id];
+  const lit = answer ? 4 : n;
+  const tap = o => {
+    if (answer || bad || card.order.slice(0, n).includes(o)) return;
+    if (o !== id) {
+      slipped.current = true;
+      sound.play("miss");
+      setBad(o);
+      return setTimeout(() => setBad(null), 450);
+    }
+    marks.current.push([it, seeOr(it, true), !slipped.current]);
+    slipped.current = false;
+    sound.play("tap");
+    setN(n + 1);
+    if (n === 3) onDone(marks.current.filter(m => m[2]).length >= 3, marks.current);
+  };
+  return e("div", null,
+    e("div", { style: { fontFamily: SERIF, fontSize: 40, lineHeight: 1.15, overflowWrap: "anywhere" } }, lit >= 4 ? "All lit up!" : fullDe(it)),
+    e("div", { style: { margin: "10px 0 16px", opacity: 0.85 } }, lit >= 4 ? "Four windows, four words." : "The power's out. Tap the right window."),
+    e("div", { style: { background: "var(--bld1)", borderRadius: "14px 14px 0 0", padding: 14, display: "grid", gap: 12, gridTemplateColumns: "1fr 1fr" } }, card.items.map(o => e("div", { key: o, style: { display: "grid", gridAutoRows: "minmax(74px, 1fr)" } }, e(HouseWindow, { it: ITEM_BY_ID[o], lit: answer || card.order.slice(0, n).includes(o), pics: true, text: ITEM_BY_ID[o].de, state: bad === o ? "bad" : "", onClick: () => tap(o) })))));
+}
+function FeedFlash({ card, answer, onDone, sound }) {
+  const [n, setN] = useState(0);
+  const [fix, setFix] = useState(null);
+  const marks = useRef([]);
+  const t = useRef(0);
+  useEffect(() => () => clearTimeout(t.current), []);
+  const i = Math.min(n, 3);
+  const it = ITEM_BY_ID[card.items[i]];
+  const seen = ITEM_BY_ID[fix === false || answer ? card.items[i] : card.shown[i]];
+  const say = yes => {
+    if (answer || fix !== null) return;
+    const ok = yes === card.truth[i];
+    marks.current.push([it, seeOr(it, true), ok]);
+    sound.play(ok ? "tap" : "miss");
+    setFix(ok);
+    t.current = setTimeout(() => {
+      if (n === 3) return onDone(marks.current.filter(m => m[2]).length >= 3, marks.current);
+      setFix(null);
+      setN(n + 1);
+    }, ok ? 350 : 1400);
+  };
+  const key = (label, yes) => e("button", { onClick: () => say(yes), className: "flex-1 rounded-xl", style: { minHeight: 68, fontSize: 20, fontWeight: 700, background: yes ? C.onfeed : "transparent", color: yes ? C.feedbase : C.onfeed, border: "2px solid " + C.onfeed } }, label);
+  const good = marks.current.filter(m => m[2]).length;
+  return e("div", null,
+    e("div", { className: "flex gap-2", style: { marginBottom: 18 } }, [0, 1, 2, 3].map(k => e("span", { key: k, style: { width: 26, textAlign: "center", fontWeight: 800 } }, marks.current[k] ? marks.current[k][2] ? "✓" : "✕" : "·"))),
+    answer ? e("div", { style: { fontFamily: SERIF, fontSize: 40 } }, good + " of 4") : e(React.Fragment, null,
+      e("div", { key: n, style: { fontFamily: SERIF, fontSize: 40, lineHeight: 1.15, overflowWrap: "anywhere" } }, fullDe(it)),
+      e("div", { style: { opacity: 0.8, margin: "8px 0" } }, fix === false ? "means" : "means … ?"),
+      e("div", { style: { fontSize: 28, fontWeight: 700, minHeight: 70 } }, seen.em ? seen.em + " " : "", seen.en),
+      e("div", { className: "flex gap-3", style: { marginTop: 22 } }, key("Nein", false), key("Ja", true))));
+}
+const FEED_GAME_VIEWS = { raid: FeedRaid, lights: FeedLights, flash: FeedFlash };
+
 function FeedCard({ card, answer, onAnswer, onMore, onHome, speak, sound, stats }) {
   const e = React.createElement;
   const it = card.itemId ? ITEM_BY_ID[card.itemId] : null;
   const articleShown = it && it.t === "n" && (answer || card.type === "word" || card.type === "pick");
-  const tone = articleShown ? GCOL[it.art] : card.rule ? GCOL[card.rule.art] : FEED_TONE[card.type];
+  const tone = articleShown ? GCOL[it.art] : card.rule ? GCOL[card.rule.art] : card.game ? FEED_GAME_TONE[card.game] : FEED_TONE[card.type];
   const pic = card.hook ? card.hook.pic : it ? it.em : null;
   const label = {
     word: "Neues Wort · new word", pick: "Was heißt das? · what is it?", say: "Auf Deutsch? · in German?",
     spell: "Buchstabiere · spell it", art: "der, die, das?", hook: card.promised ? "Die Auflösung · you wanted to know" : "Rate mal · take a guess",
-    rule: "Kurz gemerkt · quick rule", end: "Runde geschafft · round done"
+    rule: "Kurz gemerkt · quick rule", game: { raid: "Waschbär-Alarm · raccoon raid", lights: "Stromausfall · power cut", flash: "Blitzrunde · four quick ones" }[card.game], end: "Runde geschafft · round done"
   }[card.type];
   const big = text => e("div", { style: { fontFamily: SERIF, fontSize: text.length > 14 ? 34 : 46, lineHeight: 1.12, overflowWrap: "anywhere" } }, text);
   const picture = size => pic && e("div", { "aria-hidden": true, style: { fontSize: "min(" + size + "px, " + (answer ? 9 : 13) + "vh)", lineHeight: 1.1, marginBottom: 12 } }, pic);
   const say = text => e("button", { onClick: () => speak(text), "aria-label": "Anhören · listen", style: { marginTop: 16, padding: "10px 16px", borderRadius: 99, border: "1px solid color-mix(in oklab, " + C.onfeed + " 40%, transparent)", fontSize: 14 } }, "🔊 anhören");
   let body;
-  if (card.type === "word") {
+  if (card.type === "game") {
+    body = [e(FEED_GAME_VIEWS[card.game], { key: "game", card, answer, sound, onDone: (ok, marks) => onAnswer(ok, null, marks) })];
+  } else if (card.type === "word") {
     body = [picture(92), big(fullDe(it)), e("div", { style: { fontSize: 21, marginTop: 10 } }, it.en),
       it.s && e("div", { style: { marginTop: 22, fontSize: 16, lineHeight: 1.5 } }, it.s[0], e("div", { style: { opacity: 0.75, fontSize: 14 } }, it.s[1])),
       it.t === "n" && e("div", { style: { marginTop: 18, fontSize: 14, opacity: 0.9 } }, feedRuleFor(it) ? "💡 " + feedRuleFor(it).title : it.art + " words always get this colour."),
@@ -4792,7 +5247,7 @@ function Feed({ save, commit, onExit, speak, sound }) {
   const run = useRef(null);
   const [cards, setCards] = useState(() => {
     const feed = feedOf(save);
-    run.current = { pending: [], used: {}, cliff: feed.cliff, fresh: 0, hooks: 0, rule: false, last: null, lastItem: null, counted: {} };
+    run.current = { pending: [], used: {}, played: {}, cliff: feed.cliff, fresh: 0, hooks: 0, rule: false, last: null, lastItem: null, counted: {} };
     return [0, 1, 2].map(n => feedMakeCard(n, save, run.current));
   });
   const [at, setAt] = useState(0);
@@ -4845,7 +5300,7 @@ function Feed({ save, commit, onExit, speak, sound }) {
     const el = box.current;
     if (el) el.scrollTo({ top: n * el.clientHeight, behavior: "smooth" });
   }
-  function onAnswer(ok, pick) {
+  function onAnswer(ok, pick, marks) {
     if (answers[card.key]) return;
     const bonus = ok ? feedBonus(feedOf(save).dry) : 0;
     const now = Date.now();
@@ -4872,7 +5327,8 @@ function Feed({ save, commit, onExit, speak, sound }) {
       const today = dayStatsFor(s, day);
       return {
         ...s, feed: next,
-        skills: card.itemId && FEED_SKILL[card.type] ? recordSkills(s.skills, ITEM_BY_ID[card.itemId], FEED_SKILL[card.type], ok ? 1 : 0) : s.skills,
+        skills: card.itemId && FEED_SKILL[card.type] ? recordSkills(s.skills, ITEM_BY_ID[card.itemId], FEED_SKILL[card.type], ok ? 1 : 0) : (marks || []).reduce((all, [it, ks, right]) => recordSkills(all, it, ks.filter(k => skillsOf(it).includes(k)), right ? 1 : 0), s.skills),
+        miss: marks ? feedMiss(s.miss, card, marks, ok) : s.miss,
         xp: s.xp + ((ok ? FEED_XP : 0) + bonus) * xpFactor(s),
         hist: { ...s.hist, [day]: (s.hist[day] || 0) + 1 },
         dayStats: { ...s.dayStats, [day]: { ...today, right: today.right + (ok ? 1 : 0), total: today.total + 1 } }

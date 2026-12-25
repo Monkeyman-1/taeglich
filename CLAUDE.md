@@ -176,12 +176,24 @@ share these scores. The learner asked for these rules, so don't undo them:
   rounds in a row move down one.
 - Two right game answers for a word in a day count as one review, never more.
 
+### The raccoon holds the keys
+
+New words come one building (unit) at a time. When every word before the next building
+has been met, `gateOf(save)` returns the fight that opens it, and `finishRound()` adds the
+unit to `save.areas` on a win. Rules from the learner:
+
+- Losing never blocks: it leads to a short practice of the missed words
+  (`buildRescue()`) and straight back to a weaker raccoon (`save.gateTries`).
+- Whatever is already open or met stays open. A gate only holds back new words.
+- To unlock something else along the path, hang it on `save.areas` or `areaOpen()`.
+
 ### The feed
 
 The feed (`/* ---------- feed ---------- */` in `index.html`) picks its own words
 from `vocab.json`, so new words join it with no code change. Two optional extras:
 
 - A word with a picture (`em`) shows it. The feed only uses words from open tiers.
+- Three cards a round are tiny games (`FEED_GAMES`), using only words already met.
 - Riddles are in `FEED_HOOKS` and short rules in `FEED_RULES`. A riddle `id` is
   saved against progress, so never reuse or change one.
 
