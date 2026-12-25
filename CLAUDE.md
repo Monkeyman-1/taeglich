@@ -155,6 +155,13 @@ back with different questions until three of the last four were right.
 }
 ```
 
+- The array order is the teaching order: `pickTip()` starts the first rule that is ready.
+- `lines[0]` is also shown after a wrong answer, so it must state the rule by itself.
+- Use words from the rule's own station or earlier. For a rule the learner must apply to a
+  new word, add "(new word, use the rule)" to `en`.
+- A wrong option must be wrong German, or clearly not what `en` says.
+- Say what the exceptions are, and check every rule against a grammar source.
+
 ### How a lesson behaves
 
 `buildLesson()` returns a fixed number of questions (`save.lessonLen`). These rules
