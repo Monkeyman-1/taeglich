@@ -229,8 +229,8 @@ a noun with a picture (`em`), and a clue must never contain the German word.
 - `readOrder()` finds the item he meant by the closest spelling. A wrong spelling or article
   takes that item off the shelf until tomorrow, shows the word, and costs no bottles.
 - Only words already met are on sale (`onSale()`).
-- Bottles come from finished rounds (`finishRound()` and the feed's end card): 3, or 5 when
-  the goal is reached. They are never taken away or sold.
+- Bottles come from finished rounds (`finishRound()`): 3, or 5 when the goal is reached. The feed
+  gives 2 or 3 for every ten answers. They are never taken away or sold.
 - Effects are in `EFFECTS` and work inside `RaccoonFight`. Each one must be seen working.
   No fight may need an item. Only items that did something are used up (`round.gear`).
 
@@ -247,13 +247,19 @@ The feed (`/* ---------- feed ---------- */` in `index.html`) picks its own word
 from `vocab.json`, so new words join it with no code change. Two optional extras:
 
 - A word with a picture (`em`) shows it. The feed only uses words from open tiers.
-- Three cards a round are tiny games (`FEED_GAMES`), using only words already met.
-- Riddles are in `FEED_HOOKS` and short rules in `FEED_RULES`. A riddle `id` is
+- It never ends: no last card, because the learner asked for that. The mix is planned in stretches
+  of `FEED_ROUND` cards, bottles come every `FEED_TANK` answers, repeats are `FEED_GAP` cards apart, and
+  new words wait while `FEED_SHAKY` are still unsure.
+- Rules are the `tips` from the lessons, picked by `pickTip()` and saved in `save.tips`, so the feed and
+  the lessons share one record. A question on it follows a few cards later.
+- A rule or grammar card holds for a few seconds the first time (`feedHold()`). Fun facts never do.
+- Three cards a stretch are tiny games (`FEED_GAMES`), using only words already met.
+- Riddles are in `FEED_HOOKS`. A riddle `id` is
   saved against progress, so never reuse or change one.
 
 - `facts` in `vocab.json` are read once and come back a few cards later as true or false,
   then on later visits until two right in a row. No code change is needed for a new one.
-  Every fact must be true and checked against a source; leave it out if you can't.
+  der/die/das and other rules belong in `tips`, not here. Every fact must be true and checked against a source; leave it out if you can't.
 - The raccoon in the feed only takes words with a `save.miss` entry (got wrong before).
 
 ```jsonc
