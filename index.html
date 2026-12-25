@@ -2810,7 +2810,7 @@ function City({ save, open, unit, sel, onSelect, onShop }) {
           const fill = "var(--bld" + (b.i % 3 + 1) + ")";
           return e("g", { key: b.u.id },
             b.sign && e("g", null, e("rect", { x: b.sign.x + b.sign.w / 2 - 2, y: GROUND - 62, width: 4, height: 62, fill: "var(--rail)" }), e("rect", { x: b.sign.x, y: GROUND - 84, width: b.sign.w, height: 26, rx: 4, fill: "var(--signal)" }), e("text", { x: b.sign.x + b.sign.w / 2, y: GROUND - 66, textAnchor: "middle", fontSize: 14, fontWeight: 700, fill: "var(--onsig)" }, b.sign.name)),
-            b.shop !== undefined && e(ShopHouse, { x: b.shop, open: onSale(save).length > 0, onClick: onShop }),
+            b.shop !== undefined && e(ShopHouse, { x: b.shop, open: shopOpen(save), onClick: onShop }),
             b.after && e(Landmark, { kind: b.after, x: b.ax, lit: full }),
             e("g", { onClick: () => onSelect(b.u), role: "button", tabIndex: 0, opacity: areaOpen(save, b.u) || b.u.items.some(it => isSeen(it, save.prog)) ? 1 : 0.5, "aria-label": b.u.name, onKeyDown: ev => ev.key === "Enter" && onSelect(b.u), style: { cursor: "pointer" } },
               e(Roof, { b }),
@@ -3668,7 +3668,7 @@ function Finish({ result, news, save, onBag, onMore, onHome, onFight, onShop }) 
       r.kind === "skip" && e("div", { style: { textAlign: "center", lineHeight: 1.5 } }, r.right < r.total ? "The other " + (r.total - r.right) + " will be taught as usual." : "You knew them all."),
       !r.day && e("div", { className: "flex justify-center", style: { gap: 28, textAlign: "center" } },
         [["+" + xp, "XP"], r.goal || r.total ? [r.right + "/" + (r.goal || r.total), "right"] : [r.score, "points"], [liveStreak(save), liveStreak(save) === 1 ? "day" : "days"]].map(([n, l]) => e("div", { key: l }, e("div", { style: { fontSize: 32, fontWeight: 700 } }, n), e("div", { style: { color: C.muted } }, l)))),
-      r.pfand > 0 && onSale(save).length > 0 && e("button", { onClick: onShop, className: "chip feed-pop", style: { alignSelf: "center", height: 44, borderRadius: 22 } }, "🍾 +" + r.pfand + " bottles, ", e("span", { style: { color: C.link } }, "to the shop")),
+      r.pfand > 0 && shopOpen(save) && e("button", { onClick: onShop, className: "chip feed-pop", style: { alignSelf: "center", height: 44, borderRadius: 22 } }, "🍾 +" + r.pfand + " bottles, ", e("span", { style: { color: C.link } }, "to the shop")),
       failed && e("div", { style: { textAlign: "center", lineHeight: 1.5 } }, "You need " + Math.ceil(r.total * TEST_PASS) + " of " + r.total + ". The words you missed will come up in your next rides."),
       r.kind === "gate" && r.won && r.gate.district && e("div", { style: { textAlign: "center", lineHeight: 1.5 } }, "You have the words to " + r.gate.district.from.say + ". Next district: ", e("b", null, r.gate.district.to.name), "."),
       gate && e(GateCard, { gate, onFight }),
@@ -4504,7 +4504,10 @@ const EFFECTS = {
 const shopItem = id => ITEM_BY_ID[id];
 const onSale = save => Object.keys(SHOP).filter(id => shopItem(id) && isSeen(shopItem(id), save.prog));
 const bagCount = save => Object.values(save.shop.bag).reduce((a, n) => a + n, 0);
-const needsStock = save => save.shop.size !== SHELVES || save.shop.day !== todayKey() || !save.shop.stock.length;
+// once a day and no more: sold out means sold out until tomorrow, so there is a reason to look in
+const needsStock = save => save.shop.size !== SHELVES || save.shop.day !== todayKey();
+const soldOut = save => !needsStock(save) && !save.shop.stock.length;
+const shopOpen = save => onSale(save).length > 0 && !soldOut(save);
 // ten items a day, the shakiest spellings first, and always one he can pay for
 function restock(save0) {
   const save = { ...save0, shop: { ...save0.shop, gone: save0.shop.gone || {} } };
@@ -4516,7 +4519,7 @@ function restock(save0) {
   const pick = ids.sort((a, b) => rank[a] - rank[b]).slice(0, SHELVES);
   const cheap = ids.filter(id => SHOP[id].price <= save.shop.pfand);
   if (cheap.length && !pick.some(id => cheap.includes(id))) pick[pick.length - 1] = cheap[0];
-  return { ...save, shop: { ...save.shop, size: SHELVES, day: today, stock: pick, last: pick.concat(old).slice(0, SHELVES) } };
+  return { ...save, shop: { ...save.shop, size: SHELVES, day: onSale(save).length ? today : null, stock: pick, last: pick.concat(old).slice(0, SHELVES) } };
 }
 const Bottles = ({ n, size }) => e("span", { style: { fontWeight: 700, whiteSpace: "nowrap", fontSize: size }, "aria-label": n + " bottles" }, "🍾 ", n);
 function ShopFront({ closed }) {
@@ -4560,6 +4563,7 @@ function Shop({ save, commit, onMark, speak, sound, onQuit, onFight }) {
   useEffect(() => { if (needsStock(save)) commit(s => restock(s)); }, [save.shop.stock.length]);
   const { pfand, stock, bag, clue } = save.shop;
   const closed = !onSale(save).length;
+  const empty = soldOut(save);
   const owned = Object.keys(bag).filter(id => bag[id] > 0 && shopItem(id));
   const write = t => {
     setNote(null);
@@ -4606,7 +4610,7 @@ function Shop({ save, commit, onMark, speak, sound, onQuit, onFight }) {
   return e("div", { className: "stage", style: { paddingBottom: typing ? 8 : 18 } },
     e("div", { className: "flex items-center justify-between" }, e("button", { className: "x", onClick: onQuit, "aria-label": "Leave the shop" }, e(Icon, { d: "close" })), e(Bottles, { n: pfand, size: 20 })),
     e("div", { ref: top, className: "shelf", onClick: () => { setTyping(false); if (box.current) box.current.blur(); } },
-      !typing && e(ShopFront, { closed }),
+      !typing && e(ShopFront, { closed: closed || empty }),
       note && e("div", { key: note.kind + (note.it ? note.it.id : note.text), role: "status", className: "card feed-pop flex items-center gap-3", style: { padding: "10px 14px", border: "2px solid " + (note.kind === "won" ? C.ok : note.kind === "lost" ? C.bad : C.edge) } },
         note.it && e("span", { style: { fontSize: 40 } }, note.it.em),
         e("div", { className: "min-w-0", style: { lineHeight: 1.35 } }, note.it ? e(React.Fragment, null, e("b", { style: { fontSize: 20 } }, e(De, { it: note.it })), e("div", { style: { fontSize: 15, color: C.muted } }, note.kind === "won" ? "In your bag. " + note.text + "." : "Gone until tomorrow. " + (note.art ? genderWhy(note.it) : "You keep your bottles."))) : e("b", null, note.text))),
@@ -4618,7 +4622,7 @@ function Shop({ save, commit, onMark, speak, sound, onQuit, onFight }) {
           e("b", null, x.clues[(clue[id] || 0) % 2]),
           e("small", null, EFFECTS[x.effect][1]));
       })),
-      !closed && !stock.length && e("div", { className: "card" }, "All gone. New stock tomorrow."),
+      !closed && empty && e("div", { className: "card", style: { textAlign: "center", lineHeight: 1.5 } }, e("b", { style: { display: "block", fontSize: 20 } }, "Ausverkauft · sold out"), "You cleared the shelves. New things come tomorrow."),
       !typing && owned.length > 0 && e("div", { className: "card" }, e("div", { style: { fontWeight: 700, marginBottom: 10 } }, "Your bag"),
         e("div", { className: "flex flex-wrap gap-2" }, owned.map(id => e("span", { key: id, className: "chip" }, shopItem(id).em, " ", e(De, { it: shopItem(id) }), bag[id] > 1 && " ×" + bag[id]))),
         e("button", { className: "key", style: { marginTop: 14, "--signal": "var(--bad)", "--onsig": "var(--ink)" }, onClick: onFight }, "Use it on the raccoon")),

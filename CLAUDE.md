@@ -256,6 +256,7 @@ a noun with a picture (`em`), and a clue must never contain the German word.
 - `readOrder()` finds the item he meant by the closest spelling. A wrong spelling or article
   takes that item off the shelf until tomorrow, shows the word, and costs no bottles.
 - Only words already met are on sale (`onSale()`).
+- The shelves fill once a day and never again that day, even when sold out (`needsStock()`). He wants a reason to check daily.
 - Bottles come from finished rounds (`finishRound()`): 3, or 5 when the goal is reached. The feed
   gives 2 or 3 for every ten answers. They are never taken away or sold.
 - Effects are in `EFFECTS` and work inside `RaccoonFight`. Each one must be seen working.
