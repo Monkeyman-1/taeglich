@@ -197,6 +197,16 @@ share these scores. The learner asked for these rules, so don't undo them:
   rounds in a row move down one.
 - Two right game answers for a word in a day count as one review, never more.
 
+### Asteroids
+
+The learner's own idea: rocks fall on his street, each right letter is one shot from the TV
+tower, and a word that lands dents a house. After the wave every dented house is repaired by
+seeing its word and spelling it with no clock, so a round always ends whole.
+
+- A game with `opens: 100` in `GAMES` stays shut until that many words are met (`gameAway()`).
+  Home shows the next one with its countdown. A game once played never shuts again.
+- Two rocks in the air never start with the same letter: the first letter picks the rock.
+
 ### The raccoon holds the keys
 
 New words come one building (unit) at a time. When every word before the next building
