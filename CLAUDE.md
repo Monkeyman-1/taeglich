@@ -211,6 +211,8 @@ tower, and a word that lands dents a house. After the wave every dented house is
 seeing its word and spelling it with no clock, so a round always ends whole.
 
 - A game with `opens: 100` in `GAMES` stays shut until that many words are met (`gameAway()`).
+  The city games all have one and sit at the top of the Games screen, locked or not, in the order they open; the first
+  ones open early. The basic games have none. The learner asked for this.
   Home shows the next one with its countdown. A game once played never shuts again.
 - Two rocks in the air never start with the same letter: the first letter picks the rock.
 
@@ -254,6 +256,7 @@ a noun with a picture (`em`), and a clue must never contain the German word.
 - `readOrder()` finds the item he meant by the closest spelling. A wrong spelling or article
   takes that item off the shelf until tomorrow, shows the word, and costs no bottles.
 - Only words already met are on sale (`onSale()`).
+- The shelves fill once a day and never again that day, even when sold out (`needsStock()`). He wants a reason to check daily.
 - Bottles come from finished rounds (`finishRound()`): 3, or 5 when the goal is reached. The feed
   gives 2 or 3 for every ten answers. They are never taken away or sold.
 - Effects are in `EFFECTS` and work inside `RaccoonFight`. Each one must be seen working.
@@ -274,16 +277,21 @@ from `vocab.json`, so new words join it with no code change. Two optional extras
 - A word with a picture (`em`) shows it. The feed only uses words from open tiers.
 - It never ends: no last card, because the learner asked for that. The mix is planned in stretches
   of `FEED_ROUND` cards, bottles come every `FEED_TANK` answers, repeats are `FEED_GAP` cards apart, and
-  new words wait while `FEED_SHAKY` are still unsure.
+  a word being learned rests `FEED_REST` cards between questions.
 - Rules are the `tips` from the lessons, picked by `pickTip()` and saved in `save.tips`, so the feed and
   the lessons share one record. A question on it follows a few cards later.
 - A rule or grammar card holds for a few seconds the first time (`feedHold()`). Fun facts never do.
+- A word climbs four steps (`FEED_STEPS`, `feedClimb()`), shown as four windows: true or false, the German, spelling,
+  then one harder question. Then it is finished, rests for days (`w.next`), and a new word comes straight away.
+  `FEED_ACTIVE` words are learned at a time. He asked for this after the feed kept repeating the same words and
+  never moved on, so check repeats over several visits when you change it. New words come along the path even while the raccoon's door is shut.
+- Harder cards are rare (`FEED_HARD_MAX` a stretch) and use our own `Keys`, never the phone's keyboard.
 - Three cards a stretch are tiny games (`FEED_GAMES`), using only words already met.
 - Riddles are in `FEED_HOOKS`. A riddle `id` is
   saved against progress, so never reuse or change one.
 
-- `facts` in `vocab.json` are read once and come back a few cards later as true or false,
-  then on later visits until two right in a row. No code change is needed for a new one.
+- `facts` in `vocab.json` are read once. Odd words, sayings and grammar (`k` word, satz, gram) come back as true or false
+  until two right in a row, then rest two weeks. Trivia (`land`) is never asked (`factAsks()`): the learner only wants to read it. No code change is needed for a new one.
   der/die/das and other rules belong in `tips`, not here. `yes` and `no` come back days later, so each names its own word or phrase (never "You say it when …"). Every fact must be true and checked against a source; leave it out if you can't.
 - The raccoon in the feed only takes words with a `save.miss` entry (got wrong before).
 
