@@ -120,6 +120,90 @@
       "name": "Im Späti",
       "en": "At the corner shop",
       "em": "🏪"
+    },
+    {
+      "u": 21,
+      "name": "Obst und mehr",
+      "en": "Fruit and more",
+      "em": "🍓"
+    },
+    {
+      "u": 22,
+      "name": "In der Küche",
+      "en": "In the kitchen",
+      "em": "🍴"
+    },
+    {
+      "u": 23,
+      "name": "Wilde Tiere",
+      "en": "Wild animals",
+      "em": "🦁"
+    },
+    {
+      "u": 24,
+      "name": "Menschen",
+      "en": "People",
+      "em": "🧑"
+    },
+    {
+      "u": 25,
+      "name": "Die Woche",
+      "en": "The week",
+      "em": "🗓️"
+    },
+    {
+      "u": 26,
+      "name": "Das Jahr",
+      "en": "The year",
+      "em": "🍂"
+    },
+    {
+      "u": 27,
+      "name": "In der Schule",
+      "en": "At school",
+      "em": "🏫"
+    },
+    {
+      "u": 28,
+      "name": "Im Bad",
+      "en": "In the bathroom",
+      "em": "🛁"
+    },
+    {
+      "u": 29,
+      "name": "Mein Körper 2",
+      "en": "More of my body",
+      "em": "💪"
+    },
+    {
+      "u": 30,
+      "name": "Freizeit",
+      "en": "Free time",
+      "em": "🎸"
+    },
+    {
+      "u": 31,
+      "name": "Große Zahlen",
+      "en": "Big numbers",
+      "em": "💯"
+    },
+    {
+      "u": 32,
+      "name": "Auf Reisen",
+      "en": "Travelling",
+      "em": "✈️"
+    },
+    {
+      "u": 33,
+      "name": "Natur",
+      "en": "Nature",
+      "em": "🌲"
+    },
+    {
+      "u": 34,
+      "name": "Berufe",
+      "en": "Jobs",
+      "em": "👷"
     }
   ],
   "tips": [
@@ -9137,6 +9221,1924 @@
       ],
       "ans": "älterer",
       "why": "mein works like ein. der Bruder, nominative: -er."
+    },
+    {
+      "id": "b114",
+      "t": "n",
+      "art": "die",
+      "de": "Orange",
+      "en": "orange",
+      "lv": "A1",
+      "tp": "Obst und mehr",
+      "u": 21,
+      "em": "🍊",
+      "s": [
+        "Die Orange ist lecker.",
+        "The orange is tasty.",
+        "Orange"
+      ]
+    },
+    {
+      "id": "b115",
+      "t": "n",
+      "art": "die",
+      "de": "Birne",
+      "en": "pear",
+      "lv": "A1",
+      "tp": "Obst und mehr",
+      "u": 21,
+      "em": "🍐",
+      "s": [
+        "Die Birne ist grün.",
+        "The pear is green.",
+        "Birne"
+      ]
+    },
+    {
+      "id": "b116",
+      "t": "n",
+      "art": "die",
+      "de": "Erdbeere",
+      "en": "strawberry",
+      "lv": "A1",
+      "tp": "Obst und mehr",
+      "u": 21,
+      "em": "🍓",
+      "s": [
+        "Die Erdbeere ist rot.",
+        "The strawberry is red.",
+        "Erdbeere"
+      ]
+    },
+    {
+      "id": "b117",
+      "t": "n",
+      "art": "die",
+      "de": "Zitrone",
+      "en": "lemon",
+      "lv": "A1",
+      "tp": "Obst und mehr",
+      "u": 21,
+      "em": "🍋",
+      "s": [
+        "Die Zitrone ist gelb.",
+        "The lemon is yellow.",
+        "Zitrone"
+      ]
+    },
+    {
+      "id": "b118",
+      "t": "n",
+      "art": "die",
+      "de": "Karotte",
+      "en": "carrot",
+      "lv": "A1",
+      "tp": "Obst und mehr",
+      "u": 21,
+      "em": "🥕",
+      "s": [
+        "Das Pferd isst eine Karotte.",
+        "The horse is eating a carrot.",
+        "Karotte"
+      ]
+    },
+    {
+      "id": "b119",
+      "t": "n",
+      "art": "die",
+      "de": "Kartoffel",
+      "en": "potato",
+      "lv": "A1",
+      "tp": "Obst und mehr",
+      "u": 21,
+      "em": "🥔",
+      "s": [
+        "Die Kartoffel ist warm.",
+        "The potato is warm.",
+        "Kartoffel"
+      ]
+    },
+    {
+      "id": "b120",
+      "t": "n",
+      "art": "der",
+      "de": "Salat",
+      "en": "salad",
+      "lv": "A1",
+      "tp": "Obst und mehr",
+      "u": 21,
+      "em": "🥗",
+      "s": [
+        "Der Salat ist grün.",
+        "The salad is green.",
+        "Salat"
+      ]
+    },
+    {
+      "id": "b121",
+      "t": "n",
+      "art": "der",
+      "de": "Reis",
+      "en": "rice",
+      "lv": "A1",
+      "tp": "Obst und mehr",
+      "u": 21,
+      "em": "🍚",
+      "s": [
+        "Der Reis ist weiß.",
+        "The rice is white.",
+        "Reis"
+      ]
+    },
+    {
+      "id": "b122",
+      "t": "n",
+      "art": "das",
+      "de": "Salz",
+      "en": "salt",
+      "lv": "A1",
+      "tp": "Obst und mehr",
+      "u": 21,
+      "em": "🧂",
+      "s": [
+        "Wo ist das Salz?",
+        "Where is the salt?",
+        "Salz"
+      ]
+    },
+    {
+      "id": "b123",
+      "t": "n",
+      "art": "die",
+      "de": "Schokolade",
+      "en": "chocolate",
+      "lv": "A1",
+      "tp": "Obst und mehr",
+      "u": 21,
+      "em": "🍫",
+      "s": [
+        "Die Schokolade ist lecker.",
+        "The chocolate is tasty.",
+        "Schokolade"
+      ]
+    },
+    {
+      "id": "b124",
+      "t": "n",
+      "art": "die",
+      "de": "Tasse",
+      "en": "cup",
+      "lv": "A1",
+      "tp": "In der Küche",
+      "u": 22,
+      "em": "☕",
+      "s": [
+        "Eine Tasse Tee, bitte!",
+        "A cup of tea, please!",
+        "Tasse"
+      ]
+    },
+    {
+      "id": "b125",
+      "t": "n",
+      "art": "der",
+      "de": "Teller",
+      "en": "plate",
+      "lv": "A1",
+      "tp": "In der Küche",
+      "u": 22,
+      "em": "🍽️",
+      "s": [
+        "Der Teller ist neu.",
+        "The plate is new.",
+        "Teller"
+      ]
+    },
+    {
+      "id": "b126",
+      "t": "n",
+      "art": "das",
+      "de": "Glas",
+      "en": "glass",
+      "lv": "A1",
+      "tp": "In der Küche",
+      "u": 22,
+      "em": "🥛",
+      "s": [
+        "Ein Glas Wasser, bitte!",
+        "A glass of water, please!",
+        "Glas"
+      ]
+    },
+    {
+      "id": "b127",
+      "t": "n",
+      "art": "das",
+      "de": "Messer",
+      "en": "knife",
+      "lv": "A1",
+      "tp": "In der Küche",
+      "u": 22,
+      "em": "🔪",
+      "s": [
+        "Das Messer ist alt.",
+        "The knife is old.",
+        "Messer"
+      ]
+    },
+    {
+      "id": "b128",
+      "t": "n",
+      "art": "die",
+      "de": "Gabel",
+      "en": "fork",
+      "lv": "A1",
+      "tp": "In der Küche",
+      "u": 22,
+      "em": "🍴",
+      "s": [
+        "Die Gabel ist klein.",
+        "The fork is small.",
+        "Gabel"
+      ]
+    },
+    {
+      "id": "b129",
+      "t": "n",
+      "art": "der",
+      "de": "Löffel",
+      "en": "spoon",
+      "lv": "A1",
+      "tp": "In der Küche",
+      "u": 22,
+      "em": "🥄",
+      "s": [
+        "Wo ist mein Löffel?",
+        "Where is my spoon?",
+        "Löffel"
+      ]
+    },
+    {
+      "id": "b130",
+      "t": "n",
+      "art": "der",
+      "de": "Topf",
+      "en": "pot",
+      "lv": "A1",
+      "tp": "In der Küche",
+      "u": 22,
+      "em": "🍲",
+      "s": [
+        "Der Topf ist groß.",
+        "The pot is big.",
+        "Topf"
+      ]
+    },
+    {
+      "id": "b131",
+      "t": "v",
+      "de": "kochen",
+      "en": "to cook",
+      "lv": "A1",
+      "tp": "In der Küche",
+      "u": 22,
+      "em": "🍳",
+      "s": [
+        "Wir kochen eine Suppe.",
+        "We are cooking a soup.",
+        "kochen"
+      ]
+    },
+    {
+      "id": "b132",
+      "t": "n",
+      "art": "der",
+      "de": "Löwe",
+      "en": "lion",
+      "lv": "A1",
+      "tp": "Wilde Tiere",
+      "u": 23,
+      "em": "🦁",
+      "s": [
+        "Der Löwe schläft jetzt.",
+        "The lion is sleeping now.",
+        "Löwe"
+      ]
+    },
+    {
+      "id": "b133",
+      "t": "n",
+      "art": "der",
+      "de": "Affe",
+      "en": "monkey",
+      "lv": "A1",
+      "tp": "Wilde Tiere",
+      "u": 23,
+      "em": "🐒",
+      "s": [
+        "Der Affe isst eine Banane.",
+        "The monkey is eating a banana.",
+        "Affe"
+      ]
+    },
+    {
+      "id": "b134",
+      "t": "n",
+      "art": "der",
+      "de": "Elefant",
+      "en": "elephant",
+      "lv": "A1",
+      "tp": "Wilde Tiere",
+      "u": 23,
+      "em": "🐘",
+      "s": [
+        "Der Elefant ist groß.",
+        "The elephant is big.",
+        "Elefant"
+      ]
+    },
+    {
+      "id": "b135",
+      "t": "n",
+      "art": "die",
+      "de": "Schlange",
+      "en": "snake",
+      "lv": "A1",
+      "tp": "Wilde Tiere",
+      "u": 23,
+      "em": "🐍",
+      "s": [
+        "Die Schlange ist grün.",
+        "The snake is green.",
+        "Schlange"
+      ]
+    },
+    {
+      "id": "b136",
+      "t": "n",
+      "art": "das",
+      "de": "Schwein",
+      "en": "pig",
+      "lv": "A1",
+      "tp": "Wilde Tiere",
+      "u": 23,
+      "em": "🐖",
+      "s": [
+        "Das Schwein hat Hunger.",
+        "The pig is hungry.",
+        "Schwein"
+      ]
+    },
+    {
+      "id": "b137",
+      "t": "n",
+      "art": "das",
+      "de": "Huhn",
+      "en": "chicken",
+      "lv": "A1",
+      "tp": "Wilde Tiere",
+      "u": 23,
+      "em": "🐔",
+      "s": [
+        "Das Huhn ist weiß.",
+        "The chicken is white.",
+        "Huhn"
+      ]
+    },
+    {
+      "id": "b138",
+      "t": "n",
+      "art": "das",
+      "de": "Schaf",
+      "en": "sheep",
+      "lv": "A1",
+      "tp": "Wilde Tiere",
+      "u": 23,
+      "em": "🐑",
+      "s": [
+        "Das Schaf ist langsam.",
+        "The sheep is slow.",
+        "Schaf"
+      ]
+    },
+    {
+      "id": "b139",
+      "t": "n",
+      "art": "der",
+      "de": "Hase",
+      "en": "hare, bunny",
+      "lv": "A1",
+      "tp": "Wilde Tiere",
+      "u": 23,
+      "em": "🐇",
+      "s": [
+        "Der Hase ist schnell.",
+        "The hare is fast.",
+        "Hase"
+      ]
+    },
+    {
+      "id": "b140",
+      "t": "n",
+      "art": "der",
+      "de": "Frosch",
+      "en": "frog",
+      "lv": "A1",
+      "tp": "Wilde Tiere",
+      "u": 23,
+      "em": "🐸",
+      "s": [
+        "Der Frosch ist grün.",
+        "The frog is green.",
+        "Frosch"
+      ]
+    },
+    {
+      "id": "b141",
+      "t": "n",
+      "art": "der",
+      "de": "Mann",
+      "en": "man",
+      "lv": "A1",
+      "tp": "Menschen",
+      "u": 24,
+      "em": "👨",
+      "s": [
+        "Der Mann trinkt Kaffee.",
+        "The man is drinking coffee.",
+        "Mann"
+      ]
+    },
+    {
+      "id": "b142",
+      "t": "n",
+      "art": "die",
+      "de": "Frau",
+      "en": "woman",
+      "lv": "A1",
+      "tp": "Menschen",
+      "u": 24,
+      "em": "👩",
+      "s": [
+        "Die Frau kauft Brot.",
+        "The woman is buying bread.",
+        "Frau"
+      ]
+    },
+    {
+      "id": "b143",
+      "t": "n",
+      "art": "der",
+      "de": "Junge",
+      "en": "boy",
+      "lv": "A1",
+      "tp": "Menschen",
+      "u": 24,
+      "em": "👦",
+      "s": [
+        "Der Junge ist müde.",
+        "The boy is tired.",
+        "Junge"
+      ]
+    },
+    {
+      "id": "b144",
+      "t": "n",
+      "art": "das",
+      "de": "Mädchen",
+      "en": "girl",
+      "lv": "A1",
+      "tp": "Menschen",
+      "u": 24,
+      "em": "👧",
+      "s": [
+        "Das Mädchen lernt Deutsch.",
+        "The girl is learning German.",
+        "Mädchen"
+      ]
+    },
+    {
+      "id": "b145",
+      "t": "n",
+      "art": "die",
+      "de": "Oma",
+      "en": "grandma",
+      "lv": "A1",
+      "tp": "Menschen",
+      "u": 24,
+      "em": "👵",
+      "s": [
+        "Meine Oma ist nett.",
+        "My grandma is nice.",
+        "Oma"
+      ]
+    },
+    {
+      "id": "b146",
+      "t": "n",
+      "art": "der",
+      "de": "Opa",
+      "en": "grandpa",
+      "lv": "A1",
+      "tp": "Menschen",
+      "u": 24,
+      "em": "👴",
+      "s": [
+        "Mein Opa ist alt.",
+        "My grandpa is old.",
+        "Opa"
+      ]
+    },
+    {
+      "id": "b147",
+      "t": "n",
+      "art": "der",
+      "de": "Sohn",
+      "en": "son",
+      "lv": "A1",
+      "tp": "Menschen",
+      "u": 24,
+      "s": [
+        "Das ist mein Sohn.",
+        "This is my son.",
+        "Sohn"
+      ]
+    },
+    {
+      "id": "b148",
+      "t": "n",
+      "art": "die",
+      "de": "Tochter",
+      "en": "daughter",
+      "lv": "A1",
+      "tp": "Menschen",
+      "u": 24,
+      "s": [
+        "Das ist meine Tochter.",
+        "This is my daughter.",
+        "Tochter"
+      ]
+    },
+    {
+      "id": "b149",
+      "t": "n",
+      "art": "der",
+      "de": "Name",
+      "en": "name",
+      "lv": "A1",
+      "tp": "Menschen",
+      "u": 24,
+      "em": "📛",
+      "s": [
+        "Wie ist dein Name?",
+        "What is your name?",
+        "Name"
+      ]
+    },
+    {
+      "id": "b150",
+      "t": "n",
+      "art": "der",
+      "de": "Dienstag",
+      "en": "Tuesday",
+      "lv": "A1",
+      "tp": "Die Woche",
+      "u": 25,
+      "s": [
+        "Heute ist Dienstag.",
+        "Today is Tuesday.",
+        "Dienstag"
+      ]
+    },
+    {
+      "id": "b151",
+      "t": "n",
+      "art": "der",
+      "de": "Mittwoch",
+      "en": "Wednesday",
+      "lv": "A1",
+      "tp": "Die Woche",
+      "u": 25,
+      "s": [
+        "Morgen ist Mittwoch.",
+        "Tomorrow is Wednesday.",
+        "Mittwoch"
+      ]
+    },
+    {
+      "id": "b152",
+      "t": "n",
+      "art": "der",
+      "de": "Donnerstag",
+      "en": "Thursday",
+      "lv": "A1",
+      "tp": "Die Woche",
+      "u": 25,
+      "s": [
+        "Gestern war Donnerstag.",
+        "Yesterday was Thursday.",
+        "Donnerstag"
+      ]
+    },
+    {
+      "id": "b153",
+      "t": "n",
+      "art": "der",
+      "de": "Samstag",
+      "en": "Saturday",
+      "lv": "A1",
+      "tp": "Die Woche",
+      "u": 25,
+      "s": [
+        "Heute ist Samstag.",
+        "Today is Saturday.",
+        "Samstag"
+      ]
+    },
+    {
+      "id": "b154",
+      "t": "n",
+      "art": "der",
+      "de": "Sonntag",
+      "en": "Sunday",
+      "lv": "A1",
+      "tp": "Die Woche",
+      "u": 25,
+      "s": [
+        "Morgen ist Sonntag.",
+        "Tomorrow is Sunday.",
+        "Sonntag"
+      ]
+    },
+    {
+      "id": "b155",
+      "t": "n",
+      "art": "der",
+      "de": "Monat",
+      "en": "month",
+      "lv": "A1",
+      "tp": "Die Woche",
+      "u": 25,
+      "em": "📆",
+      "s": [
+        "Der Monat ist lang.",
+        "The month is long.",
+        "Monat"
+      ]
+    },
+    {
+      "id": "b156",
+      "t": "a",
+      "de": "lang",
+      "en": "long",
+      "lv": "A1",
+      "tp": "Die Woche",
+      "u": 25,
+      "em": "📏",
+      "s": [
+        "Der Tag ist lang.",
+        "The day is long.",
+        "lang"
+      ]
+    },
+    {
+      "id": "b157",
+      "t": "a",
+      "de": "kurz",
+      "en": "short",
+      "lv": "A1",
+      "tp": "Die Woche",
+      "u": 25,
+      "em": "🤏",
+      "s": [
+        "Die Nacht ist kurz.",
+        "The night is short.",
+        "kurz"
+      ]
+    },
+    {
+      "id": "b158",
+      "t": "n",
+      "art": "der",
+      "de": "Frühling",
+      "en": "spring",
+      "lv": "A1",
+      "tp": "Das Jahr",
+      "u": 26,
+      "em": "🌷",
+      "s": [
+        "Der Frühling ist schön.",
+        "Spring is beautiful.",
+        "Frühling"
+      ]
+    },
+    {
+      "id": "b159",
+      "t": "n",
+      "art": "der",
+      "de": "Sommer",
+      "en": "summer",
+      "lv": "A1",
+      "tp": "Das Jahr",
+      "u": 26,
+      "em": "🏖️",
+      "s": [
+        "Der Sommer ist warm.",
+        "Summer is warm.",
+        "Sommer"
+      ]
+    },
+    {
+      "id": "b160",
+      "t": "n",
+      "art": "der",
+      "de": "Herbst",
+      "en": "autumn",
+      "lv": "A1",
+      "tp": "Das Jahr",
+      "u": 26,
+      "em": "🍂",
+      "s": [
+        "Der Herbst ist bunt.",
+        "Autumn is colourful.",
+        "Herbst"
+      ]
+    },
+    {
+      "id": "b161",
+      "t": "n",
+      "art": "der",
+      "de": "Winter",
+      "en": "winter",
+      "lv": "A1",
+      "tp": "Das Jahr",
+      "u": 26,
+      "em": "☃️",
+      "s": [
+        "Der Winter ist kalt.",
+        "Winter is cold.",
+        "Winter"
+      ]
+    },
+    {
+      "id": "b162",
+      "t": "n",
+      "art": "der",
+      "de": "Wind",
+      "en": "wind",
+      "lv": "A1",
+      "tp": "Das Jahr",
+      "u": 26,
+      "em": "🌬️",
+      "s": [
+        "Der Wind ist kalt.",
+        "The wind is cold.",
+        "Wind"
+      ]
+    },
+    {
+      "id": "b163",
+      "t": "n",
+      "art": "die",
+      "de": "Wolke",
+      "en": "cloud",
+      "lv": "A1",
+      "tp": "Das Jahr",
+      "u": 26,
+      "em": "☁️",
+      "s": [
+        "Die Wolke ist weiß.",
+        "The cloud is white.",
+        "Wolke"
+      ]
+    },
+    {
+      "id": "b164",
+      "t": "a",
+      "de": "heiß",
+      "en": "hot",
+      "lv": "A1",
+      "tp": "Das Jahr",
+      "u": 26,
+      "em": "🥵",
+      "s": [
+        "Der Tee ist heiß.",
+        "The tea is hot.",
+        "heiß"
+      ]
+    },
+    {
+      "id": "b165",
+      "t": "a",
+      "de": "nass",
+      "en": "wet",
+      "lv": "A1",
+      "tp": "Das Jahr",
+      "u": 26,
+      "em": "💦",
+      "s": [
+        "Der Hund ist nass.",
+        "The dog is wet.",
+        "nass"
+      ]
+    },
+    {
+      "id": "b166",
+      "t": "a",
+      "de": "bunt",
+      "en": "colourful",
+      "lv": "A1",
+      "tp": "Das Jahr",
+      "u": 26,
+      "em": "🌈",
+      "s": [
+        "Die Blumen sind bunt.",
+        "The flowers are colourful.",
+        "bunt"
+      ]
+    },
+    {
+      "id": "b167",
+      "t": "n",
+      "art": "die",
+      "de": "Schule",
+      "en": "school",
+      "lv": "A1",
+      "tp": "In der Schule",
+      "u": 27,
+      "em": "🏫",
+      "s": [
+        "Die Schule ist groß.",
+        "The school is big.",
+        "Schule"
+      ]
+    },
+    {
+      "id": "b168",
+      "t": "n",
+      "art": "das",
+      "de": "Buch",
+      "en": "book",
+      "lv": "A1",
+      "tp": "In der Schule",
+      "u": 27,
+      "em": "📖",
+      "s": [
+        "Das Buch ist gut.",
+        "The book is good.",
+        "Buch"
+      ]
+    },
+    {
+      "id": "b169",
+      "t": "n",
+      "art": "der",
+      "de": "Stift",
+      "en": "pen",
+      "lv": "A1",
+      "tp": "In der Schule",
+      "u": 27,
+      "em": "🖊️",
+      "s": [
+        "Der Stift ist blau.",
+        "The pen is blue.",
+        "Stift"
+      ]
+    },
+    {
+      "id": "b170",
+      "t": "n",
+      "art": "das",
+      "de": "Papier",
+      "en": "paper",
+      "lv": "A1",
+      "tp": "In der Schule",
+      "u": 27,
+      "em": "📄",
+      "s": [
+        "Das Papier ist weiß.",
+        "The paper is white.",
+        "Papier"
+      ]
+    },
+    {
+      "id": "b171",
+      "t": "n",
+      "art": "das",
+      "de": "Heft",
+      "en": "exercise book",
+      "lv": "A1",
+      "tp": "In der Schule",
+      "u": 27,
+      "em": "📓",
+      "s": [
+        "Wo ist mein Heft?",
+        "Where is my exercise book?",
+        "Heft"
+      ]
+    },
+    {
+      "id": "b172",
+      "t": "n",
+      "art": "der",
+      "de": "Computer",
+      "en": "computer",
+      "lv": "A1",
+      "tp": "In der Schule",
+      "u": 27,
+      "em": "💻",
+      "s": [
+        "Der Computer ist neu.",
+        "The computer is new.",
+        "Computer"
+      ]
+    },
+    {
+      "id": "b173",
+      "t": "n",
+      "art": "der",
+      "de": "Lehrer",
+      "en": "teacher (man)",
+      "lv": "A1",
+      "tp": "In der Schule",
+      "u": 27,
+      "em": "👨‍🏫",
+      "s": [
+        "Der Lehrer ist nett.",
+        "The teacher is nice.",
+        "Lehrer"
+      ]
+    },
+    {
+      "id": "b174",
+      "t": "v",
+      "de": "schreiben",
+      "en": "to write",
+      "lv": "A1",
+      "tp": "In der Schule",
+      "u": 27,
+      "em": "✍️",
+      "s": [
+        "Die Kinder schreiben jetzt.",
+        "The children are writing now.",
+        "schreiben"
+      ]
+    },
+    {
+      "id": "b175",
+      "t": "v",
+      "de": "hören",
+      "en": "to hear, to listen",
+      "lv": "A1",
+      "tp": "In der Schule",
+      "u": 27,
+      "em": "👂",
+      "s": [
+        "Wir hören den Regen.",
+        "We hear the rain.",
+        "hören"
+      ]
+    },
+    {
+      "id": "b176",
+      "t": "n",
+      "art": "die",
+      "de": "Dusche",
+      "en": "shower",
+      "lv": "A1",
+      "tp": "Im Bad",
+      "u": 28,
+      "em": "🚿",
+      "s": [
+        "Die Dusche ist warm.",
+        "The shower is warm.",
+        "Dusche"
+      ]
+    },
+    {
+      "id": "b177",
+      "t": "n",
+      "art": "die",
+      "de": "Seife",
+      "en": "soap",
+      "lv": "A1",
+      "tp": "Im Bad",
+      "u": 28,
+      "em": "🧼",
+      "s": [
+        "Wo ist die Seife?",
+        "Where is the soap?",
+        "Seife"
+      ]
+    },
+    {
+      "id": "b178",
+      "t": "n",
+      "art": "der",
+      "de": "Spiegel",
+      "en": "mirror",
+      "lv": "A1",
+      "tp": "Im Bad",
+      "u": 28,
+      "em": "🪞",
+      "s": [
+        "Der Spiegel ist groß.",
+        "The mirror is big.",
+        "Spiegel"
+      ]
+    },
+    {
+      "id": "b179",
+      "t": "n",
+      "art": "die",
+      "de": "Zahnbürste",
+      "en": "toothbrush",
+      "lv": "A1",
+      "tp": "Im Bad",
+      "u": 28,
+      "em": "🪥",
+      "s": [
+        "Das ist meine Zahnbürste.",
+        "This is my toothbrush.",
+        "Zahnbürste"
+      ]
+    },
+    {
+      "id": "b180",
+      "t": "n",
+      "art": "die",
+      "de": "Toilette",
+      "en": "toilet",
+      "lv": "A1",
+      "tp": "Im Bad",
+      "u": 28,
+      "em": "🚽",
+      "s": [
+        "Wo ist die Toilette?",
+        "Where is the toilet?",
+        "Toilette"
+      ]
+    },
+    {
+      "id": "b181",
+      "t": "n",
+      "art": "das",
+      "de": "Handtuch",
+      "en": "towel",
+      "lv": "A1",
+      "tp": "Im Bad",
+      "u": 28,
+      "s": [
+        "Das Handtuch ist nass.",
+        "The towel is wet.",
+        "Handtuch"
+      ]
+    },
+    {
+      "id": "b182",
+      "t": "v",
+      "de": "waschen",
+      "en": "to wash",
+      "lv": "A1",
+      "tp": "Im Bad",
+      "u": 28,
+      "em": "🧺",
+      "s": [
+        "Wir waschen das Auto.",
+        "We are washing the car.",
+        "waschen"
+      ]
+    },
+    {
+      "id": "b183",
+      "t": "a",
+      "de": "sauber",
+      "en": "clean",
+      "lv": "A1",
+      "tp": "Im Bad",
+      "u": 28,
+      "em": "✨",
+      "s": [
+        "Das Hemd ist sauber.",
+        "The shirt is clean.",
+        "sauber"
+      ]
+    },
+    {
+      "id": "b184",
+      "t": "a",
+      "de": "schmutzig",
+      "en": "dirty",
+      "lv": "A1",
+      "tp": "Im Bad",
+      "u": 28,
+      "em": "💩",
+      "s": [
+        "Mein Schuh ist schmutzig.",
+        "My shoe is dirty.",
+        "schmutzig"
+      ]
+    },
+    {
+      "id": "b185",
+      "t": "n",
+      "art": "der",
+      "de": "Arm",
+      "en": "arm",
+      "lv": "A1",
+      "tp": "Mein Körper 2",
+      "u": 29,
+      "em": "💪",
+      "s": [
+        "Mein Arm ist lang.",
+        "My arm is long.",
+        "Arm"
+      ]
+    },
+    {
+      "id": "b186",
+      "t": "n",
+      "art": "das",
+      "de": "Bein",
+      "en": "leg",
+      "lv": "A1",
+      "tp": "Mein Körper 2",
+      "u": 29,
+      "em": "🦵",
+      "s": [
+        "Mein Bein ist kurz.",
+        "My leg is short.",
+        "Bein"
+      ]
+    },
+    {
+      "id": "b187",
+      "t": "n",
+      "art": "der",
+      "de": "Finger",
+      "en": "finger",
+      "lv": "A1",
+      "tp": "Mein Körper 2",
+      "u": 29,
+      "em": "👆",
+      "s": [
+        "Mein Finger ist kalt.",
+        "My finger is cold.",
+        "Finger"
+      ]
+    },
+    {
+      "id": "b188",
+      "t": "n",
+      "art": "der",
+      "de": "Zahn",
+      "en": "tooth",
+      "lv": "A1",
+      "tp": "Mein Körper 2",
+      "u": 29,
+      "em": "🦷",
+      "s": [
+        "Der Zahn ist weiß.",
+        "The tooth is white.",
+        "Zahn"
+      ]
+    },
+    {
+      "id": "b189",
+      "t": "n",
+      "art": "das",
+      "de": "Haar",
+      "en": "hair",
+      "lv": "A1",
+      "tp": "Mein Körper 2",
+      "u": 29,
+      "em": "💇",
+      "s": [
+        "Mein Haar ist braun.",
+        "My hair is brown.",
+        "Haar"
+      ]
+    },
+    {
+      "id": "b190",
+      "t": "n",
+      "art": "der",
+      "de": "Bauch",
+      "en": "belly",
+      "lv": "A1",
+      "tp": "Mein Körper 2",
+      "u": 29,
+      "s": [
+        "Mein Bauch ist warm.",
+        "My belly is warm.",
+        "Bauch"
+      ]
+    },
+    {
+      "id": "b191",
+      "t": "n",
+      "art": "der",
+      "de": "Rücken",
+      "en": "back",
+      "lv": "A1",
+      "tp": "Mein Körper 2",
+      "u": 29,
+      "s": [
+        "Mein Rücken ist nass.",
+        "My back is wet.",
+        "Rücken"
+      ]
+    },
+    {
+      "id": "b192",
+      "t": "a",
+      "de": "stark",
+      "en": "strong",
+      "lv": "A1",
+      "tp": "Mein Körper 2",
+      "u": 29,
+      "em": "🏋️",
+      "s": [
+        "Der Löwe ist stark.",
+        "The lion is strong.",
+        "stark"
+      ]
+    },
+    {
+      "id": "b193",
+      "t": "a",
+      "de": "schwach",
+      "en": "weak",
+      "lv": "A1",
+      "tp": "Mein Körper 2",
+      "u": 29,
+      "em": "🥀",
+      "s": [
+        "Ich bin krank und schwach.",
+        "I am ill and weak.",
+        "schwach"
+      ]
+    },
+    {
+      "id": "b194",
+      "t": "n",
+      "art": "der",
+      "de": "Ball",
+      "en": "ball",
+      "lv": "A1",
+      "tp": "Freizeit",
+      "u": 30,
+      "em": "⚽",
+      "s": [
+        "Der Ball ist rot.",
+        "The ball is red.",
+        "Ball"
+      ]
+    },
+    {
+      "id": "b195",
+      "t": "n",
+      "art": "das",
+      "de": "Spiel",
+      "en": "game",
+      "lv": "A1",
+      "tp": "Freizeit",
+      "u": 30,
+      "em": "🎲",
+      "s": [
+        "Das Spiel ist gut.",
+        "The game is good.",
+        "Spiel"
+      ]
+    },
+    {
+      "id": "b196",
+      "t": "n",
+      "art": "die",
+      "de": "Musik",
+      "en": "music",
+      "lv": "A1",
+      "tp": "Freizeit",
+      "u": 30,
+      "em": "🎵",
+      "s": [
+        "Die Musik ist laut.",
+        "The music is loud.",
+        "Musik"
+      ]
+    },
+    {
+      "id": "b197",
+      "t": "n",
+      "art": "der",
+      "de": "Film",
+      "en": "film, movie",
+      "lv": "A1",
+      "tp": "Freizeit",
+      "u": 30,
+      "em": "🎬",
+      "s": [
+        "Der Film ist lang.",
+        "The film is long.",
+        "Film"
+      ]
+    },
+    {
+      "id": "b198",
+      "t": "n",
+      "art": "die",
+      "de": "Gitarre",
+      "en": "guitar",
+      "lv": "A1",
+      "tp": "Freizeit",
+      "u": 30,
+      "em": "🎸",
+      "s": [
+        "Die Gitarre ist teuer.",
+        "The guitar is expensive.",
+        "Gitarre"
+      ]
+    },
+    {
+      "id": "b199",
+      "t": "v",
+      "de": "tanzen",
+      "en": "to dance",
+      "lv": "A1",
+      "tp": "Freizeit",
+      "u": 30,
+      "em": "💃",
+      "s": [
+        "Wir tanzen heute.",
+        "We are dancing today.",
+        "tanzen"
+      ]
+    },
+    {
+      "id": "b200",
+      "t": "v",
+      "de": "singen",
+      "en": "to sing",
+      "lv": "A1",
+      "tp": "Freizeit",
+      "u": 30,
+      "em": "🎤",
+      "s": [
+        "Die Kinder singen laut.",
+        "The children are singing loudly.",
+        "singen"
+      ]
+    },
+    {
+      "id": "b201",
+      "t": "v",
+      "de": "schwimmen",
+      "en": "to swim",
+      "lv": "A1",
+      "tp": "Freizeit",
+      "u": 30,
+      "em": "🏊",
+      "s": [
+        "Wir schwimmen heute.",
+        "We are swimming today.",
+        "schwimmen"
+      ]
+    },
+    {
+      "id": "b202",
+      "t": "d",
+      "de": "dreizehn",
+      "en": "thirteen",
+      "lv": "A1",
+      "tp": "Große Zahlen",
+      "u": 31,
+      "s": [
+        "Zwölf und eins ist dreizehn.",
+        "Twelve and one is thirteen.",
+        "dreizehn"
+      ]
+    },
+    {
+      "id": "b203",
+      "t": "d",
+      "de": "vierzehn",
+      "en": "fourteen",
+      "lv": "A1",
+      "tp": "Große Zahlen",
+      "u": 31,
+      "s": [
+        "Zehn und vier ist vierzehn.",
+        "Ten and four is fourteen.",
+        "vierzehn"
+      ]
+    },
+    {
+      "id": "b204",
+      "t": "d",
+      "de": "fünfzehn",
+      "en": "fifteen",
+      "lv": "A1",
+      "tp": "Große Zahlen",
+      "u": 31,
+      "s": [
+        "Zehn und fünf ist fünfzehn.",
+        "Ten and five is fifteen.",
+        "fünfzehn"
+      ]
+    },
+    {
+      "id": "b205",
+      "t": "d",
+      "de": "zwanzig",
+      "en": "twenty",
+      "lv": "A1",
+      "tp": "Große Zahlen",
+      "u": 31,
+      "s": [
+        "Zehn und zehn ist zwanzig.",
+        "Ten and ten is twenty.",
+        "zwanzig"
+      ]
+    },
+    {
+      "id": "b206",
+      "t": "d",
+      "de": "dreißig",
+      "en": "thirty",
+      "lv": "A1",
+      "tp": "Große Zahlen",
+      "u": 31,
+      "s": [
+        "Zwanzig und zehn ist dreißig.",
+        "Twenty and ten is thirty.",
+        "dreißig"
+      ]
+    },
+    {
+      "id": "b207",
+      "t": "d",
+      "de": "vierzig",
+      "en": "forty",
+      "lv": "A1",
+      "tp": "Große Zahlen",
+      "u": 31,
+      "s": [
+        "Mein Bruder ist vierzig.",
+        "My brother is forty.",
+        "vierzig"
+      ]
+    },
+    {
+      "id": "b208",
+      "t": "d",
+      "de": "fünfzig",
+      "en": "fifty",
+      "lv": "A1",
+      "tp": "Große Zahlen",
+      "u": 31,
+      "s": [
+        "Meine Mutter ist fünfzig.",
+        "My mother is fifty.",
+        "fünfzig"
+      ]
+    },
+    {
+      "id": "b209",
+      "t": "d",
+      "de": "hundert",
+      "en": "hundred",
+      "lv": "A1",
+      "tp": "Große Zahlen",
+      "u": 31,
+      "em": "💯",
+      "s": [
+        "Fünfzig und fünfzig ist hundert.",
+        "Fifty and fifty is a hundred.",
+        "hundert"
+      ]
+    },
+    {
+      "id": "b210",
+      "t": "d",
+      "de": "tausend",
+      "en": "thousand",
+      "lv": "A1",
+      "tp": "Große Zahlen",
+      "u": 31,
+      "s": [
+        "Das kostet tausend Euro.",
+        "That costs a thousand euros.",
+        "tausend"
+      ]
+    },
+    {
+      "id": "b211",
+      "t": "n",
+      "art": "das",
+      "de": "Flugzeug",
+      "en": "plane",
+      "lv": "A1",
+      "tp": "Auf Reisen",
+      "u": 32,
+      "em": "✈️",
+      "s": [
+        "Das Flugzeug ist laut.",
+        "The plane is loud.",
+        "Flugzeug"
+      ]
+    },
+    {
+      "id": "b212",
+      "t": "n",
+      "art": "das",
+      "de": "Schiff",
+      "en": "ship",
+      "lv": "A1",
+      "tp": "Auf Reisen",
+      "u": 32,
+      "em": "🚢",
+      "s": [
+        "Das Schiff ist langsam.",
+        "The ship is slow.",
+        "Schiff"
+      ]
+    },
+    {
+      "id": "b213",
+      "t": "n",
+      "art": "das",
+      "de": "Taxi",
+      "en": "taxi",
+      "lv": "A1",
+      "tp": "Auf Reisen",
+      "u": 32,
+      "em": "🚕",
+      "s": [
+        "Das Taxi ist teuer.",
+        "The taxi is expensive.",
+        "Taxi"
+      ]
+    },
+    {
+      "id": "b214",
+      "t": "n",
+      "art": "der",
+      "de": "Koffer",
+      "en": "suitcase",
+      "lv": "A1",
+      "tp": "Auf Reisen",
+      "u": 32,
+      "em": "🧳",
+      "s": [
+        "Mein Koffer ist schwarz.",
+        "My suitcase is black.",
+        "Koffer"
+      ]
+    },
+    {
+      "id": "b215",
+      "t": "n",
+      "art": "das",
+      "de": "Hotel",
+      "en": "hotel",
+      "lv": "A1",
+      "tp": "Auf Reisen",
+      "u": 32,
+      "em": "🏨",
+      "s": [
+        "Das Hotel ist schön.",
+        "The hotel is beautiful.",
+        "Hotel"
+      ]
+    },
+    {
+      "id": "b216",
+      "t": "n",
+      "art": "das",
+      "de": "Meer",
+      "en": "sea",
+      "lv": "A1",
+      "tp": "Auf Reisen",
+      "u": 32,
+      "em": "🌊",
+      "s": [
+        "Das Meer ist blau.",
+        "The sea is blue.",
+        "Meer"
+      ]
+    },
+    {
+      "id": "b217",
+      "t": "n",
+      "art": "der",
+      "de": "Strand",
+      "en": "beach",
+      "lv": "A1",
+      "tp": "Auf Reisen",
+      "u": 32,
+      "em": "🏝️",
+      "s": [
+        "Der Strand ist schön.",
+        "The beach is beautiful.",
+        "Strand"
+      ]
+    },
+    {
+      "id": "b218",
+      "t": "n",
+      "art": "der",
+      "de": "Berg",
+      "en": "mountain",
+      "lv": "A1",
+      "tp": "Auf Reisen",
+      "u": 32,
+      "em": "⛰️",
+      "s": [
+        "Der Berg ist groß.",
+        "The mountain is big.",
+        "Berg"
+      ]
+    },
+    {
+      "id": "b219",
+      "t": "v",
+      "de": "fliegen",
+      "en": "to fly",
+      "lv": "A1",
+      "tp": "Auf Reisen",
+      "u": 32,
+      "em": "🛫",
+      "s": [
+        "Wir fliegen morgen.",
+        "We are flying tomorrow.",
+        "fliegen"
+      ]
+    },
+    {
+      "id": "b220",
+      "t": "n",
+      "art": "der",
+      "de": "Wald",
+      "en": "forest",
+      "lv": "A1",
+      "tp": "Natur",
+      "u": 33,
+      "em": "🌲",
+      "s": [
+        "Der Wald ist grün.",
+        "The forest is green.",
+        "Wald"
+      ]
+    },
+    {
+      "id": "b221",
+      "t": "n",
+      "art": "der",
+      "de": "See",
+      "en": "lake",
+      "lv": "A1",
+      "tp": "Natur",
+      "u": 33,
+      "em": "🏞️",
+      "s": [
+        "Der See ist kalt.",
+        "The lake is cold.",
+        "See"
+      ]
+    },
+    {
+      "id": "b222",
+      "t": "n",
+      "art": "der",
+      "de": "Stein",
+      "en": "stone",
+      "lv": "A1",
+      "tp": "Natur",
+      "u": 33,
+      "em": "🪨",
+      "s": [
+        "Der Stein ist alt.",
+        "The stone is old.",
+        "Stein"
+      ]
+    },
+    {
+      "id": "b223",
+      "t": "n",
+      "art": "das",
+      "de": "Feuer",
+      "en": "fire",
+      "lv": "A1",
+      "tp": "Natur",
+      "u": 33,
+      "em": "🔥",
+      "s": [
+        "Das Feuer ist heiß.",
+        "The fire is hot.",
+        "Feuer"
+      ]
+    },
+    {
+      "id": "b224",
+      "t": "n",
+      "art": "der",
+      "de": "Stern",
+      "en": "star",
+      "lv": "A1",
+      "tp": "Natur",
+      "u": 33,
+      "em": "⭐",
+      "s": [
+        "Der Stern ist schön.",
+        "The star is beautiful.",
+        "Stern"
+      ]
+    },
+    {
+      "id": "b225",
+      "t": "n",
+      "art": "der",
+      "de": "Garten",
+      "en": "garden",
+      "lv": "A1",
+      "tp": "Natur",
+      "u": 33,
+      "em": "🏡",
+      "s": [
+        "Der Garten ist klein.",
+        "The garden is small.",
+        "Garten"
+      ]
+    },
+    {
+      "id": "b226",
+      "t": "n",
+      "art": "das",
+      "de": "Gras",
+      "en": "grass",
+      "lv": "A1",
+      "tp": "Natur",
+      "u": 33,
+      "em": "🌿",
+      "s": [
+        "Das Gras ist nass.",
+        "The grass is wet.",
+        "Gras"
+      ]
+    },
+    {
+      "id": "b227",
+      "t": "a",
+      "de": "hell",
+      "en": "bright, light",
+      "lv": "A1",
+      "tp": "Natur",
+      "u": 33,
+      "em": "🔆",
+      "s": [
+        "Der Mond ist hell.",
+        "The moon is bright.",
+        "hell"
+      ]
+    },
+    {
+      "id": "b228",
+      "t": "a",
+      "de": "dunkel",
+      "en": "dark",
+      "lv": "A1",
+      "tp": "Natur",
+      "u": 33,
+      "em": "🌑",
+      "s": [
+        "Der Wald ist dunkel.",
+        "The forest is dark.",
+        "dunkel"
+      ]
+    },
+    {
+      "id": "b229",
+      "t": "n",
+      "art": "der",
+      "de": "Koch",
+      "en": "cook, chef",
+      "lv": "A1",
+      "tp": "Berufe",
+      "u": 34,
+      "em": "👨‍🍳",
+      "s": [
+        "Der Koch macht Suppe.",
+        "The cook is making soup.",
+        "Koch"
+      ]
+    },
+    {
+      "id": "b230",
+      "t": "n",
+      "art": "der",
+      "de": "Bäcker",
+      "en": "baker",
+      "lv": "A1",
+      "tp": "Berufe",
+      "u": 34,
+      "em": "🥖",
+      "s": [
+        "Der Bäcker macht Brot.",
+        "The baker is making bread.",
+        "Bäcker"
+      ]
+    },
+    {
+      "id": "b231",
+      "t": "n",
+      "art": "der",
+      "de": "Polizist",
+      "en": "police officer",
+      "lv": "A1",
+      "tp": "Berufe",
+      "u": 34,
+      "em": "👮",
+      "s": [
+        "Der Polizist ist müde.",
+        "The police officer is tired.",
+        "Polizist"
+      ]
+    },
+    {
+      "id": "b232",
+      "t": "n",
+      "art": "der",
+      "de": "Kellner",
+      "en": "waiter",
+      "lv": "A1",
+      "tp": "Berufe",
+      "u": 34,
+      "em": "🤵",
+      "s": [
+        "Der Kellner ist nett.",
+        "The waiter is nice.",
+        "Kellner"
+      ]
+    },
+    {
+      "id": "b233",
+      "t": "n",
+      "art": "der",
+      "de": "Verkäufer",
+      "en": "shop assistant",
+      "lv": "A1",
+      "tp": "Berufe",
+      "u": 34,
+      "s": [
+        "Der Verkäufer ist jung.",
+        "The shop assistant is young.",
+        "Verkäufer"
+      ]
+    },
+    {
+      "id": "b234",
+      "t": "a",
+      "de": "jung",
+      "en": "young",
+      "lv": "A1",
+      "tp": "Berufe",
+      "u": 34,
+      "em": "👶",
+      "s": [
+        "Meine Mutter ist jung.",
+        "My mother is young.",
+        "jung"
+      ]
+    },
+    {
+      "id": "b235",
+      "t": "a",
+      "de": "richtig",
+      "en": "right, correct",
+      "lv": "A1",
+      "tp": "Berufe",
+      "u": 34,
+      "em": "✔️",
+      "s": [
+        "Das ist richtig.",
+        "That is right.",
+        "richtig"
+      ]
+    },
+    {
+      "id": "b236",
+      "t": "a",
+      "de": "falsch",
+      "en": "wrong",
+      "lv": "A1",
+      "tp": "Berufe",
+      "u": 34,
+      "em": "❌",
+      "s": [
+        "Das ist falsch.",
+        "That is wrong.",
+        "falsch"
+      ]
     }
   ]
 }
