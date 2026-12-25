@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- App icon: a neon ä whose two dots are lit windows (pink = die, blue = der).
+       Source for icon-*.png; the maskable one is drawn at scale(1) to stay in the safe circle. -->
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#04141B"/><stop offset="1" stop-color="#0F4450"/>
+    </linearGradient>
+    <filter id="blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="20"/></filter>
+    <g id="mark" stroke-linecap="round" fill="none">
+      <g stroke="#FFD91A" stroke-width="58"><circle cx="238" cy="314" r="84"/><path d="M322 230v168"/></g>
+      <rect x="166" y="96" width="70" height="74" rx="13" fill="#FF74B8"/>
+      <rect x="281" y="96" width="70" height="74" rx="13" fill="#5CC4FF"/>
+    </g>
+  </defs>
+  <rect width="512" height="512" fill="url(#sky)"/>
+  <g transform="translate(256 256) scale(1.1) translate(-252 -262)">
+    <use href="#mark" filter="url(#blur)" opacity=".65"/>
+    <use href="#mark"/>
+    <g fill="none" stroke="#FFF7C4" stroke-width="12" stroke-linecap="round">
+      <path d="M291 249A84 84 0 1 0 291 379"/><path d="M322 236v156"/>
+    </g>
+  </g>
+</svg>
