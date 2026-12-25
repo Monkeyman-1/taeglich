@@ -55,6 +55,7 @@ input{font:inherit}
 .active\:translate-y-px:active{transform:translateY(1px)}
 .feed-scroll{height:100%;overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior:contain;scrollbar-width:none}
 .feed-scroll::-webkit-scrollbar{display:none}
+.feed-hold{animation:feedhold linear both}@keyframes feedhold{from{width:0}to{width:100%}}
 .feed-card{height:100%;scroll-snap-align:start;scroll-snap-stop:always}
 @keyframes feedPop{0%{transform:scale(.4)}60%{transform:scale(1.15)}100%{transform:scale(1)}}
 .feed-pop{animation:feedPop 420ms ease-out}
@@ -1133,8 +1134,8 @@ function tipReady(tip, save, open) {
 }
 // a lesson the learner is still shaky on comes back before a new one starts;
 // solid ones return as a check after a week
-function pickTip(save, open) {
-  const ready = TIPS.filter(t => tipReady(t, save, open));
+function pickTip(save, open, skip) {
+  const ready = TIPS.filter(t => tipReady(t, save, open) && !(skip && skip(t)));
   const st = t => tipState(save, t.id);
   const shaky = ready.filter(t => st(t).views && !tipSolid(st(t))).sort((a, b) => st(a).last - st(b).last);
   const fresh = ready.filter(t => !st(t).views);
@@ -1142,6 +1143,11 @@ function pickTip(save, open) {
   if (shaky.length && (shaky.length >= 3 || !fresh.length || Date.now() - st(shaky[0]).last > DAY / 2)) return shaky[0];
   return fresh[0] || shaky[0] || old[0] || null;
 }
+// lessons and the feed keep one record per rule, so what sits in one is done in the other
+const tipAnswered = (save, id, ok, now) => {
+  const st = tipState(save, id);
+  return { ...save.tips, [id]: { views: st.views + 1, last: now, recent: st.recent.concat(ok ? 1 : 0).slice(-8) } };
+};
 // the reason behind an article, so a miss teaches something
 function genderWhy(it) {
   const w = it.de;
@@ -2414,8 +2420,7 @@ function App() {
       }
       let tips = s.tips;
       if (step.tip && !step.comeback) {
-        const st = tipState(s, step.tip.id);
-        tips = { ...tips, [step.tip.id]: { views: st.views + 1, last: now, recent: st.recent.concat(grade > 0 ? 1 : 0).slice(-8) } };
+        tips = tipAnswered(s, step.tip.id, grade > 0, now);
       }
       const word = step.item && !step.skip && LEARN_ITEMS.includes(step.item);
       return {
@@ -5482,15 +5487,20 @@ function shuffleArr(arr) {
      first is the point, and the answer follows straight away.
    - A wrong answer shows the right one and comes back twice, in other forms.
    - It leans towards the card types this person actually answers.
-   - Every round ends. The end card is a real stopping point with an open
-     question that is answered at the start of the next round.
+   - It never ends. The learner asked for that, so there is no end card: bottles come
+     every FEED_TANK answers, new words wait while many are shaky, and a repeat is
+     at least FEED_GAP cards away.
+   - Rules hold for a few seconds before they can be swiped, the first time only. He
+     asked for that too, and for no wait on the fun facts.
    - A fact is read first and comes back a few cards later as true or false.
    - The raccoon only ever takes words that were answered wrong before.
    Progress lives in save.feed and counts for half: see feedCredit(). Tapping the right
    option is easier than typing a word, so it must not push a card weeks ahead. */
 let FACTS = []; // things worth knowing, from vocab.json
-const FEED_ROUND = 15; // cards per round, before the end card
-const FEED_HEAD_START = 2; // ring segments already filled when a round starts
+const FEED_ROUND = 15; // cards in a stretch; each stretch gets its own mix, nothing marks where one ends
+const FEED_GAP = 60; // cards before the same fact, riddle or rule may return in one visit
+const FEED_TANK = 10; // answers for a few bottles
+const FEED_SHAKY = 12; // no new words while this many are still unsure
 const FEED_NEW_PER_ROUND = 4;
 const FEED_XP = 4;
 const FEED_FACTS_PER_ROUND = 4;
@@ -5502,9 +5512,10 @@ const BLANK_FEED = {
   w: {}, // itemId -> { n shown, r right, x wrong, t last seen }
   fmt: {}, // card type -> { s shown, a answered }
   hooks: {}, // riddle id -> last seen
-  rules: {}, // rule id -> times seen
+  rules: {}, // tip id -> times shown here
   facts: {}, // fact id -> { n shown, r right in a row, t last seen }
-  cliff: null, // riddle left open at the end of the last round
+  cliff: null, // riddle left open for the next visit, shown on the home screen
+  tank: { n: 0, ok: 0 }, // answers since the last bottles
   dry: 0, // correct answers since the last bonus
   rounds: 0
 };
@@ -5531,20 +5542,23 @@ const FEED_HOOKS = [
   { id: "h18", pic: "🔠", q: "Why does German Have Capitals in odd Places?", o: ["They mark nouns", "They mark stress", "Old-fashioned style"], a: 0, de: "der Hund, das Brot", why: "Every noun gets a capital. Spot one and you've found a thing." }
 ];
 
-// `match` picks real words from the list to practise the rule on, so new
-// vocabulary joins in without any change here.
-const FEED_RULES = [
-  { id: "r1", art: "die", title: "-ung is die", body: "Words with the ending -ung are die. No guessing needed.", ex: ["die Wohnung", "die Rechnung", "die Zeitung"], match: it => it.art === "die" && /ung$/.test(it.de) },
-  { id: "r2", art: "die", title: "Ends in -e? Try die", body: "Most things ending in -e are die. A few break the rule, but it's your best bet.", ex: ["die Straße", "die Woche", "die Küche"], match: it => it.art === "die" && /e$/.test(it.de) },
-  { id: "r3", art: "der", title: "Days are der", body: "Days, months and seasons are der. So are the times of day Morgen and Abend.", ex: ["der Montag", "der Sommer", "der Abend"], match: it => /^(Tag|Morgen|Abend|Montag|Sommer|Winter)$/.test(it.de) },
-  { id: "r4", art: "das", title: "-chen is das", body: "Add -chen and anything becomes small and cute. It also always becomes das.", ex: ["das Mädchen", "das Brötchen", "das Hündchen"], match: it => it.art === "das" && /chen$/.test(it.de) },
-  { id: "r5", art: "das", title: "Verb turned thing? das", body: "Take a verb, give it a capital, and it's a das word.", ex: ["essen → das Essen", "leben → das Leben", "lesen → das Lesen"], match: it => /^(Essen|Leben|Lesen)$/.test(it.de) }
-];
-const feedRuleFor = it => it.t === "n" ? FEED_RULES.find(r => r.art === it.art && r.match(it)) : null;
-
 const openFacts = save => {
   const open = openTiers(save);
   return FACTS.filter(f => open[f.lv + "-1"]);
+};
+const tipAsk = (tip, not, again) => {
+  const q = randomOf(tip.q.filter(x => x !== not)) || tip.q[0];
+  return { type: "ask", tip, q, opts: shuffleArr(q.opts), again };
+};
+// how long a rule stays put, by how much there is to read
+const feedHold = (card, save) => {
+  const feed = feedOf(save);
+  if (card.type === "rule") {
+    if (feed.rules[card.tip.id] || tipState(save, card.tip.id).views) return 0;
+    return Math.min(7000, 1500 + 170 * (card.tip.title + " " + card.tip.lines.join(" ") + " " + card.tip.ex.map(x => x[0]).join(" ")).split(" ").length);
+  }
+  if (card.type === "fact" && card.fact.k === "gram" && !feed.facts[card.fact.id]) return Math.min(6000, 1200 + 180 * card.fact.t.split(" ").length);
+  return 0;
 };
 const factCard = (fact, again) => {
   const truth = Math.random() < 0.5;
@@ -5634,35 +5648,31 @@ const feedNextForm = (it, not) => {
 function feedMakeCard(n, save, run) {
   const feed = feedOf(save);
   const now = Date.now();
-  const slot = n % (FEED_ROUND + 1);
+  const slot = n % FEED_ROUND;
+  const rested = id => run.used[id] === undefined || n - run.used[id] >= FEED_GAP;
   const wrap = card => ({ ...card, key: n, slot });
   if (slot === 0) {
     run.fresh = 0;
     run.hooks = 0;
     run.facts = 0;
     run.recalls = 0;
+    run.rules = 0;
     run.played = {};
-    const open = FEED_HOOKS.find(h => h.id === run.cliff);
+    const open = n === 0 && FEED_HOOKS.find(h => h.id === run.cliff);
     if (open) {
-      run.used[open.id] = true;
+      run.used[open.id] = n;
       run.last = "hook";
       return wrap({ type: "hook", hook: open, promised: true });
     }
   }
   const freshHooks = () => {
-    const free = FEED_HOOKS.filter(h => !run.used[h.id] && h.id !== run.cliff);
+    const free = FEED_HOOKS.filter(h => rested(h.id) && h.id !== run.next);
     const unseen = free.filter(h => !feed.hooks[h.id]);
     return unseen.length ? unseen : free.sort((a, b) => feed.hooks[a.id] - feed.hooks[b.id]).slice(0, 4);
   };
-  if (slot === FEED_ROUND) {
-    const hooks = freshHooks();
-    const cliff = hooks.length ? randomOf(hooks) : null;
-    run.cliff = cliff && cliff.id;
-    return wrap({ type: "end", hook: cliff });
-  }
   if (FEED_GAME_SLOTS.includes(slot)) {
     // starts with a different game each round; one that lacks words gives way to the next
-    const from = feed.rounds + FEED_GAME_SLOTS.indexOf(slot);
+    const from = Math.floor(n / FEED_ROUND) + feed.rounds + FEED_GAME_SLOTS.indexOf(slot);
     for (let k = 0; k < FEED_GAMES.length; k++) {
       const made = feedGameCard(FEED_GAMES[(from + k) % FEED_GAMES.length], save, run);
       if (!made) continue;
@@ -5671,9 +5681,14 @@ function feedMakeCard(n, save, run) {
       return wrap(made);
     }
   }
-  const due = run.pending.findIndex(p => p.at <= n && (p.fact || p.itemId !== run.lastItem));
+  const due = run.pending.findIndex(p => p.at <= n && (!p.itemId || p.itemId !== run.lastItem));
   if (due >= 0) {
     const p = run.pending.splice(due, 1)[0];
+    if (p.tip) {
+      run.last = "ask";
+      run.lastItem = null;
+      return wrap(tipAsk(p.tip, p.not, p.again));
+    }
     if (p.fact) {
       run.last = "tf";
       run.lastItem = null;
@@ -5686,25 +5701,27 @@ function feedMakeCard(n, save, run) {
   }
   const words = feedWordPool(save);
   // words learned elsewhere are not news here
-  const news = words.filter(it => !feed.w[it.id] && !run.used[it.id] && known(it, save) < 0.4);
-  const old = feedReviewPool(feed, now).filter(id => !run.used[id] && known(ITEM_BY_ID[id], save) < 0.7);
+  const news = words.filter(it => !feed.w[it.id] && run.used[it.id] === undefined && known(it, save) < 0.4);
+  const old = feedReviewPool(feed, now).filter(id => rested(id) && known(ITEM_BY_ID[id], save) < 0.7);
   const hooks = freshHooks();
   // answered / shown, smoothed, so one skipped card can't bury a type for good
   const taste = type => {
     const f = feed.fmt[type] || { s: 0, a: 0 };
     return 0.4 + (f.a + 2) / (f.s + 3);
   };
-  const facts = openFacts(save).filter(f => !run.used[f.id]);
+  const facts = openFacts(save).filter(f => rested(f.id));
   const newFacts = facts.filter(f => !feed.facts[f.id] && f.k !== run.factKind);
-  // seen on another visit and not yet answered right twice
-  const oldFacts = facts.filter(f => feed.facts[f.id] && feed.facts[f.id].r < 2).sort((a, b) => feed.facts[a.id].t - feed.facts[b.id].t);
+  // facts seen before come back as a question: those not yet right twice first, then the oldest
+  const oldFacts = facts.filter(f => feed.facts[f.id]).sort((a, b) => (feed.facts[a.id].r > 1) - (feed.facts[b.id].r > 1) || feed.facts[a.id].t - feed.facts[b.id].t);
+  const shaky = Object.values(feed.w).filter(w => w.n && w.r < 2).length + run.fresh;
+  const tip = pickTip(save, openTiers(save), t => !rested(t.id));
   const choices = [];
   if (newFacts.length && run.facts < FEED_FACTS_PER_ROUND && run.last !== "fact") choices.push(["fact", 6]);
   if (oldFacts.length && run.recalls < (newFacts.length ? 1 : 3) && run.last !== "tf") choices.push(["recall", 1.2]);
-  if (news.length && run.fresh < FEED_NEW_PER_ROUND) choices.push(["word", 3]);
+  if (news.length && run.fresh < FEED_NEW_PER_ROUND && shaky < FEED_SHAKY) choices.push(["word", 3]);
   if (old.length) choices.push(["review", 2.5]);
   if (hooks.length && run.hooks < 3 && run.last !== "hook") choices.push(["hook", (n === 0 ? 50 : 1.2) * taste("hook")]);
-  if (run.last !== "rule" && slot > 2 && !run.rule) choices.push(["rule", 1]);
+  if (tip && run.last !== "rule" && run.last !== "ask" && run.rules < 2 && n > 1) choices.push(["rule", 3]);
   if (!choices.length) choices.push(["free", 1]);
   let type = pickWeighted(choices);
   run.last = type;
@@ -5714,7 +5731,7 @@ function feedMakeCard(n, save, run) {
     const kind = randomOf(kinds);
     // easiest first, with a little shuffle; the kinds take turns
     const fact = randomOf(newFacts.filter(f => f.k === kind).sort((a, b) => USED_LEVELS.indexOf(a.lv) - USED_LEVELS.indexOf(b.lv)).slice(0, 6));
-    run.used[fact.id] = true;
+    run.used[fact.id] = n;
     run.factKind = kind;
     run.facts += 1;
     run.pending.push({ at: n + 3 + Math.floor(Math.random() * 3), fact });
@@ -5722,30 +5739,32 @@ function feedMakeCard(n, save, run) {
   }
   if (type === "recall") {
     const fact = randomOf(oldFacts.slice(0, 5));
-    run.used[fact.id] = true;
+    run.used[fact.id] = n;
     run.recalls += 1;
     run.last = "tf";
     return wrap(factCard(fact));
   }
   if (type === "hook") {
     const hook = randomOf(hooks);
-    run.used[hook.id] = true;
+    run.used[hook.id] = n;
     run.hooks += 1;
     return wrap({ type, hook });
   }
   if (type === "rule") {
-    run.rule = true;
-    const rule = FEED_RULES.slice().sort((a, b) => (feed.rules[a.id] || 0) - (feed.rules[b.id] || 0))[0];
-    // straight on to using it, with a word the rule explains
-    const fits = LEARN_ITEMS.filter(it => it.t === "n" && rule.match(it));
-    const word = randomOf(fits.filter(it => it.lv === USED_LEVELS[0])) || fits[0];
-    if (word) run.pending.push({ at: n + 1, itemId: word.id, form: "art" });
-    return wrap({ type, rule });
+    run.rules += 1;
+    run.used[tip.id] = n;
+    // after two looks the question comes first, and the rule again only after a miss
+    if (tipState(save, tip.id).views >= 3) {
+      run.last = "ask";
+      return wrap(tipAsk(tip));
+    }
+    run.pending.push({ at: n + 3 + Math.floor(Math.random() * 2), tip }, { at: n + 9, tip });
+    return wrap({ type, tip });
   }
   if (type === "word") {
     // a little shuffle among the next few, so the order isn't a fixed list
     const it = randomOf(news.slice(0, 5));
-    run.used[it.id] = true;
+    run.used[it.id] = n;
     run.fresh += 1;
     run.lastItem = it.id;
     const first = feedNextForm(it, "spell");
@@ -5754,8 +5773,8 @@ function feedMakeCard(n, save, run) {
     return wrap({ type, itemId: it.id });
   }
   // review, or free play once everything open has been used in this visit
-  const id = type === "review" ? randomOf(old.slice(0, 4)) : randomOf(words).id;
-  run.used[id] = true;
+  const id = type === "review" ? randomOf(old.slice(0, 4)) : (randomOf(words.filter(it => rested(it.id))) || randomOf(words)).id;
+  run.used[id] = n;
   run.lastItem = id;
   const it = ITEM_BY_ID[id];
   const form = pickWeighted(FEED_FORMS.filter(f => feedFormOk(it, f)).map(f => [f, taste(f) * (f === "spell" ? 1.6 : f === "art" ? 0.5 : 1)]));
@@ -5775,7 +5794,7 @@ const feedShade = (color, pct) => "color-mix(in oklab, " + color + " calc(" + pc
 // blends, and a noun's card turns its gender colour once the article is known.
 const feedBlend = (a, b) => "color-mix(in oklab, " + a + ", " + b + ")";
 const FEED_GAME_TONE = { raid: feedBlend(C.bad, C.warn), lights: feedBlend(C.der, C.ok), flash: feedBlend(C.die, C.warn) };
-const FEED_TONE = { word: C.signal, hook: C.warn, end: C.signal, fact: feedBlend(C.das, C.warn), tf: feedBlend(C.die, C.signal), spell: feedBlend(C.der, C.das), pick: feedBlend(C.der, C.die), say: feedBlend(C.der, C.die), art: C.signal };
+const FEED_TONE = { word: C.signal, hook: C.warn, rule: feedBlend(C.das, C.der), ask: feedBlend(C.das, C.der), fact: feedBlend(C.das, C.warn), tf: feedBlend(C.die, C.signal), spell: feedBlend(C.der, C.das), pick: feedBlend(C.der, C.die), say: feedBlend(C.der, C.die), art: C.signal };
 function FeedOptions({ opts, right, picked, onPick, label }) {
   const e = React.createElement;
   return e("div", { className: "flex flex-col gap-2 w-full", style: { marginTop: "min(24px, 2.6vh)" } }, opts.map(o => {
@@ -5942,17 +5961,17 @@ function FeedFlash({ card, answer, onDone, sound }) {
 const FACT_LABEL = { land: "Deutschland · about Germany", word: "Komische Wörter · odd words", satz: "Das sagt man so · people say this", gram: "So geht Deutsch · how German works" };
 const FEED_GAME_VIEWS = { raid: FeedRaid, lights: FeedLights, flash: FeedFlash };
 
-function FeedCard({ card, answer, onAnswer, onMore, onHome, speak, sound, stats }) {
+function FeedCard({ card, answer, onAnswer, speak, sound }) {
   const e = React.createElement;
   const it = card.itemId ? ITEM_BY_ID[card.itemId] : null;
   const articleShown = it && it.t === "n" && (answer || card.type === "word" || card.type === "pick");
-  const tone = articleShown ? GCOL[it.art] : card.rule ? GCOL[card.rule.art] : card.game ? FEED_GAME_TONE[card.game] : FEED_TONE[card.type];
+  const tone = articleShown ? GCOL[it.art] : card.game ? FEED_GAME_TONE[card.game] : FEED_TONE[card.type];
   const pic = card.hook ? card.hook.pic : card.fact ? card.fact.pic : it ? it.em : null;
   const label = {
     word: "Neues Wort · new word", pick: "Was heißt das? · what is it?", say: "Auf Deutsch? · in German?",
     spell: "Buchstabiere · spell it", art: "der, die, das?", hook: card.promised ? "Die Auflösung · you wanted to know" : "Rate mal · take a guess",
     fact: card.fact && FACT_LABEL[card.fact.k], tf: "Stimmt das? · true or not?",
-    rule: "Kurz gemerkt · quick rule", game: { raid: "Waschbär-Alarm · raccoon raid", lights: "Stromausfall · power cut", flash: "Blitzrunde · four quick ones" }[card.game], end: "Runde geschafft · round done"
+    rule: "Kurz gemerkt · quick rule", ask: "Weißt du's noch? · remember the rule?", game: { raid: "Waschbär-Alarm · raccoon raid", lights: "Stromausfall · power cut", flash: "Blitzrunde · four quick ones" }[card.game]
   }[card.type];
   const big = text => e("div", { style: { fontFamily: SERIF, fontSize: text.length > 14 ? 34 : 46, lineHeight: 1.12, overflowWrap: "anywhere" } }, text);
   const picture = size => pic && e("div", { "aria-hidden": true, style: { fontSize: "min(" + size + "px, " + (answer ? 9 : 13) + "vh)", lineHeight: 1.1, marginBottom: 12 } }, pic);
@@ -5974,7 +5993,7 @@ function FeedCard({ card, answer, onAnswer, onMore, onHome, speak, sound, stats 
   } else if (card.type === "word") {
     body = [picture(92), big(fullDe(it)), e("div", { style: { fontSize: 21, marginTop: 10 } }, it.en),
       it.s && e("div", { style: { marginTop: 22, fontSize: 16, lineHeight: 1.5 } }, it.s[0], e("div", { style: { opacity: 0.75, fontSize: 14 } }, it.s[1])),
-      it.t === "n" && e("div", { style: { marginTop: 18, fontSize: 14, opacity: 0.9 } }, feedRuleFor(it) ? "💡 " + feedRuleFor(it).title : it.art + " words always get this colour."),
+      it.t === "n" && e("div", { style: { marginTop: 18, fontSize: 14, opacity: 0.9 } }, "💡 " + genderWhy(it)),
       say(fullDe(it))];
   } else if (card.type === "pick") {
     body = [big(fullDe(it)), e(FeedOptions, { opts: card.opts, right: it.en, picked: answer && answer.pick, onPick: o => onAnswer(o === it.en, o) })];
@@ -5990,30 +6009,26 @@ function FeedCard({ card, answer, onAnswer, onMore, onHome, speak, sound, stats 
     body = [picture(84), e("div", { style: { fontFamily: SERIF, fontSize: 29, lineHeight: 1.25 } }, h.q),
       e(FeedOptions, { opts: h.o, right: h.o[h.a], picked: answer && answer.pick, onPick: o => onAnswer(o === h.o[h.a], o) })];
   } else if (card.type === "rule") {
-    const r = card.rule;
-    body = [big(r.title), e("div", { style: { fontSize: 18, lineHeight: 1.5, marginTop: 16 } }, r.body),
-      e("div", { className: "flex flex-col gap-2", style: { marginTop: 22 } }, r.ex.map(x => e("button", { key: x, onClick: () => speak(x.split("→").pop().trim()), className: "rounded-xl px-4 py-3 text-left", style: { background: "color-mix(in oklab, " + C.onfeed + " 14%, transparent)", border: "1px solid color-mix(in oklab, " + C.onfeed + " 30%, transparent)", fontSize: 18, fontWeight: 600 } }, "🔊 " + x)))];
-  } else {
-    body = [big(stats.right * 2 > stats.asked ? stats.right + " von " + stats.asked + " richtig" : "Geschafft!"),
-      e("div", { style: { fontSize: 17, lineHeight: 1.5, marginTop: 12 } }, "You've met " + stats.met + (stats.met === 1 ? " word" : " words") + " here so far, and " + stats.stuck + (stats.stuck === 1 ? " is" : " are") + " sticking."),
-      e("div", { style: { fontSize: 17, lineHeight: 1.5, marginTop: 6 } }, "Facts found: " + stats.facts + " of " + FACTS.length + "."),
-      card.hook && e("div", { className: "rounded-xl p-5", style: { marginTop: 26, background: feedShade(C.warn, 80) } },
-        e(Eyebrow, { color: C.onfeed }, "Als Nächstes · next time"),
-        e("div", { style: { fontFamily: SERIF, fontSize: 22, lineHeight: 1.3, marginTop: 8 } }, card.hook.pic + " " + card.hook.q)),
-      e("div", { className: "flex gap-2", style: { marginTop: 26 } },
-        e("button", { onClick: onHome, className: "flex-1 rounded-xl py-4", style: { border: "1px solid " + C.onfeed, fontWeight: 600 } }, "Done"),
-        e("button", { onClick: onMore, className: "flex-1 rounded-xl py-4", style: { background: C.onfeed, color: C.feedbase, fontWeight: 700 } }, "One more"))];
+    const t = card.tip;
+    // the gender colours would sink into the card's own, so the articles sit on small chips
+    const chips = text => text.split(/(\b(?:der|die|das)\b)/u).map((x, k) => k % 2 ? e("span", { key: k, style: { background: GCOL[x], color: C.ink, borderRadius: 6, padding: "0 6px" } }, x) : x);
+    body = [e("div", { style: { fontFamily: SERIF, fontSize: 32, lineHeight: 1.15 } }, t.title),
+      t.lines.map((l, k) => e("div", { key: k, style: { fontSize: 17, lineHeight: 1.4, marginTop: 10 } }, l)),
+      e("div", { className: "flex flex-col gap-2", style: { marginTop: "min(18px, 2vh)" } }, t.ex.map(([de, en]) => e("button", { key: de, onClick: () => speak(de.replace(/[→·…]/g, ",")), className: "rounded-xl px-4 py-2 text-left", style: { background: "color-mix(in oklab, " + C.onfeed + " 14%, transparent)", border: "1px solid color-mix(in oklab, " + C.onfeed + " 30%, transparent)", lineHeight: 1.3 } }, e("div", { lang: "de", style: { fontSize: 18, fontWeight: 700 } }, chips(de)), e("div", { style: { fontSize: 14, opacity: 0.8 } }, en))))];
+  } else if (card.type === "ask") {
+    const q = card.q;
+    body = [e("div", { lang: "de", style: { fontFamily: SERIF, fontSize: 32, lineHeight: 1.25 } }, answer ? q.de.replace("___", q.ans) : q.de), e("div", { style: { opacity: 0.8, marginTop: 8 } }, q.en),
+      e(FeedOptions, { opts: card.opts, right: q.ans, picked: answer && answer.pick, onPick: o => onAnswer(o === q.ans, o) })];
   }
-  const rule = it && card.type === "art" ? feedRuleFor(it) : null;
-  const why = card.fact ? card.fact.t : card.type === "hook" ? card.hook.de + ". " + card.hook.why
-    : it && it.t === "n" ? fullDe(it) + " · " + it.en + (rule ? ". " + rule.body : "")
+  const why = card.fact ? card.fact.t : card.tip ? card.tip.lines.join(" ") : card.type === "hook" ? card.hook.de + ". " + card.hook.why
+    : it && it.t === "n" ? fullDe(it) + " · " + it.en + (card.type === "art" ? ". " + genderWhy(it) : "")
     : it ? it.de + " · " + it.en : "";
   return e("div", { className: "flex flex-col justify-center", style: { height: "100%", padding: "76px 24px 60px", color: C.onfeed, background: "linear-gradient(165deg, " + feedShade(tone, 92) + " 0%, " + feedShade(tone, 42) + " 100%)", overflow: "hidden" } },
     e(Eyebrow, { color: C.onfeed }, card.again ? "Nochmal, anders · once more, a new way" : label),
     e("div", { style: { marginTop: 18 } }, ...body),
     answer && e("div", { role: "status", style: { marginTop: 20, fontSize: 16, lineHeight: 1.5 } },
       e("strong", null, answer.ok ? "Richtig! " : "Fast. "), why,
-      answer.bonus > 0 && e("div", { className: "feed-pop", style: { marginTop: 12, display: "inline-block", padding: "9px 16px", borderRadius: 99, background: C.onfeed, color: C.feedbase, fontWeight: 800 } }, "🎁 Bonus! +" + answer.bonus + " XP")));
+      (answer.bonus > 0 || answer.pfand > 0) && e("div", null, e("div", { className: "feed-pop", style: { marginTop: 10, display: "inline-block", padding: "7px 16px", borderRadius: 99, background: C.onfeed, color: C.feedbase, fontWeight: 800 } }, [answer.bonus > 0 && "🎁 Bonus! +" + answer.bonus + " XP", answer.pfand > 0 && "🍾 +" + answer.pfand].filter(Boolean).join("  ")))));
 }
 function Feed({ save, commit, onExit, speak, sound }) {
   const e = React.createElement;
@@ -6024,7 +6039,10 @@ function Feed({ save, commit, onExit, speak, sound }) {
   const run = useRef(null);
   const [cards, setCards] = useState(() => {
     const feed = feedOf(save);
-    run.current = { pending: [], used: {}, played: {}, cliff: feed.cliff, fresh: 0, hooks: 0, facts: 0, recalls: 0, factKind: null, rule: false, last: null, lastItem: null, counted: {} };
+    run.current = { pending: [], used: {}, played: {}, cliff: feed.cliff, fresh: 0, hooks: 0, facts: 0, recalls: 0, rules: 0, factKind: null, last: null, lastItem: null, counted: {} };
+    // the riddle for next time is set aside now, since there is no last card to do it on
+    const later = FEED_HOOKS.filter(h => h.id !== feed.cliff).sort((a, b) => (feed.hooks[a.id] || 0) - (feed.hooks[b.id] || 0));
+    run.current.next = later[Math.floor(Math.random() * 3)].id;
     return [0, 1, 2].map(n => feedMakeCard(n, save, run.current));
   });
   const [at, setAt] = useState(0);
@@ -6039,11 +6057,21 @@ function Feed({ save, commit, onExit, speak, sound }) {
     if (cards.length > at + 2) return;
     const more = [];
     for (let n = cards.length; n <= at + 2; n++) {
-      if (n % (FEED_ROUND + 1) === 0) run.current.rule = false;
       more.push(feedMakeCard(n, saveNow.current, run.current));
     }
     setCards(cs => cs.concat(more));
   }, [at, cards.length]);
+
+  // a rule holds: nothing exists below it yet, so there is nothing to swipe to
+  const [held, setHeld] = useState(null);
+  const holding = held && held.at === at && !held.done;
+  useEffect(() => {
+    const ms = held && held.at === at ? 0 : feedHold(card, saveNow.current);
+    if (!ms) return;
+    setHeld({ at, ms });
+    const t = setTimeout(() => setHeld({ at, ms, done: true }), ms);
+    return () => clearTimeout(t);
+  }, [at]);
 
   // arriving on a card: note that it was shown, and read new words aloud
   useEffect(() => {
@@ -6060,21 +6088,12 @@ function Feed({ save, commit, onExit, speak, sound }) {
         next.w = { ...f.w, [card.itemId]: { ...w, n: w.n + 1, t: now } };
       }
       if (card.type === "fact") next.facts = { ...f.facts, [card.fact.id]: { n: 1, r: 0, t: now } };
-      if (card.type === "rule") next.rules = { ...f.rules, [card.rule.id]: (f.rules[card.rule.id] || 0) + 1 };
+      if (card.type === "rule") next.rules = { ...f.rules, [card.tip.id]: (f.rules[card.tip.id] || 0) + 1 };
       if (card.type === "hook") {
         next.hooks = { ...f.hooks, [card.hook.id]: now };
         if (card.promised) next.cliff = null;
       }
-      if (card.type === "end") {
-        next.rounds = f.rounds + 1;
-        next.cliff = card.hook ? card.hook.id : null;
-        // answers earn bottles, swiping past does not
-        const said = cards.slice(Math.max(0, at - FEED_ROUND), at).map(c => answers[c.key]).filter(Boolean);
-        if (said.length >= 4) {
-          const goal = said.filter(a => a.ok).length / said.length >= 0.75;
-          return { ...s, feed: next, shop: { ...s.shop, pfand: s.shop.pfand + (goal ? 5 : 3) } };
-        }
-      }
+      if (!next.cliff) next.cliff = run.current.next;
       return { ...s, feed: next };
     });
     if (card.type === "word" && save.soundOn) speak(fullDe(ITEM_BY_ID[card.itemId]));
@@ -6089,7 +6108,11 @@ function Feed({ save, commit, onExit, speak, sound }) {
     if (answers[card.key]) return;
     const bonus = ok ? feedBonus(feedOf(save).dry) : 0;
     const now = Date.now();
-    setAnswers(a => ({ ...a, [card.key]: { ok, pick, bonus } }));
+    // bottles come along the way: a few every FEED_TANK answers, never for swiping
+    const was = feedOf(save).tank;
+    const tank = { n: was.n + 1, ok: was.ok + (ok ? 1 : 0) };
+    const pfand = tank.n < FEED_TANK ? 0 : tank.ok / tank.n >= 0.75 ? 3 : 2;
+    setAnswers(a => ({ ...a, [card.key]: { ok, pick, bonus, pfand } }));
     setCombo(ok ? combo + 1 : 0);
     if (ok) sound.playSuccess(); // no buzzer here: a miss is part of learning
     if (card.itemId && !ok && !card.again) {
@@ -6099,12 +6122,13 @@ function Feed({ save, commit, onExit, speak, sound }) {
       p.push({ at: at + 3, itemId: it.id, form: first, again: true }, { at: at + 7, itemId: it.id, form: feedNextForm(it, first), again: true });
       run.current.pending = p;
     }
+    if (card.tip && !ok && !card.again) run.current.pending.push({ at: at + 3, tip: card.tip, not: card.q, again: true });
     if (card.fact && !ok && !card.again) run.current.pending.push({ at: at + 4, fact: card.fact, again: true });
     commit(s0 => {
       const s = touchDay(s0);
       const f = feedOf(s);
       const seen = f.fmt[card.type] || { s: 1, a: 0 };
-      const next = { ...f, dry: ok ? (bonus ? 0 : f.dry + 1) : f.dry, fmt: { ...f.fmt, [card.type]: { ...seen, a: seen.a + 1 } } };
+      const next = { ...f, tank: pfand ? { n: 0, ok: 0 } : tank, rounds: f.rounds + (pfand ? 1 : 0), dry: ok ? (bonus ? 0 : f.dry + 1) : f.dry, fmt: { ...f.fmt, [card.type]: { ...seen, a: seen.a + 1 } } };
       if (card.itemId) {
         const w = f.w[card.itemId] || { n: 0, r: 0, x: 0 };
         next.w = { ...f.w, [card.itemId]: { ...w, r: w.r + (ok ? 1 : 0), x: w.x + (ok ? 0 : 1), t: now } };
@@ -6118,6 +6142,8 @@ function Feed({ save, commit, onExit, speak, sound }) {
       const credit = card.itemId ? feedCredit(s, ITEM_BY_ID[card.itemId], ok, now) : { miss: marks ? feedMiss(s.miss, card, marks, ok) : s.miss };
       return {
         ...s, ...credit, feed: next,
+        shop: pfand ? { ...s.shop, pfand: s.shop.pfand + pfand } : s.shop,
+        tips: card.tip ? tipAnswered(s, card.tip.id, ok, now) : s.tips,
         skills: card.itemId && FEED_SKILL[card.type] ? recordSkills(s.skills, ITEM_BY_ID[card.itemId], FEED_SKILL[card.type], ok ? FEED_WEIGHT : 0) : (marks || []).reduce((all, [it, ks, right]) => recordSkills(all, it, ks.filter(k => skillsOf(it).includes(k)), right ? FEED_WEIGHT : 0), s.skills),
         xp: s.xp + ((ok ? FEED_XP : 0) + bonus) * xpFactor(s),
         hist: { ...s.hist, [day]: (s.hist[day] || 0) + 1 },
@@ -6126,16 +6152,9 @@ function Feed({ save, commit, onExit, speak, sound }) {
     });
     // a right answer glides on by itself; a wrong one waits to be read
     const still = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (ok && !still) glide.current = setTimeout(() => go(at + 1), bonus || card.type === "hook" ? 2600 : card.fact ? 3200 : 1500);
+    if (ok && !still) glide.current = setTimeout(() => go(at + 1), bonus || pfand || card.type === "hook" ? 2600 : card.fact || card.tip ? 3200 : 1500);
   }
-  const roundStart = at - card.slot;
-  const roundCards = cards.slice(roundStart, roundStart + FEED_ROUND);
-  const given = roundCards.map(c => answers[c.key]).filter(Boolean);
-  const feed = feedOf(save);
-  const words = Object.values(feed.w);
-  const stats = { asked: given.length, right: given.filter(a => a.ok).length, met: words.length, stuck: words.filter(w => w.r >= 2).length, facts: Object.keys(feed.facts).length };
-  const total = FEED_ROUND + FEED_HEAD_START;
-  const filled = Math.min(total, card.slot + FEED_HEAD_START);
+  const filled = feedOf(save).tank.n;
   return e("div", { style: { position: "fixed", inset: 0, zIndex: 20, background: C.feedbase } },
     e("div", { style: { position: "relative", maxWidth: 520, height: "100%", margin: "0 auto", color: C.onfeed } },
       e("div", {
@@ -6147,14 +6166,16 @@ function Feed({ save, commit, onExit, speak, sound }) {
             setAt(n);
           }
         }
-      }, cards.map((c, i) => e("section", { key: c.key, className: "feed-card", "aria-hidden": i !== at, inert: i !== at ? "" : undefined },
-        Math.abs(i - at) <= 2 && e(FeedCard, { card: c, answer: answers[c.key], onAnswer, onMore: () => go(at + 1), onHome: onExit, speak, sound, stats })))),
+      }, (holding ? cards.slice(0, at + 1) : cards).map((c, i) => e("section", { key: c.key, className: "feed-card", "aria-hidden": i !== at, inert: i !== at ? "" : undefined },
+        Math.abs(i - at) <= 2 && e(FeedCard, { card: c, answer: answers[c.key], onAnswer, speak, sound })))),
       e("div", { className: "flex items-center gap-3", style: { position: "absolute", top: "env(safe-area-inset-top)", left: 0, right: 0, padding: "16px 18px" } },
         e("button", { onClick: onExit, "aria-label": "Schließen · close", style: { fontSize: 20, width: 40, height: 40 } }, "✕"),
-        e("div", { className: "flex flex-1 gap-1", role: "progressbar", "aria-valuemin": 0, "aria-valuemax": total, "aria-valuenow": filled }, Array.from({ length: total }, (_, i) =>
-          e("div", { key: i, className: "flex-1", style: { height: 5, borderRadius: 9, background: C.onfeed, opacity: i < filled ? 1 : 0.28 } }))),
+        e("div", { className: "flex flex-1 gap-1", role: "progressbar", "aria-valuemin": 0, "aria-valuemax": FEED_TANK, "aria-valuenow": filled, "aria-label": "Answers until the next bottles" }, Array.from({ length: FEED_TANK }, (_, i) =>
+          e("div", { key: i, className: "flex-1", style: { height: 5, borderRadius: 9, background: C.onfeed, opacity: i < filled ? 1 : 0.28, transition: "opacity .3s" } }))),
+        e("span", { "aria-hidden": true, style: { fontSize: 18 } }, "🍾"),
         e("div", { style: { minWidth: 44, textAlign: "right", fontWeight: 800 } }, combo >= 2 ? "🔥 " + combo : "")),
-      card.type !== "end" && e("button", { onClick: () => go(at + 1), style: { position: "absolute", bottom: "env(safe-area-inset-bottom)", left: 0, right: 0, padding: "14px 0 18px", fontSize: 13, opacity: 0.85 } }, "↑ weiter wischen · swipe up")));
+      holding ? e("div", { role: "status", style: { position: "absolute", bottom: "env(safe-area-inset-bottom)", left: 0, right: 0, padding: "14px 0 18px", fontSize: 13, textAlign: "center" } }, "Kurz lesen · read this one",
+        e("div", { style: { width: 140, height: 5, borderRadius: 9, margin: "7px auto 0", background: "color-mix(in oklab, " + C.onfeed + " 28%, transparent)", overflow: "hidden" } }, e("div", { key: at, className: "feed-hold", style: { height: "100%", background: C.onfeed, animationDuration: held.ms + "ms" } }))) : e("button", { onClick: () => go(at + 1), style: { position: "absolute", bottom: "env(safe-area-inset-bottom)", left: 0, right: 0, padding: "14px 0 18px", fontSize: 13, opacity: 0.85 } }, "↑ weiter wischen · swipe up")));
 }
 
 /* ---------- toast ---------- */
