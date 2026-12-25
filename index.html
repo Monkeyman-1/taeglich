@@ -127,7 +127,7 @@ input{font:inherit}
 .door.miss{box-shadow:0 0 0 4px var(--bad)}.door.off{opacity:.45}
 .tram{animation:arrive .6s ease-out}
 .tram.gone{animation:leave .9s ease-in both}
-.roofs{animation:roofs .9s linear infinite}
+.roofs{animation:roofs 3s linear infinite}
 .gear{position:absolute;inset:0;pointer-events:none;z-index:3}
 .gear-em{position:absolute;left:0;top:18px;font-size:58px;animation:throw 1.1s cubic-bezier(.3,.7,.4,1) both}
 .gear-say{position:absolute;right:-6px;top:12px;width:108px;padding:6px 10px;border-radius:12px;background:var(--panel2);font-size:14px;font-weight:700;line-height:1.3;animation:gearsay 2.2s ease both}
@@ -153,7 +153,7 @@ input{font:inherit}
 @keyframes fall{from{transform:translateY(-70px)}to{transform:translateY(var(--h))}}
 @keyframes arrive{from{transform:translateX(110%)}}
 @keyframes leave{35%{transform:none}to{transform:translateX(-115%)}}
-@keyframes roofs{to{transform:translateX(-85px)}}
+@keyframes roofs{to{transform:translateX(-248px)}}
 @keyframes wob{20%{transform:rotate(-9deg) scale(1.05)}50%{transform:rotate(8deg) scale(1.1)}80%{transform:rotate(-5deg)}}
 @keyframes hop{50%{transform:translateY(-6px)}}
 @media (prefers-reduced-motion: reduce){.lane{animation:fall var(--t) linear var(--dl) both !important}.train{display:none}}
@@ -2760,9 +2760,9 @@ function Landmark({ kind, x, lit }) {
   if (kind === "gate") return e("g", { fill: f }, e("rect", { x: x + 2, y: g - 74, width: 98, height: 14 }), e("rect", { x: x + 14, y: g - 86, width: 74, height: 12 }), [0, 1, 2, 3, 4, 5].map(k => e("rect", { key: k, x: x + 6 + k * 16.5, y: g - 62, width: 8, height: 62 })), e("path", { d: "M" + (x + 38) + " " + (g - 86) + "c2-14 8-10 12-18 4 8 12 4 14 18z", fill: lit ? "var(--lamp)" : f }));
   return e("g", { fill: f }, e("rect", { x: x + 8, y: g - 18, width: 26, height: 18 }), e("rect", { x: x + 16, y: g - 118, width: 10, height: 104 }), e("path", { d: "M" + (x + 21) + " " + (g - 150) + "l5 14 10-6-6 14 2 10h-22l2-10-6-14 10 6z", fill: lit ? "var(--lamp)" : f }));
 }
-function ShopHouse({ x, open, onClick }) {
-  const y = GROUND - 70;
-  return e("g", { role: "button", tabIndex: 0, "aria-label": "Shop", onClick, onKeyDown: ev => ev.key === "Enter" && onClick(), style: { cursor: "pointer" }, transform: "translate(" + x + " " + y + ")" },
+function ShopHouse({ x, y = GROUND - 70, open, onClick }) {
+  const tap = onClick && { role: "button", tabIndex: 0, "aria-label": "Shop", onClick, onKeyDown: ev => ev.key === "Enter" && onClick(), style: { cursor: "pointer" } };
+  return e("g", { ...tap, transform: "translate(" + x + " " + y + ")" },
     e("rect", { width: 82, height: 70, fill: "var(--bld2)" }), e("rect", { x: 7, y: 32, width: 44, height: 28, fill: open ? "var(--lamp)" : "var(--pane)" }), e("rect", { x: 57, y: 32, width: 18, height: 38, fill: open ? "var(--lamp)" : "var(--pane)", opacity: 0.8 }),
     [0, 1, 2, 3, 4, 5].map(k => e("path", { key: k, d: "M" + (-4 + k * 15) + " 20h15v7a7.500 6 0 01-15 0z", fill: k % 2 ? "var(--white)" : "var(--bad)" })),
     e("rect", { x: 12, y: -10, width: 58, height: 24, rx: 5, fill: "var(--dark)" }), e("text", { x: 41, y: 8, textAnchor: "middle", className: "sign", fontSize: 17, fill: open ? "var(--signal)" : "var(--muted)" }, "Späti"));
@@ -2893,7 +2893,7 @@ function Home({ save, onFight, onStart, onPlay, onGames, onTest, onFeed, onBag, 
         e("button", { className: "key soft", onClick: onSeenIntro }, "Got it")),
       testReady && e("button", { className: "key soft", onClick: () => onTest(unit.lv) }, "Take the " + unit.lv + " test", e("small", null, "20 questions. Pass it to finish " + unit.lv + ".")),
       onSale(save).length > 0 && e("button", { onClick: onShop, className: "card flex items-center gap-3", style: { textAlign: "left", padding: "14px 16px" } },
-        e("span", { style: { fontSize: 34 } }, "🏪"),
+        e("svg", { width: 52, height: 46, viewBox: "-6 -12 94 84", style: { flex: "none" }, "aria-hidden": true }, e(ShopHouse, { x: 0, y: 0, open: true })),
         e("span", { className: "flex-1 min-w-0" }, e("b", { style: { display: "block", fontSize: 18 } }, "Späti"), e("span", { style: { color: C.muted, fontSize: 15 } }, save.shop.day !== todayKey() ? "New on the shelves today" : !save.shop.stock.length ? "Sold out until tomorrow" : save.shop.stock.length + (save.shop.stock.length === 1 ? " thing" : " things") + " to beat the raccoon with")),
         e(Bottles, { n: save.shop.pfand, size: 18 })),
       !back && e(NextUp, { save }),
@@ -3726,7 +3726,7 @@ function GameArt({ kind }) {
   const box = (x, y, w, h, t, o) => e("g", { key: t + x + y, opacity: o || 1 }, e("rect", { x, y, width: w, height: h, rx: 7, fill: "var(--ink)" }), t && e("text", { x: x + w / 2, y: y + h / 2 + 6, textAnchor: "middle", fontSize: 17, fontWeight: 700, fill: "var(--paper)" }, t));
   const art = {
     lights: [e("path", { key: "r", d: "M42 26L80 4l38 22z", fill: "var(--ink)" }), e("rect", { key: "h", x: 46, y: 26, width: 68, height: 66, fill: "var(--ink)" })].concat([0, 1, 2, 3, 4, 5].map(k => e("rect", { key: k, x: 54 + k % 3 * 19, y: 36 + Math.floor(k / 3) * 25, width: 13, height: 17, rx: 2, fill: "var(--lamp)", opacity: k % 4 === 1 ? 0.2 : 1 }))),
-    chase: [e("path", { key: "r", d: "M0 92V70h44V58h40v14h34V62h42v30z", fill: "var(--ink)" }), e("g", { key: "b", transform: "translate(82 8) scale(.44)" }, e(RaccoonShape, { mood: 0 })), e("text", { key: "c", x: 10, y: 64, fontSize: 28 }, "🐈")],
+    chase: [[4, 44], [58, 60], [128, 44]].map(([x, w], k) => e("g", { key: x }, e("rect", { x, y: 60, width: w, height: 32, fill: "var(--ink)" }), Array.from({ length: (w - 12) / 16 }, (_, j) => e("rect", { key: j, x: x + 9 + j * 16, y: 69, width: 10, height: 13, rx: 1.5, fill: "var(--lamp)", opacity: (j + k) % 2 ? 0.25 : 1 })))).concat([e("g", { key: "c", transform: "translate(10 29) scale(.9)" }, e(CatShape, { fill: "var(--ink)" })), e("g", { key: "b", transform: "translate(66 12) scale(.42)" }, e(RaccoonShape, { mood: 0 }))]),
     train: [e("rect", { key: "t", x: 8, y: 22, width: 144, height: 48, rx: 14, fill: "var(--ink)" })].concat([0, 1, 2].map(k => e("rect", { key: k, x: 22 + k * 41, y: 32, width: 32, height: 26, rx: 4, fill: "var(--signal)", opacity: k === 1 ? 1 : 0.35 })), [e("path", { key: "l", d: "M0 82h160", stroke: "var(--ink)", strokeWidth: 5 }), e("circle", { key: "w", cx: 38, cy: 73, r: 6, fill: "var(--ink)" }), e("circle", { key: "v", cx: 122, cy: 73, r: 6, fill: "var(--ink)" })]),
     gap: [box(16, 34, 34, 28, "Ich"), e("path", { key: "l", d: "M58 62h52", stroke: "var(--ink)", strokeWidth: 5, strokeLinecap: "round" }), e("path", { key: "c", d: "M84 30v24", stroke: "var(--ink)", strokeWidth: 4, strokeLinecap: "round" }), box(118, 34, 30, 28, "bin", 0.35)],
     rain: [box(14, 6, 42, 26, "Hut"), box(62, 34, 42, 26, "Tee"), box(110, 14, 40, 26, "rot"), e("path", { key: "r", d: "M24 44v12M40 50v14M76 10v12M92 6v14M122 52v12M138 58v12", stroke: "var(--ink)", strokeWidth: 3, strokeLinecap: "round", opacity: 0.5 })],
@@ -4264,6 +4264,30 @@ function ChaseGap({ it, onSolved, onSlip, spare }) {
   const L = Letters({ word: it.s[2], onDone: onSolved, over: null, color: tone(it), onSlip, spare });
   return e(React.Fragment, null, e(GapSentence, { item: it }, L.slots), L.tray);
 }
+// one flat shape in one colour, about 50 by 36
+const CatShape = ({ fill }) => e("g", { fill, stroke: "none" },
+  e("path", { d: "M8 20C-2 18 2 8-4 5M12 24l-5 10M17 25l3 9M29 25l-3 9M34 23l6 10", fill: "none", stroke: fill, strokeWidth: 4, strokeLinecap: "round" }),
+  e("rect", { x: 6, y: 13, width: 32, height: 14, rx: 7 }),
+  e("path", { d: "M31 3l6 3h4l6-3v11a8 8 0 01-16 0z" }));
+/* The city's own street from the home screen: same skyline, houses and windows. All roofs
+   are level, so both of them really run on them. Three houses, repeated every 248. */
+const ROOFLINE = 92;
+function RoofScene({ lead, mood }) {
+  const house = (x, cols, k) => e("g", { key: x, transform: "translate(" + x + " 0)" },
+    k % 3 === 0 && e("rect", { x: 10, y: ROOFLINE - 10, width: 10, height: 10, fill: "var(--bld1)" }),
+    k % 3 === 1 && e("path", { d: "M52 " + ROOFLINE + "v-24M45 " + (ROOFLINE - 15) + "h14", stroke: "var(--bld2)", strokeWidth: 3 }),
+    e("rect", { y: ROOFLINE, width: cols * 24 + 16, height: 80, fill: "var(--bld" + (k % 3 + 1) + ")" }),
+    Array.from({ length: cols * 2 }, (_, j) => e("rect", { key: j, x: 12 + j % cols * 24, y: ROOFLINE + 13 + Math.floor(j / cols) * 27, width: 16, height: 19, rx: 1.5, fill: (j * 2 + k) % 3 ? "var(--pane)" : "var(--lamp)" })));
+  const street = [0, 248, 496].reduce((all, x) => all.concat([[x, 2], [x + 72, 3], [x + 168, 2]]), []);
+  return e("svg", { viewBox: "0 0 340 172", preserveAspectRatio: "xMidYMax slice", style: { width: "100%", maxHeight: "24vh", display: "block", marginTop: 8, borderRadius: 18, background: "linear-gradient(var(--sky1),var(--sky2) 62%,var(--haze) 118%)" }, role: "img", "aria-label": "The raccoon is " + Math.round(lead) + " percent ahead" },
+    [[24, 20], [78, 36], [130, 14], [196, 30], [246, 18]].map(([x, y], k) => e("circle", { key: x, cx: x, cy: y, r: k % 3 ? 1.2 : 1.9, fill: "var(--fur2)", opacity: 0.75 })),
+    e("circle", { cx: 300, cy: 30, r: 14, fill: "var(--lamp)", opacity: 0.92 }),
+    e("path", { fill: "var(--far)", d: "M0 172V84h34V62h28v22h40V50h24v26h36V64h30v30h26V48l12-14 12 14v36h44V66h54v106z" }),
+    e("g", { className: "roofs" }, street.map(([x, cols], k) => house(x, cols, k % 3))),
+    e("rect", { y: 168, width: 340, height: 4, fill: "var(--rail)" }),
+    e("g", { transform: "translate(16 " + (ROOFLINE - 35) + ")" }, e("g", { className: "hop" }, e(CatShape, { fill: "var(--signal)" }))),
+    e("g", { style: { transform: "translateX(" + (72 + lead * 2.1) + "px)", transition: "transform .3s linear" } }, e("g", { className: "hop" }, e("g", { transform: "translate(0 " + (ROOFLINE - 43) + ") scale(.38)" }, e(RaccoonShape, { mood })))));
+}
 /* The raccoon runs over the roofs with your words. Every word you spell brings you
    closer and wins it back; he pulls away with time and with every wrong letter. */
 function RooftopChase({ save, round, sound, speak, onMiss, onHit, onEnd, onQuit }) {
@@ -4327,15 +4351,9 @@ function RooftopChase({ save, round, sound, speak, onMiss, onHit, onEnd, onQuit 
     if (!over.current) move(ramp(lv, 2, 6));
   } };
   const caught = won.length >= goal;
-  const him = 74 + lead * 2.1;
   return e("div", { className: "stage" },
     e(GameTop, { onQuit, lv, left: "", mid: e("div", { style: { textAlign: "center", fontWeight: 700, color: lead > 80 ? C.bad : C.paper } }, caught ? "Got him!" : lead >= 100 ? "He got away" : lead > 80 ? "He's getting away!" : lead < 30 ? "Nearly got him!" : ""), right: won.length + "/" + goal }),
-    e("svg", { viewBox: "0 0 340 120", style: { width: "100%", display: "block", marginTop: 8, borderRadius: 16, background: "linear-gradient(var(--sky1),var(--sky2))" }, role: "img", "aria-label": "The raccoon is " + Math.round(lead) + " percent ahead" },
-      e("circle", { cx: 292, cy: 24, r: 11, fill: "var(--lamp)" }),
-      e("path", { d: "M0 120V88h52V76h44v14h40V80l24-14 24 14v8h46V78h50v10h60v32z", fill: "var(--far)" }),
-      e("g", { className: "roofs" }, [0, 1, 2, 3, 4, 5].map(k => e("g", { key: k, transform: "translate(" + k * 85 + " 0)" }, e("rect", { x: 2, y: 92, width: 78, height: 30, fill: "var(--bld" + (k % 3 + 1) + ")" }), e("rect", { x: 54, y: 82, width: 10, height: 12, fill: "var(--bld" + (k % 3 + 1) + ")" }), [12, 32, 52].map(x => e("rect", { key: x, x, y: 102, width: 10, height: 11, fill: (k + x) % 3 ? "var(--pane)" : "var(--lamp)" }))))),
-      e("g", { style: { transform: "translateX(" + him + "px)", transition: "transform .3s linear" } }, e("g", { className: "hop" }, e("circle", { cx: -10, cy: 74, r: 13, fill: "var(--signal)" }), e("path", { d: "M-10 61l4-7h-8z", fill: "var(--signal)" }), e("g", { transform: "translate(-8 50) scale(.36)" }, e(RaccoonShape, { mood: caught ? 2 : lead < 30 ? 1 : 0 })))),
-      e("text", { x: 14, y: 90, fontSize: 34, className: "hop" }, "🐈")),
+    e(RoofScene, { lead, mood: caught ? 2 : lead < 30 ? 1 : 0 }),
     e("div", { className: "flex flex-wrap justify-center gap-2", style: { minHeight: 30, paddingTop: 8, fontSize: 14, fontWeight: 600 } }, won.slice(-3).map((it, k) => e("span", { key: k + it.id }, it.em, " ", e(De, { it })))),
     e("div", { className: "mid", key: q.n, style: { justifyContent: "flex-start", gap: 14 } }, e(q.gap ? ChaseGap : SmashWord, props)),
     e("button", { className: "key soft", onClick: () => {

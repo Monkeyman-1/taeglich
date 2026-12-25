@@ -237,7 +237,9 @@ a noun with a picture (`em`), and a clue must never contain the German word.
 ### How it should look
 
 The learner wants it simple: a few flat shapes, like the city and its buildings. A detailed
-Berlin train was turned down as tacky. Put new art next to the city scene before showing it.
+Berlin train was turned down as tacky. Put new art next to the city scene before showing it. He said the same
+of Rooftop chase when it had an emoji cat and a floating raccoon: reuse the city's own shapes
+(houses, windows, skyline, `RaccoonShape`, `CatShape`) and keep emoji for words, not scenery.
 
 ### The feed
 
