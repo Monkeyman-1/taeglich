@@ -201,10 +201,13 @@ a noun with a picture (`em`), and a clue must never contain the German word.
 "b020": {"price": 3, "effect": "first", "clues": ["Barks, and raccoons hate it", "Man's best friend."]}
 ```
 
-- The sign says what an item does, never its name, letter count or article colour. He spells
-  the word, then picks der/die/das, so the article is never a blind guess.
-- Only words already met are on sale (`onSale()`). A wrong answer costs nothing, teaches the
-  word, and the item is back the next day with its other clue.
+- The sign says what an item does, never its name, letter count or article colour. Ten items
+  are on the shelves, and one box at the bottom takes article and word together ("der Kaffee").
+- The learner asked for no help at all: no letter tiles, no der/die/das buttons, no typo hints.
+  The shop has its own keyboard (`Keys`) because the phone's would suggest the word.
+- `readOrder()` finds the item he meant by the closest spelling. A wrong spelling or article
+  takes that item off the shelf until tomorrow, shows the word, and costs no bottles.
+- Only words already met are on sale (`onSale()`).
 - Bottles come from finished rounds (`finishRound()` and the feed's end card): 3, or 5 when
   the goal is reached. They are never taken away or sold.
 - Effects are in `EFFECTS` and work inside `RaccoonFight`. Each one must be seen working.

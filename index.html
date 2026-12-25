@@ -128,12 +128,20 @@ input{font:inherit}
 .tram{animation:arrive .6s ease-out}
 .tram.gone{animation:leave .9s ease-in both}
 .roofs{animation:roofs .9s linear infinite}
-@media (max-height:420px){.roomy{display:none}}
 .gear{position:absolute;inset:0;pointer-events:none;z-index:3}
 .gear-em{position:absolute;left:0;top:18px;font-size:58px;animation:throw 1.1s cubic-bezier(.3,.7,.4,1) both}
 .gear-say{position:absolute;right:-6px;top:12px;width:108px;padding:6px 10px;border-radius:12px;background:var(--panel2);font-size:14px;font-weight:700;line-height:1.3;animation:gearsay 2.2s ease both}
 @keyframes throw{0%{transform:translate(-40px,30px) scale(.5) rotate(-40deg);opacity:0}25%{opacity:1}65%{transform:translate(calc(min(50vw,230px) - 48px),0) scale(1.15) rotate(20deg)}100%{transform:translate(4px,6px) scale(.8);opacity:1}}
 @keyframes gearsay{0%{opacity:0;transform:scale(.7)}12%,85%{opacity:1;transform:none}100%{opacity:0}}
+.shelf{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding:10px 0}.shelf>*{flex-shrink:0}
+.goods{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.goods .card{padding:8px 11px 10px;border-radius:14px;display:flex;flex-direction:column;gap:3px;font-size:14.500px;line-height:1.25}
+.goods small{color:var(--muted);font-size:12.500px;line-height:1.25}
+.order{width:100%;height:52px;flex-shrink:0;border-radius:14px;border:2px solid var(--edge);background:var(--panel);color:var(--paper);padding:0 16px;font-size:22px;font-weight:700;outline:none}
+.order:focus{border-color:var(--signal)}.order::placeholder{color:var(--muted);font-weight:500;font-size:18px}
+.kbd{flex-shrink:0;margin:8px -12px 0;display:grid;gap:6px}.kbd>div{display:flex;gap:4px}
+.kb{height:44px;min-width:0;padding:0;border-radius:8px;background:var(--panel2);color:var(--paper);font-size:19px;font-weight:600;touch-action:manipulation}
+.kb:active{background:var(--edge)}.kb.go{background:var(--signal);color:var(--onsig)}.kb:disabled{opacity:.45}
 .wob{animation:wob .5s ease-in-out}
 .hop{animation:hop 1.6s ease-in-out infinite}
 @keyframes pop{0%{transform:scale(.5);opacity:0}70%{transform:scale(1.12)}100%{transform:scale(1);opacity:1}}
@@ -642,10 +650,10 @@ function parseOrder(it) {
 function fold(s) {
   return (s || "").toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss").replace(/[.,!?;:"'’„“]/g, "").replace(/\s+/g, " ").trim();
 }
-function lev(a, b) {
+function lev(a, b, whole) {
   const m = a.length,
     n = b.length;
-  if (Math.abs(m - n) > 2) return 3;
+  if (!whole && Math.abs(m - n) > 2) return 3;
   let prev = new Array(n + 1);
   let cur = new Array(n + 1);
   for (let j = 0; j <= n; j++) prev[j] = j;
@@ -769,7 +777,7 @@ const DEFAULT_SAVE = {
   gates: null, // district id -> day its raccoon was beaten (or it was already started)
   areas: null, // unit ids the raccoon has been beaten for; their words can be learned
   gateTries: 0, // fights lost at the current gate; each one makes him weaker
-  shop: { pfand: 10, bag: {}, day: null, stock: [], clue: {}, gone: {} }, // pfand: bottles to spend; bag: item id -> how many; gone: item id -> day it was missed
+  shop: { pfand: 10, bag: {}, day: null, stock: [], clue: {}, gone: {}, size: 0 }, // pfand: bottles to spend; bag: item id -> how many; gone: item id -> day it was missed
   games: {}, // game key -> { lv, weak }
   hits: {} // item id -> [day, right answers in games that day]
 };
@@ -4301,12 +4309,12 @@ function LastTrain({ save, round, sound, speak, onMiss, onHit, onEnd, onQuit }) 
     !quiet && e("button", { onClick: () => setQuiet(true), style: { color: C.muted, padding: 12 } }, "Can't listen right now"));
 }
 /* ---------- the shop ----------
-   Stock is data: `shop` in vocab.json. A sign says what an item does, never its name; you
-   spell the word and pick der, die or das to buy it. Items are gear for the raccoon fight.
+   Stock is data: `shop` in vocab.json. A sign says what an item does, never its name; to
+   buy it you type article and word ("der Kaffee") with no help of any kind. Items are gear for the raccoon fight.
    Only words already met are on sale, bottles come from finished rounds (finishRound), and
-   a wrong answer teaches the word and costs nothing. */
+   a wrong one takes the item off the shelf, shows the word and costs no bottles. */
 let SHOP = {};
-const SHELVES = 4;
+const SHELVES = 10;
 const LOAD = 3; // items you can take into a fight
 const EFFECTS = {
   first: ["💥", "Your first hit counts triple"],
@@ -4322,8 +4330,8 @@ const EFFECTS = {
 const shopItem = id => ITEM_BY_ID[id];
 const onSale = save => Object.keys(SHOP).filter(id => shopItem(id) && isSeen(shopItem(id), save.prog));
 const bagCount = save => Object.values(save.shop.bag).reduce((a, n) => a + n, 0);
-const needsStock = save => save.shop.day !== todayKey() || !save.shop.stock.length;
-// four items a day, the shakiest spellings first, and always one he can pay for
+const needsStock = save => save.shop.size !== SHELVES || save.shop.day !== todayKey() || !save.shop.stock.length;
+// ten items a day, the shakiest spellings first, and always one he can pay for
 function restock(save0) {
   const save = { ...save0, shop: { ...save0.shop, gone: save0.shop.gone || {} } };
   const today = todayKey();
@@ -4334,16 +4342,9 @@ function restock(save0) {
   const pick = ids.sort((a, b) => rank[a] - rank[b]).slice(0, SHELVES);
   const cheap = ids.filter(id => SHOP[id].price <= save.shop.pfand);
   if (cheap.length && !pick.some(id => cheap.includes(id))) pick[pick.length - 1] = cheap[0];
-  return { ...save, shop: { ...save.shop, day: today, stock: pick, last: pick.concat(old).slice(0, SHELVES) } };
+  return { ...save, shop: { ...save.shop, size: SHELVES, day: today, stock: pick, last: pick.concat(old).slice(0, SHELVES) } };
 }
 const Bottles = ({ n, size }) => e("span", { style: { fontWeight: 700, whiteSpace: "nowrap", fontSize: size }, "aria-label": n + " bottles" }, "🍾 ", n);
-// where the first slip is, so it can be shown and fixed
-function slipAt(input, word) {
-  const a = input.toLowerCase(), b = word.toLowerCase();
-  let i = 0;
-  while (i < a.length && a[i] === b[i]) i++;
-  return i;
-}
 function ShopFront({ closed }) {
   return e("svg", { viewBox: "0 0 360 86", width: "100%", style: { display: "block" }, "aria-hidden": true },
     e("rect", { y: 12, width: 360, height: 74, rx: 10, fill: "var(--bld2)" }),
@@ -4351,120 +4352,109 @@ function ShopFront({ closed }) {
     e("rect", { x: 96, y: 4, width: 168, height: 36, rx: 8, fill: "var(--dark)" }),
     e("text", { x: 180, y: 31, textAnchor: "middle", className: closed ? "sign" : "sign glow", fontSize: 26, fill: closed ? "var(--muted)" : "var(--signal)" }, closed ? "Zu" : "Späti"));
 }
+/* The German keyboard for the shop. The phone's own keyboard suggests words, which
+   would give the answer away, so the shop brings its own. */
+const KEYS = ["qwertyuiopü", "asdfghjklöä", "zxcvbnmß"]; // y and z sit where a British phone has them
+function Keys({ onKey, onBack, onGo, ready }) {
+  const hold = ev => ev.preventDefault(); // keeps the box focused
+  const key = (label, fn, flex, extra) => e("button", { key: label, className: "kb", onMouseDown: hold, onClick: fn, style: { flex }, ...extra }, label);
+  return e("div", { className: "kbd" },
+    KEYS.map((row, k) => e("div", { key: row }, row.split("").map(ch => key(ch, () => onKey(ch), 1)), k === 2 && key("⌫", onBack, 1.6, { "aria-label": "Delete" }))),
+    e("div", null, key("space", () => onKey(" "), 3), key("Buy", onGo, 2, { className: "kb go", disabled: !ready })));
+}
+const ARTICLES = ["der", "die", "das"];
+/* What was typed, checked against the shelves. The item whose word is closest is the one
+   he meant, so nothing has to be tapped first. */
+function readOrder(text, stock) {
+  const [art, ...rest] = text.trim().toLowerCase().split(/\s+/);
+  if (!ARTICLES.includes(art) || !rest.length) return { ask: true };
+  const word = fold(rest.join(" "));
+  const near = stock.map(id => [id, lev(word, fold(shopItem(id).de), true)]).sort((a, b) => a[1] - b[1])[0];
+  // a different real word (Tee for Kaffee) is not a wrong spelling, so nothing is lost
+  const other = near[1] && LEARN_ITEMS.some(o => fold(o.de) === word);
+  if (other || near[1] > Math.max(1, Math.floor(shopItem(near[0]).de.length / 2))) return { none: true, other };
+  const it = shopItem(near[0]);
+  const spelled = !near[1]; // ae, oe, ue and ss count as ä, ö, ü and ß; a bare a, o or u does not
+  return { id: near[0], it, spelled, won: spelled && art === it.art };
+}
 function Shop({ save, commit, onMark, speak, sound, onQuit, onFight }) {
-  const [buy, setBuy] = useState(null);
+  const [text, setText] = useState("");
+  const [typing, setTyping] = useState(false);
+  const [note, setNote] = useState(null); // { kind: "won" | "lost" | "say", it, text }
+  const box = useRef(null);
+  const top = useRef(null);
   useEffect(() => { if (needsStock(save)) commit(s => restock(s)); }, [save.shop.stock.length]);
   const { pfand, stock, bag, clue } = save.shop;
   const closed = !onSale(save).length;
-  if (buy) return e(Buy, { key: buy, id: buy, clue: SHOP[buy].clues[(clue[buy] || 0) % 2], save, speak, sound, onBack: () => setBuy(null),
-    onDone: (won, spelled) => {
-      const it = shopItem(buy);
-      onMark(it, ["spell", "mean"], spelled);
-      commit(s => {
-        const sh = s.shop;
-        const g = cardsOf(it).find(c => c.kind === "gender");
-        const st = g && s.prog[g.id];
-        // der/die/das counts as a review only when one is due
-        const asked = spelled > 0 && g && (!st || st.due <= Date.now());
-        return { ...s, prog: asked ? gradeWord(s.prog, g, won ? 2 : 0, Date.now()) : s.prog, shop: { ...sh,
-          pfand: won ? sh.pfand - SHOP[buy].price : sh.pfand,
-          bag: won ? { ...sh.bag, [buy]: (sh.bag[buy] || 0) + 1 } : sh.bag,
-          clue: won ? sh.clue : { ...sh.clue, [buy]: (sh.clue[buy] || 0) + 1 },
-          gone: won ? sh.gone : { ...sh.gone, [buy]: todayKey() },
-          stock: sh.stock.filter(id => id !== buy) } };
-      });
-    } });
   const owned = Object.keys(bag).filter(id => bag[id] > 0 && shopItem(id));
-  return e("div", { style: { padding: "14px 18px 40px", display: "grid", gap: 14 } },
-    e("div", { className: "flex items-center justify-between" }, e("button", { className: "x", onClick: onQuit, "aria-label": "Leave the shop" }, e(Icon, { d: "close" })), e(Bottles, { n: pfand, size: 20 })),
-    e(ShopFront, { closed }),
-    closed ? e("div", { className: "card", style: { textAlign: "center", lineHeight: 1.5 } }, "Learn a few more words and I'll open.") : e("div", { style: { fontWeight: 700, fontSize: 18 } }, "What do you need? Name it and it's yours."),
-    e("div", { className: "games" }, stock.filter(shopItem).map(id => {
-      const x = SHOP[id], poor = x.price > pfand;
-      return e("button", { key: id, className: "card feed-pop", disabled: poor, onClick: () => { sound.play("tap", 3); setBuy(id); }, style: { padding: 14, textAlign: "left", display: "flex", flexDirection: "column", gap: 8, opacity: poor ? 0.55 : 1 } },
-        e("div", { className: "flex justify-between items-center" }, e("span", { style: { fontSize: 30 } }, EFFECTS[x.effect][0]), e(Bottles, { n: x.price })),
-        e("b", { style: { lineHeight: 1.3 } }, x.clues[(clue[id] || 0) % 2]),
-        e("span", { style: { color: C.muted, fontSize: 14, lineHeight: 1.35 } }, EFFECTS[x.effect][1]),
-        poor && e("span", { style: { color: C.warn, fontSize: 14, fontWeight: 600 } }, x.price - pfand + " more to go"));
-    })),
-    !closed && !stock.length && e("div", { className: "card" }, "All gone. New stock tomorrow."),
-    owned.length > 0 && e("div", { className: "card" }, e("div", { style: { fontWeight: 700, marginBottom: 10 } }, "Your bag"),
-      e("div", { className: "flex flex-wrap gap-2" }, owned.map(id => e("span", { key: id, className: "chip" }, shopItem(id).em, " ", e(De, { it: shopItem(id) }), bag[id] > 1 && " ×" + bag[id]))),
-      e("button", { className: "key", style: { marginTop: 14, "--signal": "var(--bad)", "--onsig": "var(--ink)" }, onClick: onFight }, "Use it on the raccoon")),
-    e("div", { style: { color: C.muted, fontSize: 14, lineHeight: 1.5 } }, "Every round you finish earns bottles. The shelves change every day."));
-}
-/* one purchase: spell the word, then der, die or das */
-function Buy({ id, clue, save, speak, sound, onDone, onBack }) {
-  const it = shopItem(id), x = SHOP[id];
-  const tiles = skillScore(it, "spell", save) < 2 && tileable(it.de);
-  const [part, setPart] = useState("spell"); // spell, art, won, lost
-  const [v, setV] = useState("");
-  const [note, setNote] = useState(null);
-  const slips = useRef(0);
-  const others = useRef(0);
-  const box = useRef(null);
-  const spelled = () => {
-    sound.play("success", 2);
+  const write = t => {
     setNote(null);
-    setPart("art");
+    // nouns take a capital: der Kaffee
+    setText(t.replace(/^\s+/, "").slice(0, 30).replace(/^(der|die|das)(\s+)(\S)/i, (_, a, gap, ch) => a.toLowerCase() + " " + ch.toUpperCase()));
   };
-  const fail = art => {
-    sound.play("miss");
-    setPart("lost");
-    setTimeout(() => speak(fullDe(it)), 300);
-    onDone(false, art ? slips.current ? 0.5 : 1 : 0);
-  };
-  const L = Letters({ word: it.de, over: part !== "spell", color: C.paper, onDone: r => {
-    if (r === "wrong") return fail(false);
-    if (r === "close") slips.current += 1;
-    spelled();
-  } });
-  function check() {
-    const text = v.trim().replace(/^(der|die|das)\s+/i, "");
-    if (!text) return;
-    const r = judge(text, it.de);
-    if (r === "right") return spelled();
-    // a different real word may fit the sign too: that is not a mistake
-    if (others.current < 2 && LEARN_ITEMS.some(o => o.id !== it.id && fold(o.de) === fold(text))) {
-      others.current += 1;
-      setNote({ t: "Good word, but not this one." });
-      return setV("");
+  function buy() {
+    if (!text.trim()) return;
+    const o = readOrder(text, stock);
+    if (top.current) top.current.scrollTo({ top: 0, behavior: "smooth" });
+    if (o.ask) return setNote({ kind: "say", text: "Say it with der, die or das." });
+    if (o.none) {
+      setText("");
+      return setNote({ kind: "say", text: o.other ? "Good word, but I don't have that." : "Nothing here is called that." });
     }
-    if (r === "close" && slips.current < 2) {
-      slips.current += 1;
-      setNote({ slip: text, at: slipAt(text, it.de) });
-      sound.play("miss");
-      return box.current && box.current.focus();
+    const { it, id, won, spelled } = o;
+    const price = SHOP[id].price;
+    if (won && price > pfand) {
+      setText("");
+      return setNote({ kind: "say", text: "Right, but you need " + (price - pfand) + " more bottles for that." });
     }
-    fail(false);
-  }
-  function art(a) {
-    if (part !== "art") return;
-    if (a !== it.art) return fail(true);
-    setPart("won");
-    sound.play("win");
-    burstMid(80);
+    setText("");
+    setNote({ kind: won ? "won" : "lost", it, art: spelled, text: EFFECTS[SHOP[id].effect][1] });
+    if (won) {
+      sound.play("win");
+      burstMid(60);
+    } else sound.play("miss");
     setTimeout(() => speak(fullDe(it)), 300);
-    onDone(true, slips.current ? 0.5 : 1);
+    onMark(it, ["spell", "mean"], spelled ? 1 : 0);
+    commit(s => {
+      const sh = s.shop;
+      const g = cardsOf(it).find(c => c.kind === "gender");
+      const st = g && s.prog[g.id];
+      // der/die/das counts as a review only when one is due
+      const asked = spelled && g && (!st || st.due <= Date.now());
+      return { ...s, prog: asked ? gradeWord(s.prog, g, won ? 2 : 0, Date.now()) : s.prog, shop: { ...sh,
+        pfand: won ? sh.pfand - price : sh.pfand,
+        bag: won ? { ...sh.bag, [id]: (sh.bag[id] || 0) + 1 } : sh.bag,
+        clue: won ? sh.clue : { ...sh.clue, [id]: (sh.clue[id] || 0) + 1 },
+        gone: won ? sh.gone : { ...sh.gone, [id]: todayKey() },
+        stock: sh.stock.filter(x => x !== id) } };
+    });
   }
-  const over = part === "won" || part === "lost";
-  const keep = ev => ev.preventDefault();
-  return e("div", { className: "stage" },
-    e("div", { className: "flex items-center justify-between" }, e("button", { className: "x", onClick: onBack, "aria-label": "Back to the shelves" }, e(Icon, { d: "close" })), e("span", { className: "chip" }, EFFECTS[x.effect][0], " ", e(Bottles, { n: x.price }))),
-    e("div", { className: "mid", style: { gap: 14 } },
-      over ? e("div", { className: "pic" }, it.em) : null,
-      over ? e("div", { className: "big" + (part === "won" ? " glow" : "") }, e(De, { it })) : e("div", { style: { fontSize: 22, fontWeight: 700, textAlign: "center", lineHeight: 1.3 } }, clue),
-      e("div", { className: over ? "" : "roomy", style: { textAlign: "center", color: C.muted, lineHeight: 1.45 } }, over ? it.en : EFFECTS[x.effect][1]),
-      part === "won" && e("div", { className: "card feed-pop", style: { textAlign: "center", fontWeight: 700, lineHeight: 1.4 } }, "It's yours. ", EFFECTS[x.effect][1], "."),
-      part === "lost" && e("div", { className: "card", style: { lineHeight: 1.5 } }, genderWhy(it), e("div", { style: { color: C.muted, marginTop: 6 } }, "You keep your bottles. It'll be back with a new sign.")),
-      part === "spell" && (tiles ? e(React.Fragment, null, e("div", { style: { textAlign: "center", fontSize: 30, fontWeight: 700 } }, L.slots), L.tray) : e(React.Fragment, null,
-        e("input", { ref: box, className: "gapin", lang: "de", autoFocus: true, value: v, "aria-label": "Name it in German", style: { "--w": "100%", fontSize: 30 }, autoCapitalize: "off", autoCorrect: "off", autoComplete: "off", spellCheck: false, onChange: ev => setV(ev.target.value), onKeyDown: ev => ev.key === "Enter" && check() }),
-        e("div", { role: "status", style: { minHeight: 24, textAlign: "center", fontWeight: 700, color: C.warn } }, note && (note.t || e(React.Fragment, null, "So close: ", note.slip.slice(0, note.at), e("span", { style: { color: C.bad, textDecoration: "underline" } }, note.slip[note.at] || "_"), note.slip.slice(note.at + 1)))),
-        e("div", { className: "flex gap-2" }, ["ä", "ö", "ü", "ß"].map(ch => e("button", { key: ch, className: "lt", style: { flex: 1, height: 44 }, onMouseDown: keep, onClick: () => setV(t => t + ch) }, ch))),
-        e("button", { className: "key", disabled: !v.trim(), onMouseDown: keep, onClick: check }, "That's the one"))),
-      part === "art" && e(React.Fragment, null, e("div", { className: "big" }, it.de),
-        e("div", { style: { display: "grid", gridTemplateColumns: "repeat(3,minmax(0,1fr))", gap: 10 } }, ["der", "die", "das"].map(a => e("button", { key: a, className: "opt", style: { minHeight: 76, fontSize: 26, color: GCOL[a] }, onClick: () => art(a) }, a))))),
-    over && e("button", { className: "key", onClick: onBack }, part === "won" ? "Into the bag" : "Got it"));
+  return e("div", { className: "stage", style: { paddingBottom: typing ? 8 : 18 } },
+    e("div", { className: "flex items-center justify-between" }, e("button", { className: "x", onClick: onQuit, "aria-label": "Leave the shop" }, e(Icon, { d: "close" })), e(Bottles, { n: pfand, size: 20 })),
+    e("div", { ref: top, className: "shelf", onClick: () => { setTyping(false); if (box.current) box.current.blur(); } },
+      !typing && e(ShopFront, { closed }),
+      note && e("div", { key: note.kind + (note.it ? note.it.id : note.text), role: "status", className: "card feed-pop flex items-center gap-3", style: { padding: "10px 14px", border: "2px solid " + (note.kind === "won" ? C.ok : note.kind === "lost" ? C.bad : C.edge) } },
+        note.it && e("span", { style: { fontSize: 40 } }, note.it.em),
+        e("div", { className: "min-w-0", style: { lineHeight: 1.35 } }, note.it ? e(React.Fragment, null, e("b", { style: { fontSize: 20 } }, e(De, { it: note.it })), e("div", { style: { fontSize: 15, color: C.muted } }, note.kind === "won" ? "In your bag. " + note.text + "." : "Gone until tomorrow. " + (note.art ? genderWhy(note.it) : "You keep your bottles."))) : e("b", null, note.text))),
+      closed && e("div", { className: "card", style: { textAlign: "center", lineHeight: 1.5 } }, "Learn a few more words and I'll open."),
+      e("div", { className: "goods" }, stock.filter(shopItem).map(id => {
+        const x = SHOP[id];
+        return e("div", { key: id, className: "card", style: { opacity: x.price > pfand ? 0.55 : 1 } },
+          e("div", { className: "flex justify-between items-center" }, e("span", { style: { fontSize: 22 } }, EFFECTS[x.effect][0]), e(Bottles, { n: x.price, size: 14 })),
+          e("b", null, x.clues[(clue[id] || 0) % 2]),
+          e("small", null, EFFECTS[x.effect][1]));
+      })),
+      !closed && !stock.length && e("div", { className: "card" }, "All gone. New stock tomorrow."),
+      !typing && owned.length > 0 && e("div", { className: "card" }, e("div", { style: { fontWeight: 700, marginBottom: 10 } }, "Your bag"),
+        e("div", { className: "flex flex-wrap gap-2" }, owned.map(id => e("span", { key: id, className: "chip" }, shopItem(id).em, " ", e(De, { it: shopItem(id) }), bag[id] > 1 && " ×" + bag[id]))),
+        e("button", { className: "key", style: { marginTop: 14, "--signal": "var(--bad)", "--onsig": "var(--ink)" }, onClick: onFight }, "Use it on the raccoon")),
+      !typing && e("div", { style: { color: C.muted, fontSize: 14, lineHeight: 1.5 } }, "Every round you finish earns bottles. The shelves change every day.")),
+    stock.length > 0 && e("input", {
+      ref: box, className: "order", value: text, inputMode: "none", "aria-label": "Type what you want, with der, die or das", placeholder: "Type what you want",
+      autoCapitalize: "off", autoCorrect: "off", autoComplete: "off", spellCheck: false,
+      onFocus: () => setTyping(true), onClick: () => setTyping(true), onChange: ev => write(ev.target.value), onKeyDown: ev => ev.key === "Enter" && buy()
+    }),
+    stock.length > 0 && typing && e(Keys, { ready: !!text.trim(), onKey: ch => write(text + ch), onBack: () => write(text.slice(0, -1)), onGo: buy }));
 }
 /* what to take into the fight; skipped when the bag is empty */
 function Loadout({ save, onGo, onQuit }) {
