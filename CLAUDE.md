@@ -291,6 +291,8 @@ from `vocab.json`, so new words join it with no code change. Two optional extras
   got right once is finished for good (`hookOk`, `r`). Otherwise it stays away for the days in `EXTRA_REST`, which is
   saved, so closing the feed doesn't reset it. A rule comes at most once a day. When extras run low, words fill the feed.
   Check repeats over many days, not one visit, when you change this.
+- A riddle must make him use or work out German: give the parts in German and ask what the word means. Never explain the
+  word and then ask a puzzle in English; he turned one down for that. His rule for the whole app: "every layer is german and addiction".
 - Riddles are in `FEED_HOOKS`. A riddle `id` is
   saved against progress, so never reuse or change one.
 
