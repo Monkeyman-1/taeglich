@@ -293,6 +293,10 @@ from `vocab.json`, so new words join it with no code change. Two optional extras
   Check repeats over many days, not one visit, when you change this.
 - A riddle must make him use or work out German: give the parts in German and ask what the word means. Never explain the
   word and then ask a puzzle in English; he turned one down for that. His rule for the whole app: "every layer is german and addiction".
+- A miss brings its rule back (`feedComeback()`): the rule about three cards later, even one he had finished, then the
+  same word, then another word it fits. Several misses on one rule bring it back once. `ARTICLE_RULES` and `formRule()`
+  match a word to a tip id; a fact or riddle names its own with `"tip"`. A new tip about endings needs a line there.
+  A word no rule explains is simply shown again with its article: never force a rule.
 - Riddles are in `FEED_HOOKS`. A riddle `id` is
   saved against progress, so never reuse or change one.
 
