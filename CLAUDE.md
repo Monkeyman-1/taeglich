@@ -287,11 +287,15 @@ from `vocab.json`, so new words join it with no code change. Two optional extras
   never moved on, so check repeats over several visits when you change it. New words come along the path even while the raccoon's door is shut.
 - Harder cards are rare (`FEED_HARD_MAX` a stretch) and use our own `Keys`, never the phone's keyboard.
 - Three cards a stretch are tiny games (`FEED_GAMES`), using only words already met.
+- Extras never go round in circles; he complained of seeing the same ones "loads". A riddle or a fact's question
+  got right once is finished for good (`hookOk`, `r`). Otherwise it stays away for the days in `EXTRA_REST`, which is
+  saved, so closing the feed doesn't reset it. A rule comes at most once a day. When extras run low, words fill the feed.
+  Check repeats over many days, not one visit, when you change this.
 - Riddles are in `FEED_HOOKS`. A riddle `id` is
   saved against progress, so never reuse or change one.
 
 - `facts` in `vocab.json` are read once. Odd words, sayings and grammar (`k` word, satz, gram) come back as true or false
-  until two right in a row, then rest two weeks. Trivia (`land`) is never asked (`factAsks()`): the learner only wants to read it. No code change is needed for a new one.
+  until right once. Trivia (`land`) is never asked (`factAsks()`): the learner only wants to read it. No code change is needed for a new one.
   der/die/das and other rules belong in `tips`, not here. `yes` and `no` come back days later, so each names its own word or phrase (never "You say it when …"). Every fact must be true and checked against a source; leave it out if you can't.
 - The raccoon in the feed only takes words with a `save.miss` entry (got wrong before).
 
