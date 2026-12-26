@@ -224,6 +224,17 @@ German name, `en`, and the noun ids that belong there. Leave out a word that fit
 words, because the first half showed each with its article. What went wrong is sorted again
 at the end with no clock.
 
+### Taxi
+
+A passenger says where to go in German and he steers with three buttons, a tap or the arrow keys. The boards over
+the crossing are his own words as pictures. `taxiOrder()` builds what is said, the English and the crossings.
+
+- `beim` or `bei der` follows the article, so the dative is heard long before it is taught. `taxiWord()` leaves out
+  nouns that change in the dative (der Löwe, dem Löwen). A new kind of order must be correct for every noun it can get.
+- From level 5 the words are only spoken. "Can't listen now" writes them, and then the answer trains meaning, not listening.
+- Driving straight past a wrong board counts: doing nothing is the right answer there.
+- A wrong order comes back once before the end. A ride of four without a mistake earns a tip ("Stimmt so!").
+
 ### The raccoon holds the keys
 
 New words come one building (unit) at a time. When every word before the next building
