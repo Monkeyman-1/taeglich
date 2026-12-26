@@ -256,6 +256,9 @@ a noun with a picture (`em`), and a clue must never contain the German word.
 - `readOrder()` finds the item he meant by the closest spelling. A wrong spelling or article
   takes that item off the shelf until tomorrow, shows the word, and costs no bottles.
 - Only words already met are on sale (`onSale()`).
+- Boxes that use `Keys` go through `useTyped()`, so letters and delete work at the cursor, for our keys and a real
+  keyboard alike. He also plays on a Windows computer: try typing changes with a real keyboard and mouse too.
+- `Restock` counts down to the next filling, at his own midnight (`shopDay()`).
 - The shelves fill once a day and never again that day, even when sold out (`needsStock()`). He wants a reason to check daily.
 - Bottles come from finished rounds (`finishRound()`): 3, or 5 when the goal is reached. The feed
   gives 2 or 3 for every ten answers. They are never taken away or sold.
@@ -287,11 +290,21 @@ from `vocab.json`, so new words join it with no code change. Two optional extras
   never moved on, so check repeats over several visits when you change it. New words come along the path even while the raccoon's door is shut.
 - Harder cards are rare (`FEED_HARD_MAX` a stretch) and use our own `Keys`, never the phone's keyboard.
 - Three cards a stretch are tiny games (`FEED_GAMES`), using only words already met.
+- Extras never go round in circles; he complained of seeing the same ones "loads". A riddle or a fact's question
+  got right once is finished for good (`hookOk`, `r`). Otherwise it stays away for the days in `EXTRA_REST`, which is
+  saved, so closing the feed doesn't reset it. A rule comes at most once a day. When extras run low, words fill the feed.
+  Check repeats over many days, not one visit, when you change this.
+- A riddle must make him use or work out German: give the parts in German and ask what the word means. Never explain the
+  word and then ask a puzzle in English; he turned one down for that. His rule for the whole app: "every layer is german and addiction".
+- A miss brings its rule back (`feedComeback()`): the rule about three cards later, even one he had finished, then the
+  same word, then another word it fits. Several misses on one rule bring it back once. `ARTICLE_RULES` and `formRule()`
+  match a word to a tip id; a fact or riddle names its own with `"tip"`. A new tip about endings needs a line there.
+  A word no rule explains is simply shown again with its article: never force a rule.
 - Riddles are in `FEED_HOOKS`. A riddle `id` is
   saved against progress, so never reuse or change one.
 
 - `facts` in `vocab.json` are read once. Odd words, sayings and grammar (`k` word, satz, gram) come back as true or false
-  until two right in a row, then rest two weeks. Trivia (`land`) is never asked (`factAsks()`): the learner only wants to read it. No code change is needed for a new one.
+  until right once. Trivia (`land`) is never asked (`factAsks()`): the learner only wants to read it. No code change is needed for a new one.
   der/die/das and other rules belong in `tips`, not here. `yes` and `no` come back days later, so each names its own word or phrase (never "You say it when …"). Every fact must be true and checked against a source; leave it out if you can't.
 - The raccoon in the feed only takes words with a `save.miss` entry (got wrong before).
 

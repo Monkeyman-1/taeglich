@@ -140,6 +140,7 @@ input{font:inherit}
 .goods .card{padding:8px 11px 10px;border-radius:14px;display:flex;flex-direction:column;gap:3px;font-size:14.500px;line-height:1.25}
 .goods small{color:var(--muted);font-size:12.500px;line-height:1.25}
 .order{width:100%;height:52px;flex-shrink:0;border-radius:14px;border:2px solid var(--edge);background:var(--panel);color:var(--paper);padding:0 16px;font-size:22px;font-weight:700;outline:none}
+.feedin{max-width:100%;border:0;border-bottom:3px solid var(--onfeed);border-radius:0;background:transparent;color:inherit;font:inherit;font-weight:700;padding:0 4px;outline:none!important;caret-color:currentColor}
 .order:focus{border-color:var(--signal)}.order::placeholder{color:var(--muted);font-weight:500;font-size:18px}
 .kbd{flex-shrink:0;margin:8px -12px 0;display:grid;gap:6px}.kbd>div{display:flex;gap:4px}
 .kb{height:44px;min-width:0;padding:0;border-radius:8px;background:var(--panel2);color:var(--paper);font-size:19px;font-weight:600;touch-action:manipulation}
@@ -1136,13 +1137,14 @@ function tipReady(tip, save, open) {
   return words.filter(it => isSeen(it, save.prog)).length >= 3;
 }
 // a lesson the learner is still shaky on comes back before a new one starts;
-// solid ones return as a check after a week
+// solid ones return as a check after a week, then three weeks, then every two months
+const tipRest = st => (st.views > 7 ? 60 : st.views > 5 ? 21 : 7) * DAY;
 function pickTip(save, open, skip) {
   const ready = TIPS.filter(t => tipReady(t, save, open) && !(skip && skip(t)));
   const st = t => tipState(save, t.id);
   const shaky = ready.filter(t => st(t).views && !tipSolid(st(t))).sort((a, b) => st(a).last - st(b).last);
   const fresh = ready.filter(t => !st(t).views);
-  const old = ready.filter(t => tipSolid(st(t)) && st(t).last < Date.now() - 7 * DAY);
+  const old = ready.filter(t => tipSolid(st(t)) && st(t).last < Date.now() - tipRest(st(t))).sort((a, b) => st(a).last - st(b).last);
   if (shaky.length && (shaky.length >= 3 || !fresh.length || Date.now() - st(shaky[0]).last > DAY / 2)) return shaky[0];
   return fresh[0] || shaky[0] || old[0] || null;
 }
@@ -2872,7 +2874,7 @@ function Home({ save, onFight, onStart, onPlay, onGames, onTest, onFeed, onBag, 
   const testReady = levelScore(unit.lv, save.prog) >= TEST_AT && !save.passed[unit.lv];
   const back = needsWarmup(save, open);
   // the game of the day moves on every day, so the page never looks the same twice
-  const riddle = FEED_HOOKS.find(h => h.id === feedOf(save).cliff);
+  const riddle = FEED_HOOKS.find(h => h.id === feedOf(save).cliff && hookOpen(h, feedOf(save), Date.now()));
   const run = runOf(save);
   const stolen = useMemo(() => run.at || run.n || back ? [] : dueIds(save).map(id => ITEM_BY_ID[id]), [save.prog, run.at, run.n]);
   // he only takes words that went wrong before; the rest are just due another look
@@ -2914,7 +2916,7 @@ function Home({ save, onFight, onStart, onPlay, onGames, onTest, onFeed, onBag, 
       testReady && e("button", { className: "key soft", onClick: () => onTest(unit.lv) }, "Take the " + unit.lv + " test", e("small", null, "20 questions. Pass it to finish " + unit.lv + ".")),
       onSale(save).length > 0 && e("button", { onClick: onShop, className: "card flex items-center gap-3", style: { textAlign: "left", padding: "14px 16px" } },
         e("svg", { width: 52, height: 46, viewBox: "-6 -12 94 84", style: { flex: "none" }, "aria-hidden": true }, e(ShopHouse, { x: 0, y: 0, open: true })),
-        e("span", { className: "flex-1 min-w-0" }, e("b", { style: { display: "block", fontSize: 18 } }, "Späti"), e("span", { style: { color: C.muted, fontSize: 15 } }, save.shop.day !== todayKey() ? "New on the shelves today" : !save.shop.stock.length ? "Sold out until tomorrow" : save.shop.stock.length + (save.shop.stock.length === 1 ? " thing" : " things") + " to beat the raccoon with")),
+        e("span", { className: "flex-1 min-w-0" }, e("b", { style: { display: "block", fontSize: 18 } }, "Späti"), e("span", { style: { color: C.muted, fontSize: 15 } }, save.shop.day !== shopDay() ? "New on the shelves today" : !save.shop.stock.length ? e(React.Fragment, null, "Sold out. New things in ", e(Restock, { onDay: () => {} })) : save.shop.stock.length + (save.shop.stock.length === 1 ? " thing" : " things") + " to beat the raccoon with")),
         e(Bottles, { n: save.shop.pfand, size: 18 })),
       !back && e(NextUp, { save }),
       e("div", { className: "flex items-center gap-3" },
@@ -3387,6 +3389,12 @@ function TypeBox({ target, onDone, over, color, size, sound }) {
   useEffect(() => {
     if (ref.current) ref.current.focus();
   }, []);
+  // ä, ö, ü and ß land where the cursor is, and it stays there
+  const spot = useRef(null);
+  React.useLayoutEffect(() => {
+    if (spot.current !== null && ref.current) ref.current.setSelectionRange(spot.current, spot.current);
+    spot.current = null;
+  }, [v]);
   const check = () => {
     if (over || !v.trim()) return;
     const r = judge(v, target);
@@ -3417,7 +3425,12 @@ function TypeBox({ target, onDone, over, color, size, sound }) {
     }),
     keys: !over && e("div", null,
       e("div", { className: "flex gap-2", style: { marginBottom: 12 } },
-        ["ä", "ö", "ü", "ß"].map(ch => e("button", { key: ch, className: "lt", style: { flex: 1, minWidth: 0, height: 44, fontSize: 19 }, onMouseDown: ev => ev.preventDefault(), onClick: () => setV(x => x + ch) }, ch)),
+        ["ä", "ö", "ü", "ß"].map(ch => e("button", { key: ch, className: "lt", style: { flex: 1, minWidth: 0, height: 44, fontSize: 19 }, onMouseDown: ev => ev.preventDefault(), onClick: () => {
+          const el = ref.current;
+          const [a, b] = el ? [el.selectionStart, el.selectionEnd] : [v.length, v.length];
+          spot.current = a + 1;
+          setV(v.slice(0, a) + ch + v.slice(b));
+        } }, ch)),
         e("button", { className: "lt", style: { flex: 2, height: 44, fontSize: 15 }, onMouseDown: ev => ev.preventDefault(), onClick: () => {
           setHelp(h => Math.min(target.length - 1, h + 1));
           setV("");
@@ -4505,13 +4518,18 @@ const shopItem = id => ITEM_BY_ID[id];
 const onSale = save => Object.keys(SHOP).filter(id => shopItem(id) && isSeen(shopItem(id), save.prog));
 const bagCount = save => Object.values(save.shop.bag).reduce((a, n) => a + n, 0);
 // once a day and no more: sold out means sold out until tomorrow, so there is a reason to look in
-const needsStock = save => save.shop.size !== SHELVES || save.shop.day !== todayKey();
+// his own day, so the shelves fill at his midnight and match the countdown
+const shopDay = () => {
+  const d = new Date();
+  return todayKey(d.getTime() - d.getTimezoneOffset() * 60000);
+};
+const needsStock = save => save.shop.size !== SHELVES || save.shop.day !== shopDay();
 const soldOut = save => !needsStock(save) && !save.shop.stock.length;
 const shopOpen = save => onSale(save).length > 0 && !soldOut(save);
 // ten items a day, the shakiest spellings first, and always one he can pay for
 function restock(save0) {
   const save = { ...save0, shop: { ...save0.shop, gone: save0.shop.gone || {} } };
-  const today = todayKey();
+  const today = shopDay();
   const ids = onSale(save).filter(id => save.shop.gone[id] !== today); // a missed one waits a day
   const old = save.shop.stock;
   const rank = {};
@@ -4539,6 +4557,61 @@ function Keys({ onKey, onBack, onGo, ready, bad, go = "Buy" }) {
     KEYS.map((row, k) => e("div", { key: row }, row.split("").map(ch => key(ch, () => onKey(ch), 1)), k === 2 && onBack && key("⌫", onBack, 1.6, { "aria-label": "Delete" }))),
     onGo && e("div", null, key("space", () => onKey(" "), 3), key(go, onGo, 2, { className: "kb go", disabled: !ready })));
 }
+/* A box that our own keys and a real keyboard share. Letters and delete work where the cursor
+   is, or on what is marked. Tidying the text (a capital, no double space) would throw the
+   cursor to the end, so it is put back after every change. */
+function useTyped(tidy) {
+  const ref = useRef(null);
+  const caret = useRef(null);
+  const [box, setBox] = useState({ text: "" });
+  React.useLayoutEffect(() => {
+    if (caret.current === null || !ref.current) return;
+    ref.current.setSelectionRange(caret.current, caret.current);
+    caret.current = null;
+  }, [box]);
+  const put = (raw, at) => {
+    const text = tidy(raw);
+    caret.current = text.length === raw.length ? at : Math.min(text.length, tidy(raw.slice(0, at)).length);
+    setBox({ text });
+  };
+  const swap = (ch, back) => {
+    const el = ref.current;
+    const text = box.text;
+    const to = el ? el.selectionEnd : text.length;
+    const from = el ? el.selectionStart : text.length;
+    const start = back && from === to ? Math.max(0, from - 1) : from;
+    put(text.slice(0, start) + ch + text.slice(to), start + ch.length);
+  };
+  return {
+    ref, text: box.text, onKey: ch => swap(ch), onBack: () => swap("", true), clear: () => setBox({ text: "" }),
+    input: {
+      ref, value: box.text, inputMode: "none", autoCapitalize: "off", autoCorrect: "off", autoComplete: "off", spellCheck: false,
+      // an accent key (¨ then u) must finish before the text is touched
+      onChange: ev => ev.nativeEvent.isComposing ? setBox({ text: ev.target.value }) : put(ev.target.value, ev.target.selectionStart),
+      onCompositionEnd: ev => put(ev.target.value, ev.target.selectionStart)
+    }
+  };
+}
+/* Time left until the shelves are filled again, which is midnight where he is. */
+const shopLeft = () => {
+  const d = new Date();
+  return Math.max(0, Math.ceil((new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1) - d) / 1000));
+};
+function Restock({ onDay, style }) {
+  const [left, setLeft] = useState(shopLeft);
+  const last = useRef(left);
+  useEffect(() => {
+    const id = setInterval(() => {
+      const now = shopLeft();
+      if (now > last.current) onDay();
+      last.current = now;
+      setLeft(now);
+    }, 1000);
+    return () => clearInterval(id);
+  }, []);
+  const two = n => String(n).padStart(2, "0");
+  return e("span", { role: "timer", "aria-label": "New stock in " + Math.floor(left / 3600) + " hours and " + Math.floor(left / 60) % 60 + " minutes", style: { fontVariantNumeric: "tabular-nums", ...style } }, Math.floor(left / 3600) + ":" + two(Math.floor(left / 60) % 60) + ":" + two(left % 60));
+}
 const ARTICLES = ["der", "die", "das"];
 /* What was typed, checked against the shelves. The item whose word is closest is the one
    he meant, so nothing has to be tapped first. */
@@ -4555,38 +4628,36 @@ function readOrder(text, stock) {
   return { id: near[0], it, spelled, won: spelled && art === it.art };
 }
 function Shop({ save, commit, onMark, speak, sound, onQuit, onFight }) {
-  const [text, setText] = useState("");
+  // nouns take a capital: der Kaffee. A space left in front stays, so an article can be swapped
+  const typed = useTyped(t => t.replace(/^\s+$/, "").slice(0, 30).replace(/^(der|die|das)(\s+)(\S)/i, (_, a, gap, ch) => a.toLowerCase() + " " + ch.toUpperCase()));
+  const { text, clear } = typed;
+  const [day, setDay] = useState(0);
   const [typing, setTyping] = useState(false);
   const [note, setNote] = useState(null); // { kind: "won" | "lost" | "say", it, text }
-  const box = useRef(null);
+  const box = typed.ref;
   const top = useRef(null);
-  useEffect(() => { if (needsStock(save)) commit(s => restock(s)); }, [save.shop.stock.length]);
+  useEffect(() => { if (needsStock(save)) commit(s => restock(s)); }, [save.shop.stock.length, day]);
   const { pfand, stock, bag, clue } = save.shop;
   const closed = !onSale(save).length;
   const empty = soldOut(save);
   useEffect(() => { if (empty) setTyping(false); }, [empty]); // the box is gone, so show the bag again
   const owned = Object.keys(bag).filter(id => bag[id] > 0 && shopItem(id));
-  const write = t => {
-    setNote(null);
-    // nouns take a capital: der Kaffee
-    setText(t.replace(/^\s+/, "").slice(0, 30).replace(/^(der|die|das)(\s+)(\S)/i, (_, a, gap, ch) => a.toLowerCase() + " " + ch.toUpperCase()));
-  };
   function buy() {
     if (!text.trim()) return;
     const o = readOrder(text, stock);
     if (top.current) top.current.scrollTo({ top: 0, behavior: "smooth" });
     if (o.ask) return setNote({ kind: "say", text: "Say it with der, die or das." });
     if (o.none) {
-      setText("");
+      clear();
       return setNote({ kind: "say", text: o.other ? "Good word, but I don't have that." : "Nothing here is called that." });
     }
     const { it, id, won, spelled } = o;
     const price = SHOP[id].price;
     if (won && price > pfand) {
-      setText("");
+      clear();
       return setNote({ kind: "say", text: "Right, but you need " + (price - pfand) + " more bottles for that." });
     }
-    setText("");
+    clear();
     setNote({ kind: won ? "won" : "lost", it, art: spelled, text: EFFECTS[SHOP[id].effect][1] });
     if (won) {
       sound.play("win");
@@ -4604,12 +4675,12 @@ function Shop({ save, commit, onMark, speak, sound, onQuit, onFight }) {
         pfand: won ? sh.pfand - price : sh.pfand,
         bag: won ? { ...sh.bag, [id]: (sh.bag[id] || 0) + 1 } : sh.bag,
         clue: won ? sh.clue : { ...sh.clue, [id]: (sh.clue[id] || 0) + 1 },
-        gone: won ? sh.gone : { ...sh.gone, [id]: todayKey() },
+        gone: won ? sh.gone : { ...sh.gone, [id]: shopDay() },
         stock: sh.stock.filter(x => x !== id) } };
     });
   }
   return e("div", { className: "stage", style: { paddingBottom: typing ? 8 : 18 } },
-    e("div", { className: "flex items-center justify-between" }, e("button", { className: "x", onClick: onQuit, "aria-label": "Leave the shop" }, e(Icon, { d: "close" })), e(Bottles, { n: pfand, size: 20 })),
+    e("div", { className: "flex items-center justify-between" }, e("button", { className: "x", onClick: onQuit, "aria-label": "Leave the shop" }, e(Icon, { d: "close" })), !closed && e("span", { style: { fontSize: 14, color: C.muted } }, "Neue Ware in ", e(Restock, { onDay: () => setDay(d => d + 1), style: { color: C.paper, fontWeight: 700 } })), e(Bottles, { n: pfand, size: 20 })),
     e("div", { ref: top, className: "shelf", onClick: () => { setTyping(false); if (box.current) box.current.blur(); } },
       !typing && e(ShopFront, { closed: closed || empty }),
       note && e("div", { key: note.kind + (note.it ? note.it.id : note.text), role: "status", className: "card feed-pop flex items-center gap-3", style: { padding: "10px 14px", border: "2px solid " + (note.kind === "won" ? C.ok : note.kind === "lost" ? C.bad : C.edge) } },
@@ -4623,17 +4694,16 @@ function Shop({ save, commit, onMark, speak, sound, onQuit, onFight }) {
           e("b", null, x.clues[(clue[id] || 0) % 2]),
           e("small", null, EFFECTS[x.effect][1]));
       })),
-      !closed && empty && e("div", { className: "card", style: { textAlign: "center", lineHeight: 1.5 } }, e("b", { style: { display: "block", fontSize: 20 } }, "Ausverkauft · sold out"), "You cleared the shelves. New things come tomorrow."),
+      !closed && empty && e("div", { className: "card", style: { textAlign: "center", lineHeight: 1.5 } }, e("b", { style: { display: "block", fontSize: 20 } }, "Ausverkauft · sold out"), "You bought it all. New things in", e(Restock, { onDay: () => {}, style: { display: "block", fontSize: 40, fontWeight: 800, lineHeight: 1.3, color: C.link } })),
       !typing && owned.length > 0 && e("div", { className: "card" }, e("div", { style: { fontWeight: 700, marginBottom: 10 } }, "Your bag"),
         e("div", { className: "flex flex-wrap gap-2" }, owned.map(id => e("span", { key: id, className: "chip" }, shopItem(id).em, " ", e(De, { it: shopItem(id) }), bag[id] > 1 && " ×" + bag[id]))),
         e("button", { className: "key", style: { marginTop: 14, "--signal": "var(--bad)", "--onsig": "var(--ink)" }, onClick: onFight }, "Use it on the raccoon")),
       !typing && e("div", { style: { color: C.muted, fontSize: 14, lineHeight: 1.5 } }, "Every round you finish earns bottles. The shelves change every day.")),
     stock.length > 0 && e("input", {
-      ref: box, className: "order", value: text, inputMode: "none", "aria-label": "Type what you want, with der, die or das", placeholder: "Type what you want",
-      autoCapitalize: "off", autoCorrect: "off", autoComplete: "off", spellCheck: false,
-      onFocus: () => setTyping(true), onClick: () => setTyping(true), onChange: ev => write(ev.target.value), onKeyDown: ev => ev.key === "Enter" && buy()
+      ...typed.input, className: "order", "aria-label": "Type what you want, with der, die or das", placeholder: "Type what you want",
+      onFocus: () => setTyping(true), onClick: () => setTyping(true), onInput: () => setNote(null), onKeyDown: ev => ev.key === "Enter" && buy()
     }),
-    stock.length > 0 && typing && e(Keys, { ready: !!text.trim(), onKey: ch => write(text + ch), onBack: () => write(text.slice(0, -1)), onGo: buy }));
+    stock.length > 0 && typing && e(Keys, { ready: !!text.trim(), onKey: ch => { setNote(null); typed.onKey(ch); }, onBack: typed.onBack, onGo: buy }));
 }
 /* what to take into the fight; skipped when the bag is empty */
 function Loadout({ save, onGo, onQuit }) {
@@ -5725,6 +5795,7 @@ function shuffleArr(arr) {
 let FACTS = []; // things worth knowing, from vocab.json
 let SORTS = {}, SORT_OF = {}; // what the lids of the bins say, and which word goes where
 const FEED_ROUND = 15; // cards in a stretch; each stretch gets its own mix, nothing marks where one ends
+const FEED_BACK = 8; // a rule that just came back after a mistake isn't shown again this soon
 const FEED_GAP = 60; // cards before the same fact, riddle or rule may return in one visit
 const FEED_TANK = 10; // answers for a few bottles
 const FEED_ACTIVE = 5; // words being learned at a time; the next one waits for a place
@@ -5774,8 +5845,10 @@ const BLANK_FEED = {
   w: {}, // itemId -> { n shown, r right, x wrong, t last seen }
   fmt: {}, // card type -> { s shown, a answered }
   hooks: {}, // riddle id -> last seen
+  hookOk: {}, // riddle id -> when he got it right, which finishes it
+  ruleAt: {}, // tip id -> last shown here
   rules: {}, // tip id -> times shown here
-  facts: {}, // fact id -> { n shown, r right in a row, t last seen }
+  facts: {}, // fact id -> { n shown, r right in a row, x wrong, t last seen }
   cliff: null, // riddle left open for the next visit, shown on the home screen
   tank: { n: 0, ok: 0 }, // answers since the last bottles
   dry: 0, // correct answers since the last bonus
@@ -5784,30 +5857,79 @@ const BLANK_FEED = {
 const feedOf = save => ({ ...BLANK_FEED, ...(save && save.feed || {}) });
 
 const FEED_HOOKS = [
-  { id: "h01", pic: "🧤", q: "What do Germans call a glove?", o: ["hand shoe", "finger hat", "arm sock"], a: 0, de: "der Handschuh", why: "Hand + Schuh. A shoe for your hand." },
-  { id: "h02", pic: "🐢", q: "A Schildkröte is a “shield toad”. Which animal is it?", o: ["crab", "tortoise", "beetle"], a: 1, de: "die Schildkröte", why: "Schild is a shield, Kröte is a toad. Together: tortoise or turtle." },
-  { id: "h03", pic: "👧", q: "“The girl” is das Mädchen, not die. Why?", o: ["It's an old mistake", "The -chen ending", "Children are all das"], a: 1, de: "das Mädchen", why: "Every word made small with -chen is das. The ending beats the meaning." },
+  { id: "h01", pic: "🧤", q: "Hand is hand, Schuh is shoe. What is a Handschuh?", o: ["a glove", "a slipper", "a ring"], a: 0, de: "der Handschuh", why: "Hand + Schuh. A shoe for your hand." },
+  { id: "h02", pic: "🐢", q: "Schild is shield, Kröte is toad. Which animal is a Schildkröte?", o: ["a crab", "a tortoise", "a beetle"], a: 1, de: "die Schildkröte", why: "Schild is a shield, Kröte is a toad. Together: tortoise or turtle." },
+  { id: "h03", tip: "t09", pic: "👧", q: "“The girl” is das Mädchen, not die. Why?", o: ["It's an old mistake", "The -chen ending", "Children are all das"], a: 1, de: "das Mädchen", why: "Every word made small with -chen is das. The ending beats the meaning." },
   { id: "h04", pic: "🎁", q: "In German, das Gift is something you don't want. What is it?", o: ["a bill", "poison", "homework"], a: 1, de: "das Gift", why: "Gift means poison. A present is das Geschenk." },
-  { id: "h05", pic: "🕢", q: "Someone says “halb acht”. When do you meet?", o: ["7:30", "8:30", "8:00"], a: 0, de: "halb acht", why: "Half way to eight, so 7:30. Get this wrong and you're an hour late." },
-  { id: "h06", pic: "🧹", q: "What does a Staubsauger, a “dust sucker”, do?", o: ["cuts grass", "vacuums", "dries hair"], a: 1, de: "der Staubsauger", why: "Staub is dust, saugen is to suck. It's a vacuum cleaner." },
+  { id: "h05", tip: "t96", pic: "🕢", q: "Someone says “halb acht”. When do you meet?", o: ["7:30", "8:30", "8:00"], a: 0, de: "halb acht", why: "Half way to eight, so 7:30. Get this wrong and you're an hour late." },
+  { id: "h06", pic: "🧹", q: "Staub is dust, saugen is to suck. What is a Staubsauger?", o: ["a lawnmower", "a vacuum cleaner", "a hairdryer"], a: 1, de: "der Staubsauger", why: "Dust plus suck: a vacuum cleaner." },
   { id: "h07", pic: "✈️", q: "Zeug means “stuff”. What is a Flugzeug?", o: ["a plane", "a kite", "a bird"], a: 0, de: "das Flugzeug", why: "Flight stuff. Werkzeug is work stuff: a tool." },
   { id: "h08", pic: "🏥", q: "Krank means ill. So what is a Krankenhaus?", o: ["a pharmacy", "a hospital", "a waiting room"], a: 1, de: "das Krankenhaus", why: "A house for ill people: a hospital." },
   { id: "h09", pic: "🦥", q: "Faul means lazy. Which animal is the Faultier?", o: ["sloth", "cat", "panda"], a: 0, de: "das Faultier", why: "Tier is animal. The lazy animal is the sloth." },
-  { id: "h10", pic: "🤔", q: "“Wer” looks like “where”. What does it really mean?", o: ["where", "who", "why"], a: 1, de: "wer · wo", why: "They're swapped: wer is who, and wo is where." },
-  { id: "h11", pic: "🐌", q: "What is a Nacktschnecke, a “naked snail”?", o: ["a slug", "a worm", "an oyster"], a: 0, de: "die Nacktschnecke", why: "A snail with no shell on: a slug." },
+  { id: "h10", tip: "t38", pic: "🤔", q: "“Wer” looks like “where”. What does it really mean?", o: ["where", "who", "why"], a: 1, de: "wer · wo", why: "They're swapped: wer is who, and wo is where." },
+  { id: "h11", pic: "🐌", q: "Nackt is naked, Schnecke is snail. What is a Nacktschnecke?", o: ["a slug", "a worm", "an oyster"], a: 0, de: "die Nacktschnecke", why: "A snail with no shell on: a slug." },
   { id: "h12", pic: "🧊", q: "Kühl is cool, Schrank is cupboard. What's a Kühlschrank?", o: ["a fridge", "a cellar", "a wine rack"], a: 0, de: "der Kühlschrank", why: "A cool cupboard: the fridge." },
-  { id: "h13", pic: "🔢", q: "How do you say 21 in German?", o: ["twenty-one", "one-and-twenty", "two-ten-one"], a: 1, de: "einundzwanzig", why: "The small number goes first: ein-und-zwanzig." },
-  { id: "h14", pic: "🍻", q: "Feierabend is a “celebration evening”. When is it?", o: ["your birthday", "New Year's Eve", "every day after work"], a: 2, de: "der Feierabend", why: "It's the moment work ends. People wish each other “Schönen Feierabend!”" },
-  { id: "h15", pic: "💡", q: "A Glühbirne is a “glowing pear”. What is it?", o: ["a lantern", "a light bulb", "a firefly"], a: 1, de: "die Glühbirne", why: "Look at the shape: a light bulb." },
+  { id: "h13", tip: "t53", pic: "🔢", q: "ein is one, zwanzig is twenty. How do you say 21?", o: ["zwanzigein", "einundzwanzig", "einzwanzig"], a: 1, de: "einundzwanzig", why: "The small number goes first: ein-und-zwanzig." },
+  { id: "h14", pic: "🍻", q: "Feier is party, Abend is evening. What does Feierabend mean?", o: ["a birthday party", "New Year's Eve", "the end of the working day"], a: 2, de: "der Feierabend", why: "It's the moment work ends. People wish each other “Schönen Feierabend!”" },
+  { id: "h15", pic: "💡", q: "Glühen is to glow, Birne is pear. What is a Glühbirne?", o: ["a lantern", "a light bulb", "a firefly"], a: 1, de: "die Glühbirne", why: "Look at the shape: a light bulb." },
   { id: "h16", pic: "🧑‍🦲", q: "“Bald” is a normal German word. What does it mean?", o: ["bald", "soon", "brave"], a: 1, de: "bald", why: "Bis bald! means see you soon." },
   { id: "h17", pic: "🦷", q: "Zahn is tooth, Fleisch is meat. What is Zahnfleisch?", o: ["gums", "toothpaste", "steak"], a: 0, de: "das Zahnfleisch", why: "Tooth meat: your gums." },
-  { id: "h18", pic: "🔠", q: "Why does German Have Capitals in odd Places?", o: ["They mark nouns", "They mark stress", "Old-fashioned style"], a: 0, de: "der Hund, das Brot", why: "Every noun gets a capital. Spot one and you've found a thing." }
+  { id: "h18", tip: "t27", pic: "🔠", q: "Der Hund mag das Brot. Why do Hund and Brot get a capital?", o: ["They are nouns", "They are stressed", "They are names"], a: 0, de: "der Hund, das Brot", why: "Every noun gets a capital. Spot one and you've found a thing." },
+  { id: "h19", pic: "🦷", q: "Zahn is tooth, Arzt is doctor. Who is the Zahnarzt?", o: ["the dentist", "the vet", "the baker"], a: 0, de: "der Zahnarzt", why: "A tooth doctor: the dentist." },
+  { id: "h20", pic: "🪱", q: "Regen is rain, Wurm is worm. What is a Regenwurm?", o: ["a snake", "an earthworm", "a puddle"], a: 1, de: "der Regenwurm", why: "It comes up when it rains: an earthworm." },
+  { id: "h21", pic: "🛫", q: "Flug is flight, Hafen is harbour. What is a Flughafen?", o: ["a cruise ship", "a seagull", "an airport"], a: 2, de: "der Flughafen", why: "A harbour for flights: the airport." },
+  { id: "h22", pic: "🏠", q: "Haus is house, Schuhe are shoes. What are Hausschuhe?", o: ["slippers", "socks", "boots"], a: 0, de: "die Hausschuhe", why: "House shoes: slippers. Many Germans keep some for guests." },
+  { id: "h23", pic: "🏙️", q: "Wolke is cloud, kratzen is scratch. What is a Wolkenkratzer?", o: ["a plane", "a skyscraper", "a storm"], a: 1, de: "der Wolkenkratzer", why: "English scrapes the sky, German scratches the clouds." },
+  { id: "h24", pic: "🧵", q: "Finger is finger, Hut is hat. What is a Fingerhut?", o: ["a ring", "a glove", "a thimble"], a: 2, de: "der Fingerhut", why: "A hat for your finger when you sew: a thimble." },
+  { id: "h25", pic: "🔦", q: "Tasche is pocket. What is a Taschenlampe?", o: ["a torch", "a candle", "a phone"], a: 0, de: "die Taschenlampe", why: "A pocket lamp: a torch." },
+  { id: "h26", pic: "🤧", q: "Tasche is pocket, Tuch is cloth. What is a Taschentuch?", o: ["a scarf", "a tissue", "a towel"], a: 1, de: "das Taschentuch", why: "A pocket cloth: a tissue or a handkerchief." },
+  { id: "h27", pic: "🚑", q: "Krank means ill, Wagen means car. What is a Krankenwagen?", o: ["a hearse", "a broken car", "an ambulance"], a: 2, de: "der Krankenwagen", why: "A car for ill people: an ambulance." },
+  { id: "h28", pic: "🍳", q: "Spiegel is mirror, Ei is egg. What is a Spiegelei?", o: ["a fried egg", "a boiled egg", "scrambled egg"], a: 0, de: "das Spiegelei", why: "Sunny side up, it shines like a mirror." },
+  { id: "h29", pic: "🧊", q: "Eis is ice, Bär is bear. Which animal is the Eisbär?", o: ["the penguin", "the polar bear", "the seal"], a: 1, de: "der Eisbär", why: "An ice bear: the polar bear." },
+  { id: "h30", pic: "🌊", q: "Nil is the river Nile, Pferd is horse. Which animal is a Nilpferd?", o: ["a crocodile", "a camel", "a hippo"], a: 2, de: "das Nilpferd", why: "The horse of the Nile: a hippo." },
+  { id: "h31", pic: "🐞", q: "Käfer is beetle, Marie is Mary. What is a Marienkäfer?", o: ["a ladybird", "a bee", "a butterfly"], a: 0, de: "der Marienkäfer", why: "A ladybird. The lady in the English name is Mary too." },
+  { id: "h32", pic: "🍓", q: "Erde is earth, Beere is berry. What is an Erdbeere?", o: ["a potato", "a strawberry", "a mushroom"], a: 1, de: "die Erdbeere", why: "An earth berry: a strawberry." },
+  { id: "h33", pic: "🥜", q: "Erde is earth, Nuss is nut. What is an Erdnuss?", o: ["a walnut", "a coconut", "a peanut"], a: 2, de: "die Erdnuss", why: "It grows in the ground: a peanut." },
+  { id: "h34", pic: "📖", q: "Lesen is to read, Zeichen is sign. What is a Lesezeichen?", o: ["a bookmark", "a road sign", "a pair of glasses"], a: 0, de: "das Lesezeichen", why: "It marks your page: a bookmark." },
+  { id: "h35", pic: "🎧", q: "Kopf is head, hören is to hear. What are Kopfhörer?", o: ["hats", "headphones", "ears"], a: 1, de: "die Kopfhörer", why: "Things to hear with on your head: headphones." },
+  { id: "h36", pic: "🚽", q: "Klo is loo, Brille is glasses. What is a Klobrille?", o: ["a mirror", "a toilet brush", "a toilet seat"], a: 2, de: "die Klobrille", why: "Look at the shape: it's the seat." },
+  { id: "h37", pic: "✉️", q: "A Brief isn't short. What does Brief mean?", o: ["a letter", "underpants", "a meeting"], a: 0, de: "der Brief", why: "Brief means letter. Underpants are die Unterhose." },
+  { id: "h38", pic: "👗", q: "Someone in Germany buys a Rock. What is it?", o: ["a stone", "a skirt", "a guitar"], a: 1, de: "der Rock", why: "Rock means skirt. A stone is der Stein." },
+  { id: "h39", pic: "🪄", q: "There's no magic in a German Wand. What is it?", o: ["a stick", "a cupboard", "a wall"], a: 2, de: "die Wand", why: "Wand means a wall inside a room." },
+  { id: "h40", pic: "🔆", q: "A room that is hell is quite nice. What does hell mean?", o: ["bright", "hot", "noisy"], a: 0, de: "hell", why: "hell means bright. The bad place is die Hölle." },
+  { id: "h41", pic: "🐇", q: "“Ich bin fast fertig.” What does fast mean?", o: ["quickly", "almost", "never"], a: 1, de: "fast", why: "I'm almost finished. Quick is schnell." },
+  { id: "h42", pic: "👔", q: "Your Chef may not cook at all. Who is it?", o: ["your waiter", "your neighbour", "your boss"], a: 2, de: "der Chef", why: "Chef means boss. The one in the kitchen is der Koch." },
+  { id: "h43", pic: "🏛️", q: "A Rathaus has no rats. What is it?", o: ["the town hall", "the sewer", "the zoo"], a: 0, de: "das Rathaus", why: "Rat is council or advice, so it's the council's house." },
+  { id: "h44", pic: "💩", q: "A German shouts “Mist!” What does Mist really mean?", o: ["fog", "dung", "rain"], a: 1, de: "der Mist", why: "Dung. It's a mild swear word, a bit like “damn!” Fog is der Nebel." },
+  { id: "h45", pic: "🎂", q: "“Ich bekomme einen Kuchen.” What's happening?", o: ["I turn into a cake", "I bake a cake", "I get a cake"], a: 2, de: "bekommen", why: "bekommen means to get. To become is werden." },
+  { id: "h46", pic: "🎓", q: "A German Gymnasium is full of teenagers. What is it?", o: ["a school", "a sports hall", "a disco"], a: 0, de: "das Gymnasium", why: "It's a school that leads to university. A gym is das Fitnessstudio." },
+  { id: "h47", pic: "📅", q: "morgen is tomorrow, über is over. What does übermorgen mean?", o: ["tomorrow night", "the day after tomorrow", "next week"], a: 1, de: "übermorgen", why: "The day after tomorrow, in one handy word." },
+  { id: "h48", pic: "⏳", q: "gestern is yesterday, vor is before. What does vorgestern mean?", o: ["last week", "last night", "the day before yesterday"], a: 2, de: "vorgestern", why: "One word where English needs four." },
+  { id: "h49", tip: "t103", pic: "🙅", q: "“You don't like me!” What's the German for “Yes, I do!”?", o: ["Doch!", "Ja!", "Nein!"], a: 0, de: "Doch!", why: "Doch turns a “not” around. English has no such word." },
+  { id: "h51", pic: "🦓", q: "Streifen are stripes. What is a Zebrastreifen?", o: ["a zebra's tail", "a striped shirt", "a crossing on the road"], a: 2, de: "der Zebrastreifen", why: "Black and white stripes on the road: a zebra crossing." },
+  { id: "h52", pic: "🐣", q: "Angst is fear, Hase is hare. Who is an Angsthase?", o: ["a scaredy-cat", "a fast runner", "a vegetarian"], a: 0, de: "der Angsthase", why: "A fear hare is what English calls a scaredy-cat." },
+  { id: "h53", pic: "🍄", q: "Glück is luck, Pilz is mushroom. Who is a Glückspilz?", o: ["a cook", "a lucky person", "a small person"], a: 1, de: "der Glückspilz", why: "A luck mushroom: someone who is always lucky." },
+  { id: "h54", pic: "🎫", q: "schwarz is black, fahren is to drive. What does schwarzfahren mean?", o: ["to drive at night", "to drive a black car", "to ride without a ticket"], a: 2, de: "schwarzfahren", why: "You took the train or bus without paying." },
+  { id: "h55", pic: "🌉", q: "Brücke is bridge, Tag is day. What is a Brückentag?", o: ["a day off for a long weekend", "a boat trip", "a day of roadworks"], a: 0, de: "der Brückentag", why: "One day off between a public holiday and the weekend." },
+  { id: "h56", pic: "🐈", q: "Katze is cat, Sprung is jump. How far is “nur ein Katzensprung”?", o: ["very far", "very near", "up a wall"], a: 1, de: "der Katzensprung", why: "Just a cat's jump away: very close." },
+  { id: "h57", pic: "👖", q: "tot is dead, Hose is trousers. What does “tote Hose” mean?", o: ["nice clothes", "great danger", "nothing going on"], a: 2, de: "tote Hose", why: "Dead trousers: nothing going on here." },
+  { id: "h58", pic: "🧒", q: "Garten is garden. What does Kind mean in Kindergarten?", o: ["child", "nice", "type"], a: 0, de: "das Kind", why: "Kind means child, so it's a children's garden." }
 ];
 
+/* Riddles, facts and rules are extras around his words, so none may go round in circles.
+   Right once means finished for good. Anything else stays away for days, across visits.
+   When they run low the feed simply has more words in it. */
+const EXTRA_REST = { hook: 30 * DAY, land: 90 * DAY, wrong: 7 * DAY, day: 0.8 * DAY };
+// a riddle he can still be given: never got right, and not seen lately
+const hookOpen = (h, feed, now) => !feed.hookOk[h.id] && !(now - feed.hooks[h.id] < EXTRA_REST.hook) && !FACTS.some(f => f.de === h.de && feed.facts[f.id]);
 const openFacts = save => {
   const open = openTiers(save);
-  return FACTS.filter(f => open[f.lv + "-1"]);
+  const feed = feedOf(save);
+  const told = FEED_HOOKS.filter(h => feed.hooks[h.id]).map(h => h.de);
+  return FACTS.filter(f => open[f.lv + "-1"] && !(f.de && told.includes(f.de) && !feed.facts[f.id]));
 };
+// a question about a fact: only until it is right once, and never twice in a day
+const factDue = (x, now) => x.r < 1 && now - x.t > (x.x ? EXTRA_REST.wrong : EXTRA_REST.day);
 const tipAsk = (tip, not, again) => {
   const q = randomOf(tip.q.filter(x => x !== not)) || tip.q[0];
   return { type: "ask", tip, q, opts: shuffleArr(q.opts), again };
@@ -5824,6 +5946,88 @@ const feedHold = (card, save) => {
 };
 // trivia about Germany is only for reading; true or false is for what teaches German
 const factAsks = f => f.k !== "land";
+/* The rule that explains a mistake, so it can come back a few cards later. Every test checks the
+   article too, and a word that no rule really explains gets none: a forced rule teaches it wrong. */
+const DOER = /(lehrer|bäcker|kellner|käufer|seher|sauger|fahrer|sänger|spieler|schreiber|arbeiter|werker|niker|triker|künstler|drucker|mieter|schalter|wecker|geber|nehmer|treter|maler|tischler|pfleger|schaftler|gänger|schaffner|steller|trainer|richter|sieger|brecher|täter|fänger|sender|benutzer|beantworter|computer)$/i;
+const PERSON = /(mutter|vater|bruder|schwester|mann|frau|sohn|tochter|onkel|tante|cousine?|neffe|nichte|enkel|herr|freund|könig|dame|schwager|nachbar|polizist|kollege|chef|^oma|^opa|^junge|^koch|^arzt)$/i;
+const ARTICLE_RULES = [
+  ["t31", "die", w => w.pl === w.de],
+  ["t57", "die", w => /in$/.test(w.de) && w.pl === w.de + "nen"],
+  ["t04", "", w => w.art !== "das" && PERSON.test(w.de)],
+  ["t09", "das", w => /(chen|lein)$/.test(w.de) && !/(zeichen|brechen)$/i.test(w.de)],
+  ["t17", "die", w => /(ung|heit|keit)$/.test(w.de)],
+  ["t110", "die", w => /(schaft|tion|tät)$/.test(w.de)],
+  ["t111", "die", w => /(ei|ik)$/.test(w.de)],
+  ["t14", "der", w => /(tag|morgen|abend|mittag|regen|schnee|wind|sommer|winter|frühling|herbst|donner|nebel)$|^(Januar|Februar|März|April|Mai|Juni|Juli|August|\p{L}+(ember|ober)|Monat|Mittwoch)$/iu.test(w.de)],
+  ["t56", "der", w => DOER.test(w.de)],
+  ["t59", "der", w => /(ling|[^e]ig)$/.test(w.de)],
+  ["t61", "das", w => /(um|ment)$/.test(w.de)],
+  ["t52", "das", w => /(essen|leben|vertrauen|verhalten|vergnügen|wissen|rennen|einkommen|verbrechen|unternehmen)$/i.test(w.de)],
+  ["t62", "das", w => /o$/.test(w.de)],
+  ["t07", "die", w => /e$/.test(w.de)],
+  ["t60", "", w => ITEMS.some(x => x.t === "n" && x.art === w.art && x.de.length > 3 && x.de !== x.pl && w.de.length > x.de.length + 2 && w.de.endsWith(x.de.toLowerCase()))]
+];
+const articleRule = it => {
+  const hit = ARTICLE_RULES.find(([, art, fits]) => (!art || art === it.art) && fits(it));
+  return hit ? hit[0] : null;
+};
+// a plural or a verb form he misspelled inside a sentence
+function formRule(it) {
+  const w = it.s && it.s[2] || "";
+  if (it.t === "n" && w === it.pl && w !== it.de) {
+    if (it.art === "die") return /n$/.test(w) ? "t33" : null;
+    if (/s$/.test(w)) return "t54";
+    if (/er$/.test(w)) return it.art === "das" ? "t50" : null;
+    return it.art === "der" && /e$/.test(w) ? "t34" : null;
+  }
+  if (it.t !== "v" || w === it.de.replace(/^sich /, "")) return null;
+  const v = w.toLowerCase();
+  const text = " " + it.s[0].toLowerCase() + " ";
+  const stem = it.de.replace(/^sich /, "").replace(/ .*$/, "").replace(/e?n$/, "");
+  if (/^(mag|möchte|kann|muss|will|darf|soll|weiß)$/.test(v)) return { mag: "t63", möchte: "t65", weiß: null }[v] === undefined ? "t69" : { mag: "t63", möchte: "t65", weiß: null }[v];
+  const past = / (habe?|hast|hat|haben|habt|bin|bist|ist|sind|seid) /.test(text);
+  if (past) return /^ge.*en$/.test(v) ? "t97" : /^ge.*t$/.test(v) ? "t20" : /(^(be|ver|er).*(t|en)|iert)$/.test(v) ? "t113" : null;
+  if (/ (wird|wurde|werden|wurden|worden|ihr) /.test(text)) return null;
+  if (v === stem + "st" || v === stem + "e" && / ich /.test(text)) return "t10";
+  if (v === stem + "t") return /(s|ß|z)$/.test(stem) ? "t64" : / du /.test(text) ? null : "t35";
+  if (v === stem + "et" || v === stem + "est") return "t87";
+  const flat = x => x.replace(/ä/g, "a");
+  if (/ä/.test(v) && !/ä/.test(stem) && flat(v).startsWith(stem.slice(0, 2)) && /t$/.test(v)) return "t51";
+  if (/i/.test(v) && !/i/.test(stem) && /e/.test(stem) && /t$/.test(v)) return "t37";
+  return null;
+}
+const ruleFor = card => {
+  const it = card.itemId ? ITEM_BY_ID[card.itemId] : null;
+  const id = card.tip ? card.tip.id : it ? (card.type === "art" ? articleRule(it) : card.type === "spell" || card.type === "gap" ? formRule(it) : null) : (card.fact || card.hook || {}).tip;
+  return id ? TIPS.find(t => t.id === id) || null : null;
+};
+/* What follows a miss. The rule behind it comes back a few cards down, even one he had
+   finished, and then something to use it on. Several misses on one rule bring it back once. */
+function feedComeback(card, run, save, at, resting) {
+  const tip = ruleFor(card);
+  const it = card.itemId ? ITEM_BY_ID[card.itemId] : null;
+  const art = card.type === "art";
+  const list = it ? run.pending.filter(p => p.itemId !== it.id) : run.pending.slice();
+  const soon = tip && (list.some(p => p.back && p.tip === tip) || at - run.back[tip.id] < FEED_BACK);
+  if (tip && !soon) {
+    list.push({ at: at + 3, tip, back: true, from: it ? (art ? fullDe(it) : it.s[2]) : card.q ? card.q.de.replace("___", card.q.ans) : card.hook ? card.hook.de : card.fact.de });
+  }
+  const then = at + (tip ? 4 : 3);
+  if (it) {
+    if (art && !tip) list.push({ at: at + 3, itemId: it.id, form: "word" });
+    if (art) list.push({ at: at + (tip ? 4 : 5), itemId: it.id, form: "art", again: true });
+    else if (tip) list.push({ at: then, itemId: it.id, form: "spell", again: true });
+    else list.push({ at: then, itemId: it.id, not: card.type, again: true });
+    if (art && tip) {
+      // the same rule on another word he has met
+      const more = feedWordPool(save).filter(x => x.t === "n" && x.id !== it.id && articleRule(x) === tip.id && !list.some(p => p.itemId === x.id));
+      const next = randomOf(more.filter(x => save.miss[x.id])) || randomOf(more);
+      if (next) list.push({ at: at + 8, itemId: next.id, form: "art" });
+    } else if (!resting) list.push({ at: at + 9, itemId: it.id, again: true });
+  } else if (card.tip) list.push({ at: then, tip: card.tip, not: card.q, again: true });
+  else if (card.fact) list.push({ at: at + (tip ? 5 : 4), fact: card.fact, again: true });
+  return list;
+}
 const factCard = (fact, again) => {
   const truth = Math.random() < 0.5;
   return { type: "tf", fact, truth, line: truth ? fact.yes : fact.no, again };
@@ -5904,7 +6108,8 @@ function feedWordCard(it, form) {
 const feedNextForm = (it, save, run, { not, most = FEED_DONE - 1, taste = () => 1 } = {}) => {
   for (let step = Math.min(most, feedStage(it, save)); step >= 0; step--) {
     const forms = Object.entries(FEED_STEPS[step]).filter(([f]) => f !== not && feedFormOk(it, f) && (f !== "hear" || save.soundOn && !run.quiet));
-    if (forms.length) return pickWeighted(forms.map(([f, w]) => [f, w * taste(f)]));
+    // der, die, das is asked more where a rule explains it, and hardly ever where it's a blind guess
+    if (forms.length) return pickWeighted(forms.map(([f, w]) => [f, w * taste(f) * (f !== "art" ? 1 : articleRule(it) ? 2 : 0.4)]));
   }
   return not === "pick" ? "say" : "pick";
 };
@@ -5923,18 +6128,13 @@ function feedMakeCard(n, save, run) {
     run.recalls = 0;
     run.rules = 0;
     run.hard = 0;
-    const open = n === 0 && FEED_HOOKS.find(h => h.id === run.cliff);
+    const open = n === 0 && FEED_HOOKS.find(h => h.id === run.cliff && hookOpen(h, feed, now));
     if (open) {
       run.used[open.id] = n;
       run.last = "hook";
       return wrap({ type: "hook", hook: open, promised: true });
     }
   }
-  const freshHooks = () => {
-    const free = FEED_HOOKS.filter(h => rested(h.id) && h.id !== run.next);
-    const unseen = free.filter(h => !feed.hooks[h.id]);
-    return unseen.length ? unseen : free.sort((a, b) => feed.hooks[a.id] - feed.hooks[b.id]).slice(0, 4);
-  };
   if (FEED_GAME_SLOTS.includes(slot)) {
     // starts with a different game each round; one that lacks words gives way to the next
     const from = Math.floor(n / FEED_ROUND) + feed.rounds + FEED_GAME_SLOTS.indexOf(slot);
@@ -5949,6 +6149,13 @@ function feedMakeCard(n, save, run) {
   const due = run.pending.findIndex(p => p.at <= n && (!p.itemId || p.itemId !== run.lastItem));
   if (due >= 0) {
     const p = run.pending.splice(due, 1)[0];
+    if (p.back) {
+      run.last = "rule";
+      run.lastItem = null;
+      run.used[p.tip.id] = n;
+      run.back[p.tip.id] = n;
+      return wrap({ type: "rule", tip: p.tip, from: p.from });
+    }
     if (p.tip) {
       run.last = "ask";
       run.lastItem = null;
@@ -5960,12 +6167,12 @@ function feedMakeCard(n, save, run) {
       return wrap(factCard(p.fact, p.again));
     }
     const it = ITEM_BY_ID[p.itemId];
-    const form = feedNextForm(it, save, run, { not: p.not, most: FEED_DONE - 2 });
+    const form = p.form || feedNextForm(it, save, run, { not: p.not, most: FEED_DONE - 2 });
     run.last = form;
     run.lastItem = p.itemId;
     run.used[p.itemId] = n;
     run.asked[p.itemId] = (run.asked[p.itemId] || 0) + 1;
-    return wrap({ ...feedWordCard(it, form), again: p.again });
+    return wrap({ ...feedWordCard(it, form), again: p.again, look: p.form === "word" });
   }
   const words = feedWordPool(save);
   // the next words along the path. They may lie past the raccoon's door: the feed goes one word
@@ -5980,25 +6187,24 @@ function feedMakeCard(n, save, run) {
   // everything else he has met, each once a visit and only when its rest is over
   const old = shuffleArr(words.filter(it => run.used[it.id] === undefined && !learning(feed.w[it.id]) && awake(it) && (feed.w[it.id] || isSeen(it, save.prog))));
   const weak = it => (save.miss[it.id] || 0) - known(it, save) * 3;
-  const hooks = freshHooks();
+  const hooks = FEED_HOOKS.filter(h => run.used[h.id] === undefined && h.id !== run.next && hookOpen(h, feed, now));
   // answered / shown, smoothed, so one skipped card can't bury a type for good
   const taste = type => {
     const f = feed.fmt[type] || { s: 0, a: 0 };
     return 0.4 + (f.a + 2) / (f.s + 3);
   };
   const facts = openFacts(save).filter(f => rested(f.id));
-  const newFacts = facts.filter(f => (!feed.facts[f.id] || !factAsks(f) && now - feed.facts[f.id].t > 30 * DAY) && f.k !== run.factKind);
-  // facts seen before come back as a question: those not yet right twice first, then the oldest
-  // one he has right twice rests for two weeks
-  const oldFacts = facts.filter(f => factAsks(f) && feed.facts[f.id] && (feed.facts[f.id].r < 2 || now - feed.facts[f.id].t > 14 * DAY)).sort((a, b) => (feed.facts[a.id].r > 1) - (feed.facts[b.id].r > 1) || feed.facts[a.id].t - feed.facts[b.id].t);
-  const tip = pickTip(save, openTiers(save), t => !rested(t.id));
+  const newFacts = facts.filter(f => (!feed.facts[f.id] || !factAsks(f) && now - feed.facts[f.id].t > EXTRA_REST.land) && f.k !== run.factKind);
+  // a fact whose question he hasn't had, or got wrong, is asked again another day
+  const oldFacts = facts.filter(f => run.used[f.id] === undefined && factAsks(f) && feed.facts[f.id] && factDue(feed.facts[f.id], now)).sort((a, b) => feed.facts[a.id].t - feed.facts[b.id].t);
+  const tip = pickTip(save, openTiers(save), t => run.used[t.id] !== undefined || now - Math.max(tipState(save, t.id).last, feed.ruleAt[t.id] || 0) < EXTRA_REST.day);
   const choices = [];
   if (newFacts.length && run.facts < FEED_FACTS_PER_ROUND && run.last !== "fact") choices.push(["fact", 2]);
-  if (oldFacts.length && run.recalls < (newFacts.length ? 1 : 3) && run.last !== "tf") choices.push(["recall", 1.2]);
+  if (oldFacts.length && run.recalls < 1 && run.last !== "tf") choices.push(["recall", 1.2]);
   if (news.length && (run.owed || run.fresh < FEED_NEW_PER_ROUND && free)) choices.push(["word", 4]);
   if (turn.length) choices.push(["learn", 6]);
   if (old.length) choices.push(["review", 1.5]);
-  if (hooks.length && run.hooks < 3 && run.last !== "hook") choices.push(["hook", (n === 0 ? 50 : 1.2) * taste("hook")]);
+  if (hooks.length && run.hooks < 1 && run.last !== "hook") choices.push(["hook", 1.2 * taste("hook")]);
   if (tip && run.last !== "rule" && run.last !== "ask" && run.rules < 2 && n > 1) choices.push(["rule", 2]);
   if (!choices.length) choices.push(["free", 1]);
   // a finished word is followed by a new one straight away
@@ -6033,11 +6239,13 @@ function feedMakeCard(n, save, run) {
     run.rules += 1;
     run.used[tip.id] = n;
     // after two looks the question comes first, and the rule again only after a miss
-    if (tipState(save, tip.id).views >= 3) {
+    const looks = feed.rules[tip.id] || 0;
+    if (looks >= 2 || tipState(save, tip.id).views >= 3) {
       run.last = "ask";
       return wrap(tipAsk(tip));
     }
-    run.pending.push({ at: n + 3 + Math.floor(Math.random() * 2), tip }, { at: n + 9, tip });
+    run.pending.push({ at: n + 3 + Math.floor(Math.random() * 2), tip });
+    if (!looks) run.pending.push({ at: n + 9, tip });
     return wrap({ type, tip });
   }
   if (type === "word") {
@@ -6125,25 +6333,27 @@ function FeedSpell({ card, it, done, onDone }) {
 }
 // typed from nothing on our own keyboard, since the phone's would suggest the word
 function FeedType({ card, it, answer, onAnswer, onQuiet, speak }) {
-  const [text, setText] = useState("");
   const [note, setNote] = useState("");
   const [quiet, setQuiet] = useState(false);
   const hear = card.type === "hear" && !quiet;
   const noun = it.t === "n" && card.type !== "gap";
   const want = card.type === "gap" ? card.word : noun && !hear ? fullDe(it) : it.de;
+  // nouns take a capital
+  const typed = useTyped(t => {
+    const line = t.replace(/^ +$/, "").slice(0, 26);
+    return noun ? line.replace(/^(der|die|das)( +)(\S)/i, (_, a, gap, ch) => a + gap + ch.toUpperCase()) : line;
+  });
+  const text = typed.text;
   const go = () => {
+    if (!text.trim()) return;
     const got = fold(text.trim());
     if (noun && !hear && !/^(der|die|das) +\S/.test(got)) return setNote("Start with der, die or das.");
     // by ear the article is welcome but not needed
     onAnswer(got === fold(want) || hear && noun && got === fold(fullDe(it)), text.trim());
   };
-  const write = t => {
-    setNote("");
-    const line = t.replace(/^ +/, "").slice(0, 26);
-    setText(noun ? line.replace(/^(der|die|das)( +)(\S)/i, (_, a, gap, ch) => a + gap + ch.toUpperCase()) : line); // nouns take a capital
-  };
-  const line = answer ? answer.ok ? want : answer.pick || "…" : text;
-  const box = e("span", { lang: "de", style: { borderBottom: "3px solid " + C.onfeed, fontWeight: 700, padding: "0 4px", textDecoration: answer && !answer.ok ? "line-through" : "none", whiteSpace: "pre" } }, line || "\u2007\u2007\u2007\u2007");
+  const line = answer ? answer.ok ? want : answer.pick || "…" : "";
+  const box = !answer ? e("input", { ...typed.input, lang: "de", className: "feedin", "aria-label": "Your answer", onInput: () => setNote(""), onKeyDown: ev => ev.key === "Enter" && go(), style: { width: Math.max(5, text.length + 1.5) + "ch" } })
+    : e("span", { lang: "de", style: { borderBottom: "3px solid " + C.onfeed, fontWeight: 700, padding: "0 4px", textDecoration: answer && !answer.ok ? "line-through" : "none", whiteSpace: "pre" } }, line);
   return e("div", null,
     card.type === "gap" ? e("div", null, e("div", { lang: "de", style: { fontFamily: SERIF, fontSize: 26, lineHeight: 1.4 } }, clozeSentence(it).split("___")[0], box, clozeSentence(it).split("___")[1]), e("div", { style: { opacity: 0.85, fontSize: 15, marginTop: 8 } }, it.s[1]))
       : e("div", null,
@@ -6151,7 +6361,7 @@ function FeedType({ card, it, answer, onAnswer, onQuiet, speak }) {
           : e("div", { style: { fontFamily: SERIF, fontSize: it.en.length > 14 ? 28 : 38, lineHeight: 1.15 } }, it.em ? it.em + " " : "", it.en),
         e("div", { style: { fontSize: 26, marginTop: 14, minHeight: 40 } }, box)),
     !answer && e("div", { role: "status", style: { minHeight: 22, fontSize: 14, marginTop: 6 } }, note || (noun && !hear ? "with der, die or das" : "")),
-    !answer && e(Keys, { onKey: ch => write(text + ch), onBack: () => write(text.slice(0, -1)), onGo: go, ready: !!text.trim(), go: "Check" }));
+    !answer && e(Keys, { onKey: ch => { setNote(""); typed.onKey(ch); }, onBack: typed.onBack, onGo: go, ready: !!text.trim(), go: "Check" }));
 }
 /* ---------- games inside the feed ----------
    Three cards of every round are tiny games with words already met: win a missed word
@@ -6327,7 +6537,8 @@ function FeedCard({ card, w, answer, onAnswer, onQuiet, speak, sound }) {
     const t = card.tip;
     // the gender colours would sink into the card's own, so the articles sit on small chips
     const chips = text => text.split(/(\b(?:der|die|das)\b)/u).map((x, k) => k % 2 ? e("span", { key: k, style: { background: GCOL[x], color: C.ink, borderRadius: 6, padding: "0 6px" } }, x) : x);
-    body = [e("div", { style: { fontFamily: SERIF, fontSize: 32, lineHeight: 1.15 } }, t.title),
+    body = [card.from && e("div", { style: { fontSize: 15, marginBottom: 10 } }, "You just missed ", e("b", null, card.from)),
+      e("div", { style: { fontFamily: SERIF, fontSize: 32, lineHeight: 1.15 } }, t.title),
       t.lines.map((l, k) => e("div", { key: k, style: { fontSize: 17, lineHeight: 1.4, marginTop: 10 } }, l)),
       e("div", { className: "flex flex-col gap-2", style: { marginTop: "min(18px, 2vh)" } }, t.ex.map(([de, en]) => e("button", { key: de, onClick: () => speak(de.replace(/[→·…]/g, ",")), className: "rounded-xl px-4 py-2 text-left", style: { background: "color-mix(in oklab, " + C.onfeed + " 14%, transparent)", border: "1px solid color-mix(in oklab, " + C.onfeed + " 30%, transparent)", lineHeight: 1.3 } }, e("div", { lang: "de", style: { fontSize: 18, fontWeight: 700 } }, chips(de)), e("div", { style: { fontSize: 14, opacity: 0.8 } }, en))))];
   } else if (card.type === "ask") {
@@ -6341,7 +6552,7 @@ function FeedCard({ card, w, answer, onAnswer, onQuiet, speak, sound }) {
   return e("div", { className: "flex flex-col justify-center", style: { height: "100%", padding: "76px 24px 60px", color: C.onfeed, background: "linear-gradient(165deg, " + feedShade(tone, 92) + " 0%, " + feedShade(tone, 42) + " 100%)", overflow: "hidden" } },
     FEED_HARD.includes(card.type) && e("div", { style: { marginBottom: 10 } }, e("span", { style: { display: "inline-block", padding: "5px 13px", borderRadius: 99, background: C.onfeed, color: C.feedbase, fontWeight: 800, fontSize: 14 } }, card.last ? "💪 Last step: a harder one" : "💪 Harder: you know this word")),
     // on the right, four windows for this word: one lights up with every step
-    e("div", { className: "flex items-center justify-between gap-3" }, e(Eyebrow, { color: C.onfeed }, card.again ? "Nochmal, anders · once more, a new way" : label),
+    e("div", { className: "flex items-center justify-between gap-3" }, e(Eyebrow, { color: C.onfeed }, card.from ? "Das hilft dir · this rule helps" : card.look ? "Schau nochmal · look again" : card.again ? "Nochmal · once more" : label),
       it && w && w.s !== undefined && (w.s < FEED_DONE || answer && answer.done) && e("div", { role: "img", "aria-label": w.s + " of " + FEED_DONE + " steps", className: "flex gap-1", style: { flex: "none" } }, [0, 1, 2, 3].map(k => e("span", { key: k, style: { width: 15, height: 19, borderRadius: 2, background: C.onfeed, opacity: k < w.s ? 1 : 0.25, transition: "opacity .4s" } })))),
     e("div", { style: { marginTop: 18 } }, ...body),
     answer && e("div", { role: "status", style: { marginTop: 20, fontSize: 16, lineHeight: 1.5 } },
@@ -6357,10 +6568,10 @@ function Feed({ save, commit, onExit, speak, sound }) {
   const run = useRef(null);
   const [cards, setCards] = useState(() => {
     const feed = feedOf(save);
-    run.current = { pending: [], used: {}, played: {}, cliff: feed.cliff, fresh: 0, hooks: 0, facts: 0, recalls: 0, rules: 0, hard: 0, asked: {}, given: [], owed: false, factKind: null, last: null, lastItem: null, counted: {} };
+    run.current = { pending: [], used: {}, played: {}, cliff: feed.cliff, fresh: 0, hooks: 0, facts: 0, recalls: 0, rules: 0, hard: 0, asked: {}, given: [], owed: false, factKind: null, last: null, lastItem: null, counted: {}, back: {} };
     // the riddle for next time is set aside now, since there is no last card to do it on
-    const later = FEED_HOOKS.filter(h => h.id !== feed.cliff).sort((a, b) => (feed.hooks[a.id] || 0) - (feed.hooks[b.id] || 0));
-    run.current.next = later[Math.floor(Math.random() * 3)].id;
+    const later = randomOf(FEED_HOOKS.filter(h => h.id !== feed.cliff && hookOpen(h, feed, Date.now())));
+    run.current.next = later ? later.id : null;
     return [0, 1, 2].map(n => feedMakeCard(n, save, run.current));
   });
   const [at, setAt] = useState(0);
@@ -6391,6 +6602,12 @@ function Feed({ save, commit, onExit, speak, sound }) {
     return () => clearTimeout(t);
   }, [at]);
 
+  // a card to type on is ready for a real keyboard at once; no phone keyboard opens (inputMode none)
+  useEffect(() => {
+    const on = box.current && box.current.querySelector(".feed-card:not([inert]) .feedin");
+    if (on) on.focus({ preventScroll: true });
+  }, [at]);
+
   // arriving on a card: note that it was shown, and read new words aloud
   useEffect(() => {
     if (run.current.counted[card.key]) return;
@@ -6406,12 +6623,15 @@ function Feed({ save, commit, onExit, speak, sound }) {
         next.w = { ...f.w, [card.itemId]: { ...w, n: w.n + 1, t: now, s: w.s || 0 } };
       }
       if (card.type === "fact") next.facts = { ...f.facts, [card.fact.id]: { n: 1, r: 0, t: now } };
-      if (card.type === "rule") next.rules = { ...f.rules, [card.tip.id]: (f.rules[card.tip.id] || 0) + 1 };
+      if (card.type === "rule") {
+        next.rules = { ...f.rules, [card.tip.id]: (f.rules[card.tip.id] || 0) + 1 };
+        next.ruleAt = { ...f.ruleAt, [card.tip.id]: now };
+      }
       if (card.type === "hook") {
         next.hooks = { ...f.hooks, [card.hook.id]: now };
-        if (card.promised) next.cliff = null;
-      }
-      if (!next.cliff) next.cliff = run.current.next;
+        }
+      // one that was already open when he came in has had its turn
+      if (run.current.cliff === next.cliff) next.cliff = run.current.next;
       return { ...s, feed: next };
     });
     if (card.type === "word" && save.soundOn) speak(fullDe(ITEM_BY_ID[card.itemId]));
@@ -6438,14 +6658,8 @@ function Feed({ save, commit, onExit, speak, sound }) {
     setAnswers(a => ({ ...a, [card.key]: { ok, pick, bonus, pfand, done } }));
     setCombo(ok ? combo + 1 : 0);
     if (ok) sound.playSuccess(); // no buzzer here: a miss is part of learning
-    if (card.itemId && !ok && !card.again) {
-      const it = ITEM_BY_ID[card.itemId];
-      const p = run.current.pending.filter(x => x.itemId !== it.id);
-      if (climbed.next) p.push({ at: at + 3, itemId: it.id, not: card.type, again: true });else p.push({ at: at + 3, itemId: it.id, not: card.type, again: true }, { at: at + 9, itemId: it.id, again: true });
-      run.current.pending = p;
-    }
-    if (card.tip && !ok && !card.again) run.current.pending.push({ at: at + 3, tip: card.tip, not: card.q, again: true });
-    if (card.fact && !ok && !card.again) run.current.pending.push({ at: at + 4, fact: card.fact, again: true });
+    if (card.hook && save.soundOn) speak(card.hook.de);
+    if (!ok && !card.again && !card.game) run.current.pending = feedComeback(card, run.current, saveNow.current, at, climbed && climbed.next);
     const kind = card.type === "hear" && run.current.quiet ? "type" : card.type;
     commit(s0 => {
       const s = touchDay(s0);
@@ -6457,8 +6671,9 @@ function Feed({ save, commit, onExit, speak, sound }) {
       }
       if (card.fact) {
         const x = f.facts[card.fact.id] || { n: 1, r: 0 };
-        next.facts = { ...f.facts, [card.fact.id]: { ...x, r: ok ? x.r + 1 : 0, t: now } };
+        next.facts = { ...f.facts, [card.fact.id]: { ...x, r: ok ? x.r + 1 : 0, x: (x.x || 0) + (ok ? 0 : 1), t: now } };
       }
+      if (card.hook && ok) next.hookOk = { ...f.hookOk, [card.hook.id]: now };
       const day = todayKey();
       const today = dayStatsFor(s, day);
       const credit = card.itemId ? feedCredit(s, ITEM_BY_ID[card.itemId], ok, now) : { miss: marks ? feedMiss(s.miss, card, marks, ok) : s.miss };

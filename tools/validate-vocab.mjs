@@ -220,6 +220,7 @@ facts.forEach((f, i) => {
   if (!["land", "word", "satz", "gram"].includes(f.k)) say("k must be land, word, satz or gram");
   if (!LEVELS.includes(f.lv)) say(`unknown level "${f.lv}"`);
   ["pic", "t", "yes", "no"].forEach(k => { if (!f[k] || typeof f[k] !== "string") say(`needs ${k}`); });
+  if (f.tip && !tips.some(t => t.id === f.tip)) say(`there is no tip "${f.tip}"`);
   if (f.t && f.t.length > 125) say("t is too long for one card (125 characters at most)");
   [f.yes, f.no].forEach(x => { if (x && x.length > 75) say(`"${x}" is too long (75 characters at most)`); });
   // asked back days later, so it must say what it is about: no "You say it when ..."
