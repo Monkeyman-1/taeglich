@@ -235,6 +235,18 @@ the crossing are his own words as pictures. `taxiOrder()` builds what is said, t
 - Driving straight past a wrong board counts: doing nothing is the right answer there.
 - A wrong order comes back once before the end. A ride of four without a mistake earns a tip ("Stimmt so!").
 
+### Blackout
+
+The raccoon pulls the plug and four streets go dark. Each is a short stage of Bin day, Taxi, Asteroids and the fight
+(`BLACKOUT`), and right answers switch windows on. `blackoutRound()` builds a stage from his own level in that game.
+
+- `save.blackout` keeps the street he is at and the words he missed. The raccoon holds those words at the end.
+- Every street is saved by `blackoutStage()`, so he can stop after any of them and the day still counts.
+- Losing a street only makes the next try easier. It never costs a street that is lit.
+- The first finish each week gives a surprise bag, and the card on the home screen shows until then.
+- A game used as a stage gets `round.tag` ("Street 2 of 4"): it is shorter and its houses start dark.
+- `.dark-out` darkens the scene colours in every theme.
+
 ### The raccoon holds the keys
 
 New words come one building (unit) at a time. When every word before the next building
