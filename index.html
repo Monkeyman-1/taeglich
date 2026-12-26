@@ -145,6 +145,16 @@ input{font:inherit}
 .kbd{flex-shrink:0;margin:8px -12px 0;display:grid;gap:6px}.kbd>div{display:flex;gap:4px}
 .kb{height:44px;min-width:0;padding:0;border-radius:8px;background:var(--panel2);color:var(--paper);font-size:19px;font-weight:600;touch-action:manipulation}
 .kb:active{background:var(--edge)}.kb.go{background:var(--signal);color:var(--onsig)}.kb:disabled{opacity:.45}
+.board{background:var(--white);color:var(--dark);border-radius:12px;padding:3px 0 5px;display:flex;flex-direction:column;align-items:center;box-shadow:0 4px 0 #0003}
+.bubble{flex:1;min-width:0;text-align:left;background:var(--panel);border-radius:18px;padding:12px 16px;min-height:62px;position:relative;line-height:1.25;animation:feedPop .3s ease-out}
+.bubble:before{content:"";position:absolute;left:-7px;top:24px;border:8px solid transparent;border-right-color:var(--panel);border-left:0}
+.bubble b{font-size:20px;display:block}.bubble small{display:block;color:var(--muted);font-size:14px;font-weight:500;margin-top:2px}
+.steer{flex:1;height:64px;border-radius:16px;background:var(--panel2);color:var(--paper);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-weight:700;font-size:14px}
+.steer.on{background:var(--signal);color:var(--onsig)}.steer:disabled{opacity:.25}.steer:active{transform:translateY(2px)}
+.blink{animation:blink .4s steps(2,jump-none) infinite}@keyframes blink{to{opacity:0}}
+.crossing{animation:.36s ease-out both}.from-s{animation-name:fromS}.from-l{animation-name:fromL}.from-r{animation-name:fromR}
+@keyframes fromS{from{transform:translateY(-60%)}}@keyframes fromL{from{transform:translateX(-70%)}}@keyframes fromR{from{transform:translateX(70%)}}
+.street{background:var(--far)}
 .wob{animation:wob .5s ease-in-out}
 .hop{animation:hop 1.6s ease-in-out infinite}
 @keyframes pop{0%{transform:scale(.5);opacity:0}70%{transform:scale(1.12)}100%{transform:scale(1);opacity:1}}
@@ -1270,9 +1280,10 @@ function meetWords(s0, items) {
    Each game has its own level, 1-20 (save.games[key] = { lv, weak }). Reaching a round's
    goal moves it up one; two weak rounds in a row move it down one. */
 const TOP_LEVEL = 20;
-const GAME_SKILLS = { bins: ["see", "mean"], aster: ["mean", "spell"], lights: ["see", "mean"], chase: ["spell", "use"], train: ["hear"], gap: ["use", "spell"], rain: ["see", "mean"], boss: ["mean", "spell", "use"], match: ["mean"], smash: ["spell"], snap: ["see", "mean"], guess: ["see", "hear"], order: ["use"], dictation: ["hear", "spell"] };
+const GAME_SKILLS = { taxi: ["hear", "see"], bins: ["see", "mean"], aster: ["mean", "spell"], lights: ["see", "mean"], chase: ["spell", "use"], train: ["hear"], gap: ["use", "spell"], rain: ["see", "mean"], boss: ["mean", "spell", "use"], match: ["mean"], smash: ["spell"], snap: ["see", "mean"], guess: ["see", "hear"], order: ["use"], dictation: ["hear", "spell"] };
 // what changes at a level, told on the finish screen
 const GAME_STEPS = {
+  taxi: { 3: "wrong boards to drive past", 5: "no more words, only the voice", 7: "two turns at once", 10: "directions like in a real street" },
   bins: { 3: "a third bin", 5: "the raccoon swaps the bins", 7: "the pictures are gone", 10: "closed bags, so you have to listen" },
   aster: { 3: "longer words", 4: "two asteroids at once", 6: "even longer words", 7: "the pictures are gone", 9: "long words", 10: "three asteroids at once" },
   lights: { 7: "the pictures are gone", 13: "four windows across" },
@@ -1295,6 +1306,7 @@ const sentenceOf = it => it.t === "p" ? it.de : it.s ? it.s[0] : "";
 const sentenceCap = lv => lv < 3 ? 3 : lv < 6 ? 4 : lv < 10 ? 5 : 6;
 // what a game can use at all, and what suits its level
 const GAME_FITS = {
+  taxi: [it => taxiWord(it), () => true],
   bins: [it => !!SORT_OF[it.id], () => true],
   aster: [it => tileable(it.de), (it, lv) => it.de.length <= letterCap(lv)],
   chase: [it => tileable(it.de), (it, lv) => it.de.length <= letterCap(lv)],
@@ -1586,7 +1598,7 @@ const liveStreak = s => (daysAway(s) || 0) - 1 <= s.freezes ? s.streak : 0;
 /* ---------- the 5-minute day ----------
    One run is a lesson and then one city game, about 20 answers. After it the day is
    done and says so; "One more?" is another run with a different game. */
-const RUN_GAMES = ["lights", "chase", "boss", "train", "aster", "rain", "bins", "smash", "snap", "gap", "match", "guess"];
+const RUN_GAMES = ["lights", "chase", "boss", "train", "aster", "rain", "bins", "taxi", "smash", "snap", "gap", "match", "guess"];
 const runOf = s => ({ total: 0, ...(s.run || {}), ...((s.run || {}).day === todayKey() ? null : { at: 0, n: 0 }) });
 const runGame = (s, ahead) => {
   const list = RUN_GAMES.filter(k => !gameAway(s, GAMES.find(g => g.key === k)));
@@ -3749,6 +3761,7 @@ const GAMES = [
   { key: "train", title: "Last train", sub: "Hear the word, find the door", tint: "var(--bld1)", opens: 60 },
   { key: "aster", title: "Asteroids", sub: "Type the word to shoot it down", tint: "var(--bld2)", opens: 100 },
   { key: "bins", title: "Bin day", sub: "Flick each word into its bin", tint: "var(--ok)", opens: 200 },
+  { key: "taxi", title: "Taxi", sub: "Hear where to go, then steer", tint: "var(--signal)", opens: 300 },
   { key: "gap", title: "Missing word", sub: "Spell the gap in a sentence", tint: "var(--signal)" },
   { key: "rain", title: "Word rain", sub: "Catch it before it lands", tint: "var(--der)" },
   { key: "match", title: "Speed match", sub: "60 seconds of pairs", tint: "var(--die)" },
@@ -3761,6 +3774,7 @@ const GAMES = [
 function GameArt({ kind }) {
   const box = (x, y, w, h, t, o) => e("g", { key: t + x + y, opacity: o || 1 }, e("rect", { x, y, width: w, height: h, rx: 7, fill: "var(--ink)" }), t && e("text", { x: x + w / 2, y: y + h / 2 + 6, textAnchor: "middle", fontSize: 17, fontWeight: 700, fill: "var(--paper)" }, t));
   const art = {
+    taxi: [e("path", { key: "r", d: "M0 30h160v40H0z", fill: "var(--ink)" }), e("path", { key: "l", d: "M6 50h148", stroke: "var(--signal)", strokeWidth: 3, strokeDasharray: "14 12", opacity: 0.6 }), e("g", { key: "t", transform: "translate(82 50) rotate(90) scale(.62)" }, e("rect", { x: -30, y: -46, width: 60, height: 92, rx: 16, fill: "var(--ink)" }), e(TaxiShape, {}))],
     bins: [e("path", { key: "b", d: BAG, transform: "translate(62 0) scale(.36)", fill: "var(--fur1)" })].concat([10, 60, 110].map(x => e("g", { key: x, transform: "translate(" + x + " 40) scale(.4 .5)" }, e(BinShape, { fill: "var(--ink)" })))),
     aster: [e("path", { key: "t", d: "M77 92l2-40h2l2 40zM79 52v-14h2v14z", fill: "var(--ink)" }), e("circle", { key: "o", cx: 80, cy: 52, r: 7, fill: "var(--ink)" }), e("path", { key: "s", d: "M80 38L118 26", stroke: "var(--signal)", strokeWidth: 4, strokeLinecap: "round" }), e("path", { key: "k", d: ROCK, transform: "translate(104 -2) scale(.48)", fill: "var(--fur1)" }), e("path", { key: "l", d: ROCK, transform: "translate(18 12) scale(.3)", fill: "var(--fur1)" })].concat([[8, 62], [36, 72], [98, 68], [128, 60]].map(([x, y]) => e("g", { key: x }, e("rect", { x, y, width: 24, height: 40, fill: "var(--ink)" }), e("rect", { x: x + 5, y: y + 7, width: 5, height: 7, fill: "var(--lamp)" }), e("rect", { x: x + 14, y: y + 7, width: 5, height: 7, fill: "var(--lamp)" })))),
     lights: [e("path", { key: "r", d: "M42 26L80 4l38 22z", fill: "var(--ink)" }), e("rect", { key: "h", x: 46, y: 26, width: 68, height: 66, fill: "var(--ink)" })].concat([0, 1, 2, 3, 4, 5].map(k => e("rect", { key: k, x: 54 + k % 3 * 19, y: 36 + Math.floor(k / 3) * 25, width: 13, height: 17, rx: 2, fill: "var(--lamp)", opacity: k % 4 === 1 ? 0.2 : 1 }))),
@@ -5111,7 +5125,246 @@ function BinDay({ save, round, sound, speak, onMiss, onHit, onEnd, onQuit }) {
     hidden && !out ? e("div", { className: "flex justify-center gap-3", style: { whiteSpace: "nowrap" } }, e("button", { onClick: () => speak(fullDe(bag.it), 0.75), style: { padding: 12, fontWeight: 700 } }, "Hear it again"), e("button", { onClick: () => setQuiet(true), style: { color: C.muted, padding: 12 } }, "Can't listen now"))
       : e("div", { style: { textAlign: "center", color: C.muted, padding: 12 } }, "Flick the bag, or tap a bin"));
 }
-const GAME_VIEWS = { gate: RaccoonFight, bins: BinDay, aster: Asteroids, lights: LightsOut, chase: RooftopChase, train: LastTrain, rain: WordRain, match: SpeedMatch, smash: LetterSmash, snap: TrueFalse, boss: RaccoonFight };
+/* A passenger says where to go, in German, and he steers. The boards over the crossing show
+   his own words as pictures, so he has to understand the word and the direction. Driving
+   straight past a board that wasn't named is an answer too. Every ride is four orders; a
+   ride without a mistake earns a tip. What went wrong comes back once before the end. */
+const TAXI_WAYS = { l: ["links", "left"], s: ["geradeaus", "straight on"], r: ["rechts", "right"] };
+const TAXI_RIDE = 4;
+// der Löwe turns into dem Löwen, so words like that are left out, and so is what no street could be named after
+const taxiWord = it => it.t === "n" && !!it.em && it.pl !== it.de && !(it.art === "der" && it.de !== "Käse" && /([^e]e|ist|oldat|tomat|ant|ent|bär|herr|mensch|nachbar)$/i.test(it.de)) && !/^(Taxi|Bauer|Held|Planet|Hunger|Schlaf|Grad|Erfolg|Frieden|Virus|Krebs|Beerdigung|Geburt|Blut|Gedächtnis)$/.test(it.de) && !/Zeit|Wetter|Gefühl|Monat|Körper/.test(it.tp);
+const taxiEn = it => it.en.split(/[,;(]/)[0].trim();
+/* What the passenger says, and the crossings it takes: each with its boards, the right way,
+   and whether that way was said out loud. */
+function taxiOrder(kind, it, others, lv) {
+  const way = randomOf(["l", "r"]), then = randomOf(["l", "r"]);
+  const die = it.art === "die";
+  const [de, en] = TAXI_WAYS[way], [de2, en2] = TAXI_WAYS[then];
+  const other = shuffleArr(others.filter(o => o.em !== it.em));
+  const past = n => other.slice(0, n).map(o => ({ boards: [null, o, null], go: "s" }));
+  const at = { boards: [null, it, null], go: way };
+  if (kind === "way") {
+    const go = randomOf(["l", "s", "r"]);
+    return { kind, it: null, de: TAXI_WAYS[go][0][0].toUpperCase() + TAXI_WAYS[go][0].slice(1) + ", bitte!", en: TAXI_WAYS[go][1] + ", please", steps: [{ boards: [null, null, null], go }] };
+  }
+  if (kind === "to") {
+    const spots = lv < 3 ? ["l", "r"] : ["l", "s", "r"];
+    const go = randomOf(spots);
+    let k = 0;
+    return { kind, it, de: (die ? "Zur " : "Zum ") + it.de + ", bitte!", en: "to the " + taxiEn(it) + ", please", steps: [{ boards: ["l", "s", "r"].map(s => !spots.includes(s) ? null : s === go ? it : other[k++]), go, shut: lv < 3 }] };
+  }
+  if (kind === "two") return { kind, it, de: (die ? "Bei der " : "Beim ") + it.de + " " + de + ", dann " + de2 + ".", en: en + " at the " + taxiEn(it) + ", then " + en2, steps: past(Math.floor(Math.random() * 2)).concat(at, { boards: [null, null, null], go: then }) };
+  if (kind === "past") return { kind, it, de: (die ? "An der " : "Am ") + it.de + " vorbei, dann " + de2 + ".", en: "past the " + taxiEn(it) + ", then " + en2, steps: past(Math.floor(Math.random() * 2)).concat({ boards: [null, it, null], go: "s" }, { boards: [null, null, null], go: then }) };
+  if (kind === "count") {
+    const n = randomOf([2, 3]);
+    return { kind, it: null, de: "Die " + (n === 2 ? "zweite" : "dritte") + " Straße " + de + ".", en: "the " + (n === 2 ? "second" : "third") + " street on the " + en, steps: Array.from({ length: n }, (_, k) => ({ boards: [null, other[k], null], go: k === n - 1 ? way : "s" })) };
+  }
+  return { kind, it, de: (die ? "Bei der " : "Beim ") + it.de + " " + de + ".", en: en + " at the " + taxiEn(it), steps: past(Math.floor(Math.random() * 3)).concat(at) };
+}
+const taxiKinds = lv => lv < 3 ? ["to", "way", "to"] : lv < 7 ? ["at", "to", "at"] : lv < 10 ? ["two", "at", "to", "two"] : ["two", "past", "at", "count"];
+// one small card before the first ride of something new: teach first
+const TAXI_NEW = {
+  1: ["Your first fare", "Listen, then steer."],
+  3: ["Watch the boards", "Drive past the wrong ones. Turn at the one you heard.", "Beim Hund links.", "left at the dog"],
+  5: ["Ears only", "The words are gone. Tap the bubble to hear it again."],
+  7: ["Two turns at once", "Keep the second one in your head.", "Beim Hund links, dann rechts.", "left at the dog, then right"],
+  10: ["Real directions", "", "Am Hund vorbei, dann links.", "past the dog, then left", "Die zweite Straße rechts.", "the second street on the right"]
+};
+const TaxiShape = ({ turn }) => e("g", null, // from above, 44 by 78, nose up
+  e("rect", { x: -22, y: -39, width: 44, height: 78, rx: 13, fill: "var(--signal)" }),
+  e("path", { d: "M-15-15q15-9 30 0l-3 11h-24zM-12 20h24l3 9q-15 6-30 0z", fill: "var(--rail)" }),
+  e("rect", { x: -12, y: 0, width: 24, height: 13, rx: 3, fill: "var(--onsig)" }), e("rect", { x: -8, y: 5, width: 16, height: 3, rx: 1.5, fill: "var(--signal)" }),
+  [-1, 1].map(s => e("rect", { key: s, x: s * 15 - 5, y: -38, width: 10, height: 7, rx: 3, fill: "var(--white)" })),
+  turn && turn !== "s" && [-37, 31].map(y => e("rect", { key: y, className: "blink", x: turn === "l" ? -25 : 15, y, width: 10, height: 7, rx: 3, fill: "var(--bad)" })));
+const TAXI_FARES = [["var(--der)", 0], ["cat"], ["var(--die)", 1], ["raccoon"], ["var(--das)", 2]];
+function TaxiFare({ k }) {
+  const [who, hat] = TAXI_FARES[k % TAXI_FARES.length];
+  return e("svg", { width: 54, height: 54, viewBox: "0 0 60 60", style: { flex: "none", borderRadius: 14, background: "var(--bld2)" }, "aria-hidden": true },
+    who === "cat" ? e("g", { transform: "translate(5 14) scale(1.2)" }, e(CatShape, { fill: "var(--lamp)" })) : who === "raccoon" ? e("g", { transform: "translate(5 6) scale(.42)" }, e(RaccoonShape, { mood: 0 }))
+      : e("g", { fill: who }, e("circle", { cx: 30, cy: 24, r: 11 }), e("path", { d: "M8 60c0-16 10-22 22-22s22 6 22 22z" }), hat === 0 && e("path", { d: "M16 19h28v-3H38V6H22v10h-6z", fill: "var(--rail)" }), hat === 1 && e("path", { d: "M17 34c-4-26 30-26 26 0l-4-10H21z", fill: "var(--rail)" })));
+}
+// one crossing: flat house fronts on four corners, and boards hung on a wire over the road
+function TaxiCrossing({ w, h, seed, boards, shut, lit, glow }) {
+  const cx = w / 2, cy = h * 0.56, r = 38;
+  const side = cx - r;
+  const house = (x, base, wide, tall, k) => {
+    const cols = Math.max(1, Math.floor((wide - 10) / 26)), rows = Math.max(1, Math.floor((tall - 14) / 30)), pad = (wide - cols * 26 + 10) / 2;
+    return e("g", { key: k }, e("rect", { x, y: base - tall, width: wide, height: tall, fill: "var(--bld" + (k % 3 + 1) + ")" }),
+      k % 3 === 1 && e("path", { d: "M" + x + " " + (base - tall) + "l" + wide / 2 + " -16 " + wide / 2 + " 16z", fill: "var(--bld" + (k % 3 + 1) + ")" }),
+      Array.from({ length: cols * rows }, (_, j) => e("rect", { key: j, x: x + pad + j % cols * 26, y: base - tall + 14 + Math.floor(j / cols) * 30, width: 16, height: 19, rx: 1.5, fill: (j * 7 + k * 5 + seed * 3) % 10 < lit * 10 ? "var(--lamp)" : "var(--pane)" })));
+  };
+  const half = side / 2;
+  const top = cy - r - 8;
+  const tall = k => Math.max(52, top - 96) * (0.62 + (seed * 13 + k * 29) % 34 / 90);
+  const wire = 20, bw = Math.min(84, w / 3 - 14);
+  return e(React.Fragment, null,
+    e("svg", { width: w, height: h, style: { display: "block", position: "absolute", inset: 0 }, "aria-hidden": true },
+      e("rect", { width: w, height: h, fill: "var(--far)" }),
+      [house(-4, top, half - 2, tall(0), seed), house(half, top, half - 10, tall(1), seed + 1), house(cx + r + 10, top, half - 10, tall(2), seed + 2), house(cx + r + half + 2, top, half + 4, tall(3), seed + 4),
+        house(-4, h + 6, half - 2, h - cy - r - 24, seed + 7), house(half, h + 6, half - 10, h - cy - r - 44, seed + 5), house(cx + r + 10, h + 6, half - 10, h - cy - r - 30, seed + 6), house(cx + r + half + 2, h + 6, half + 4, h - cy - r - 52, seed + 8)],
+      e("path", { d: "M" + (cx - r) + " " + (shut ? cy - r : 0) + "h" + 2 * r + "V" + h + "h" + -2 * r + "z", fill: "var(--rail)" }), e("rect", { y: cy - r, width: w, height: 2 * r, fill: "var(--rail)" }),
+      e("path", { d: (shut ? "" : "M" + cx + " 0V" + (cy - r - 8)) + "M" + cx + " " + h + "V" + (cy + r + 8) + "M0 " + cy + "H" + (cx - r - 8) + "M" + w + " " + cy + "H" + (cx + r + 8), stroke: "var(--signal)", strokeWidth: 3, strokeDasharray: "14 12", opacity: 0.55 }),
+      boards.some(Boolean) && e("path", { d: "M0 " + (wire - 8) + "Q" + cx + " " + (wire + 10) + " " + w + " " + (wire - 8), stroke: "var(--fur1)", strokeWidth: 3, fill: "none" })),
+    boards.map((b, k) => b && e("div", { key: k, className: "board" + (glow === b.id ? " wob" : ""), style: { position: "absolute", top: wire - 2, left: cx + (k - 1) * (w / 3) - bw / 2, width: bw, border: "3px solid " + (glow === b.id ? "var(--signal)" : "transparent") } },
+      e("span", { "aria-label": b.en, role: "img", style: { fontSize: 40, lineHeight: 1.15 } }, b.em),
+      boards.filter(Boolean).length > 1 && e(TaxiArrow, { way: "lsr"[k], size: 22 }))));
+}
+const TaxiArrow = ({ way, size }) => e("svg", { width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 3.4, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true, style: { display: "block", transform: "rotate(" + { l: -90, s: 0, r: 90 }[way] + "deg)" } }, e("path", { d: "M12 20V4M5 11l7-7 7 7" }));
+function Taxi({ save, round, sound, speak, onMiss, onHit, onEnd, onQuit }) {
+  const { lv } = round;
+  const total = Math.round(ramp(lv, 3, 4)) * TAXI_RIDE;
+  const goal = Math.ceil(total * 0.75);
+  const secs = ramp(lv, 5, 2.4); // from the bottom of the picture to the crossing
+  const [plan] = useState(() => {
+    const draw = roundStream(round);
+    const pool = distinct(round.words.concat(round.fresh, shuffleArr(LEARN_ITEMS.filter(it => taxiWord(it) && isSeen(it, save.prog))).slice(0, 20)));
+    const kinds = taxiKinds(lv);
+    return { pool, list: Array.from({ length: total }, (_, k) => taxiOrder(kinds[k % kinds.length], draw(), pool, lv)) };
+  });
+  const news = TAXI_NEW[lv];
+  const [intro, setIntro] = useState(!!news);
+  const [road, setRoad] = useState(null); // { k, n, order, step, from, seed } the crossing on screen
+  const [p, setP] = useState(0); // 0 at the bottom of the picture, 1 at the crossing
+  const [pick, setPick] = useState(null);
+  const [gone, setGone] = useState(null); // the way he drove off
+  const [bad, setBad] = useState(null); // the way he took by mistake
+  const [paid, setPaid] = useState(null);
+  const [quiet, setQuiet] = useState(false);
+  const [size, setSize] = useState([360, 440]);
+  const G = useRef({ list: plan.list.slice(), right: 0, fare: 0, clean: true, tips: 0 }).current;
+  const box = useRef(null);
+  const timers = useRef([]);
+  const end = useEnd(onEnd);
+  const later = (f, ms) => timers.current.push(setTimeout(f, ms));
+  useEffect(() => () => timers.current.forEach(clearTimeout), []);
+  useEffect(() => {
+    const measure = () => box.current && setSize([box.current.clientWidth, box.current.clientHeight]);
+    measure();
+    addEventListener("resize", measure);
+    return () => removeEventListener("resize", measure);
+  }, [intro]);
+  const written = lv < 5 || quiet;
+  const show = (k, n, from) => {
+    const order = G.list[k];
+    setBad(null);
+    setGone(null);
+    setPick(null);
+    setP(n ? 0.1 : -0.12);
+    setRoad({ k, n, order, step: order.steps[n], from, seed: k * 5 + n * 3 + lv });
+    if (!n && !quiet) later(() => speak(order.de), 250);
+  };
+  const go = () => {
+    setIntro(false);
+    show(0, 0, "s");
+  };
+  useEffect(() => { if (!intro) go(); }, []);
+  const nextOrder = (k, from) => {
+    const last = k + 1 >= G.list.length;
+    if (!last && (k + 1) % TAXI_RIDE) return show(k + 1, 0, from);
+    // the ride is over: a clean one earns a tip
+    const tip = G.clean ? 5 : 0;
+    G.fare += tip;
+    if (tip) {
+      G.tips += 1;
+      burstMid(50);
+      sound.play("win");
+    } else sound.play("tap");
+    if (!quiet) speak(tip ? "Stimmt so!" : "Danke schön!");
+    setPaid({ tip, ride: Math.floor(k / TAXI_RIDE) });
+    G.clean = true;
+    if (last) return end({ score: G.fare, right: G.right, goal, bonus: Math.min(60, G.right * 4) }, 2000);
+    later(() => { setPaid(null); show(k + 1, 0, from); }, 1900);
+  };
+  const ks = order => written ? seeOr(order.it, true) : ["hear"];
+  const arrive = way => {
+    if (!road || gone || bad || paid) return;
+    const { order, step, k, n } = road;
+    if (way !== step.go) {
+      setBad(way || "s");
+      sound.play("miss");
+      G.clean = false;
+      if (order.it && !order.again) onMiss(order.it, ks(order));
+      if (!quiet) later(() => speak(order.de, 0.8), 400);
+      // the same word once more, further on
+      if (!order.again) G.list.push({ ...(order.it ? taxiOrder(order.kind === "to" ? "to" : "at", order.it, plan.pool, Math.max(lv, order.kind === "to" ? 1 : 3)) : { ...order }), again: true });
+      return later(() => nextOrder(k, "s"), 3000);
+    }
+    setGone(way);
+    const done = n + 1 === order.steps.length;
+    if (done) {
+      const at = box.current.getBoundingClientRect();
+      burst(at.left + size[0] / 2, at.top + size[1] * 0.56, 18);
+      sound.play("success", Math.min(10, G.right));
+      G.fare += order.again ? 1 : 2 + (order.steps.length > 1 ? 1 : 0);
+      if (!order.again) G.right += 1;
+      if (order.it) onHit(order.it, ks(order), order.again ? 0.5 : 1);
+    } else sound.play("tap");
+    later(() => done ? nextOrder(k, way) : show(k, n + 1, way), 420);
+  };
+  const steer = way => {
+    if (!road || gone || bad || paid || pick || way === "s" && road.step.shut) return;
+    setPick(way);
+  };
+  // drives by itself; a chosen way puts the foot down
+  useEffect(() => {
+    if (!road || gone || bad || paid) return;
+    let last = Date.now();
+    const slow = road.n ? 0.75 : 1;
+    const id = setInterval(() => {
+      const now = Date.now(), dt = Math.min(0.2, (now - last) / 1000);
+      last = now;
+      if (!document.hidden) setP(v => Math.min(1, v + (pick ? dt * 2.6 : dt / (secs * slow))));
+    }, 33);
+    return () => clearInterval(id);
+  }, [road, gone, bad, paid, pick]);
+  useEffect(() => {
+    if (p >= 1) arrive(pick || (road.step.shut ? null : "s"));
+  }, [p]);
+  const keyed = useRef(steer);
+  keyed.current = steer;
+  useEffect(() => {
+    const on = ev => {
+      const way = { ArrowLeft: "l", ArrowUp: "s", ArrowRight: "r", a: "l", w: "s", d: "r" }[ev.key];
+      if (!way) return;
+      ev.preventDefault();
+      keyed.current(way);
+    };
+    addEventListener("keydown", on);
+    return () => removeEventListener("keydown", on);
+  }, []);
+  const [w, h] = size;
+  const cy = h * 0.56;
+  const top = e(GameTop, { onQuit, lv, left: G.fare + " €", mid: "", right: Math.min(G.right, total) + "/" + total });
+  if (intro) return e("div", { className: "stage" }, top,
+    e("div", { className: "mid" }, e("svg", { viewBox: "-60 -50 120 100", width: 150, style: { display: "block", margin: "0 auto" }, "aria-hidden": true }, e("g", { transform: "rotate(90)" }, e(TaxiShape, {}))),
+      e("div", { className: "big" }, news[0]), news[1] && e("div", { style: { textAlign: "center", color: C.muted, lineHeight: 1.45 } }, news[1]),
+      lv === 1 && e("div", { className: "flex gap-2" }, ["l", "s", "r"].map(x => e("button", { key: x, className: "card", onClick: () => speak(TAXI_WAYS[x][0]), style: { flex: 1, padding: "14px 4px", textAlign: "center" } }, e("span", { style: { display: "flex", justifyContent: "center", color: C.link } }, e(TaxiArrow, { way: x, size: 36 })), e("b", { lang: "de", style: { display: "block", marginTop: 8 } }, TAXI_WAYS[x][0]), e("small", { style: { color: C.muted } }, TAXI_WAYS[x][1])))),
+      lv === 1 && e("div", { className: "card", style: { textAlign: "center" } }, e("b", { lang: "de", style: { fontSize: 20 } }, "Zum Hund, bitte!"), e("div", { style: { color: C.muted } }, "to the dog, please")),
+      [2, 4].map(k => news[k] && e("button", { key: k, className: "card", onClick: () => speak(news[k]), style: { textAlign: "center" } }, e("b", { lang: "de", style: { fontSize: 20 } }, news[k]), e("div", { style: { color: C.muted } }, news[k + 1]))),
+      e("button", { className: "key", onClick: go }, "Los! · go")));
+  const order = road && road.order;
+  const said = order && (written || bad || gone && road.n + 1 === order.steps.length);
+  const way = gone || bad;
+  const off = { l: [-w / 2 - 50, 0, -90], r: [w / 2 + 50, 0, 90], s: [0, -cy - 60, 0] };
+  const [tx, ty, turn] = gone ? off[gone] : bad ? [bad === "l" ? -18 : bad === "r" ? 18 : 0, -14, { l: -38, r: 38, s: 0 }[bad]] : [0, (1 - p) * (h - cy - 30), 0];
+  return e("div", { className: "stage" }, top,
+    e("div", { className: "flex items-center gap-3", style: { minHeight: 74, marginTop: 8 } },
+      e(TaxiFare, { k: road ? Math.floor(road.k / TAXI_RIDE) + lv - 1 : 0 }),
+      e("button", { onClick: () => order && !paid && speak(order.de, 0.75), "aria-label": "Hear it again", role: undefined, className: "bubble", key: road ? road.k + (paid ? "p" : "") : "x" },
+        paid ? e(React.Fragment, null, e("b", { lang: "de" }, paid.tip ? "Stimmt so!" : "Danke schön!"), e("small", null, paid.tip ? "keep the change: +" + paid.tip + " € tip" : "thank you"))
+          : order && said ? e(React.Fragment, null, e("b", { lang: "de" }, order.de), bad && e("small", null, order.en)) : e("b", null, "👂 Hör zu!", e("small", null, "tap to hear it again")))),
+    e("div", { ref: box, className: "street", style: { position: "relative", flex: 1, minHeight: 0, overflow: "hidden", margin: "8px -18px 0" } },
+      road && e("div", { key: road.k + "-" + road.n, className: "crossing from-" + road.from, style: { position: "absolute", inset: 0 } },
+        e(TaxiCrossing, { w, h, seed: road.seed, boards: road.step.boards, shut: road.step.shut, lit: 0.15 + 0.8 * Math.min(1, G.right / total), glow: bad && order.it ? order.it.id : null })),
+      road && e("svg", { key: "t" + road.k + "-" + road.n, width: 100, height: 100, viewBox: "-50 -50 100 100", style: { position: "absolute", left: w / 2 - 50, top: cy - 50, overflow: "visible", transform: "translate(" + tx + "px," + ty + "px) rotate(" + turn + "deg)", transition: way ? "transform .42s ease-in" : "none" }, "aria-hidden": true }, e(TaxiShape, { turn: pick })),
+      bad && e("div", { role: "status", className: "feed-pop", style: { position: "absolute", left: 18, right: 18, bottom: 18, background: C.panel, borderRadius: 18, padding: 14, textAlign: "center", pointerEvents: "none" } },
+        order.it ? e("div", { className: "big", style: { fontSize: 28 } }, order.it.em, " ", e(De, { it: order.it })) : null,
+        e("div", { className: "flex items-center justify-center gap-2", style: { marginTop: 4, fontSize: 18 } }, e("span", { style: { color: C.link } }, e(TaxiArrow, { way: road.step.go, size: 24 })), e("span", null, e("b", { lang: "de" }, TAXI_WAYS[road.step.go][0]), " · " + TAXI_WAYS[road.step.go][1])),
+        road.step.go === "s" && order.kind !== "way" && order.kind !== "to" && e("div", { style: { color: C.muted, fontSize: 15, marginTop: 4 } }, order.kind === "past" && road.step.boards[1] === order.it ? "vorbei means past it." : "Not your turning yet."))),
+    e("div", { className: "flex gap-2", style: { marginTop: 12 } }, ["l", "s", "r"].map(x => e("button", { key: x, className: "steer" + (pick === x ? " on" : ""), "aria-label": TAXI_WAYS[x][0], disabled: !!(road && x === "s" && road.step.shut), onClick: () => steer(x) }, e(TaxiArrow, { way: x, size: 30 }), lv < 3 && e("span", { lang: "de" }, TAXI_WAYS[x][0])))),
+    !quiet && lv >= 5 && e("button", { onClick: () => setQuiet(true), style: { color: C.muted, padding: "10px 12px 0", fontSize: 14 } }, "Can't listen now"));
+}
+const GAME_VIEWS = { taxi: Taxi, gate: RaccoonFight, bins: BinDay, aster: Asteroids, lights: LightsOut, chase: RooftopChase, train: LastTrain, rain: WordRain, match: SpeedMatch, smash: LetterSmash, snap: TrueFalse, boss: RaccoonFight };
 function GamesScreen({ save, onPlay }) {
   return e("div", { style: { padding: "26px 18px 96px" } },
     e("div", { className: "big", style: { textAlign: "left", marginBottom: 6 } }, "Games"),
