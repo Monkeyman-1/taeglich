@@ -256,6 +256,9 @@ a noun with a picture (`em`), and a clue must never contain the German word.
 - `readOrder()` finds the item he meant by the closest spelling. A wrong spelling or article
   takes that item off the shelf until tomorrow, shows the word, and costs no bottles.
 - Only words already met are on sale (`onSale()`).
+- Boxes that use `Keys` go through `useTyped()`, so letters and delete work at the cursor, for our keys and a real
+  keyboard alike. He also plays on a Windows computer: try typing changes with a real keyboard and mouse too.
+- `Restock` counts down to the next filling, at his own midnight (`shopDay()`).
 - The shelves fill once a day and never again that day, even when sold out (`needsStock()`). He wants a reason to check daily.
 - Bottles come from finished rounds (`finishRound()`): 3, or 5 when the goal is reached. The feed
   gives 2 or 3 for every ten answers. They are never taken away or sold.
