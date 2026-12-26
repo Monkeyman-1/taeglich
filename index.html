@@ -149,6 +149,7 @@ input{font:inherit}
 .bubble{flex:1;min-width:0;text-align:left;background:var(--panel);border-radius:18px;padding:12px 16px;min-height:62px;position:relative;line-height:1.25;animation:feedPop .3s ease-out}
 .bubble:before{content:"";position:absolute;left:-7px;top:24px;border:8px solid transparent;border-right-color:var(--panel);border-left:0}
 .bubble b{font-size:20px;display:block}.bubble small{display:block;color:var(--muted);font-size:14px;font-weight:500;margin-top:2px}
+.dark-out{--sky1:#05090D;--sky2:#0B1419;--haze:#0B1419;--far:#0B1318;--bld1:#1C2A31;--bld2:#17232A;--bld3:#223239;--pane:#0A1116;--rail:#030608;--lamp:#FFC34D;--fur2:#E8EEF0}
 .steer{flex:1;height:64px;border-radius:16px;background:var(--panel2);color:var(--paper);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-weight:700;font-size:14px}
 .steer.on{background:var(--signal);color:var(--onsig)}.steer:disabled{opacity:.25}.steer:active{transform:translateY(2px)}
 .blink{animation:blink .4s steps(2,jump-none) infinite}@keyframes blink{to{opacity:0}}
@@ -786,6 +787,7 @@ const DEFAULT_SAVE = {
   tips: {}, // short lessons: id -> { views, last, recent: [1,0,…] }
   opened: {}, // tiers that have opened, e.g. "A1-2"; they never close again
   passed: {}, // level tests: "A1" -> day
+  blackout: null, // see blackoutOf
   miss: {}, // item id -> how shaky it is lately (0-9), feeds the raccoon fight
   rounds: {
     day: null,
@@ -1280,9 +1282,10 @@ function meetWords(s0, items) {
    Each game has its own level, 1-20 (save.games[key] = { lv, weak }). Reaching a round's
    goal moves it up one; two weak rounds in a row move it down one. */
 const TOP_LEVEL = 20;
-const GAME_SKILLS = { taxi: ["hear", "see"], bins: ["see", "mean"], aster: ["mean", "spell"], lights: ["see", "mean"], chase: ["spell", "use"], train: ["hear"], gap: ["use", "spell"], rain: ["see", "mean"], boss: ["mean", "spell", "use"], match: ["mean"], smash: ["spell"], snap: ["see", "mean"], guess: ["see", "hear"], order: ["use"], dictation: ["hear", "spell"] };
+const GAME_SKILLS = { blackout: ["see", "hear", "mean", "spell", "use"], taxi: ["hear", "see"], bins: ["see", "mean"], aster: ["mean", "spell"], lights: ["see", "mean"], chase: ["spell", "use"], train: ["hear"], gap: ["use", "spell"], rain: ["see", "mean"], boss: ["mean", "spell", "use"], match: ["mean"], smash: ["spell"], snap: ["see", "mean"], guess: ["see", "hear"], order: ["use"], dictation: ["hear", "spell"] };
 // what changes at a level, told on the finish screen
 const GAME_STEPS = {
+  blackout: { 3: "every street is one level harder", 5: "every street is two levels harder" },
   taxi: { 3: "wrong boards to drive past", 5: "no more words, only the voice", 7: "two turns at once", 10: "directions like in a real street" },
   bins: { 3: "a third bin", 5: "the raccoon swaps the bins", 7: "the pictures are gone", 10: "closed bags, so you have to listen" },
   aster: { 3: "longer words", 4: "two asteroids at once", 6: "even longer words", 7: "the pictures are gone", 9: "long words", 10: "three asteroids at once" },
@@ -1394,7 +1397,7 @@ function buildRescue(save, missed) {
 }
 // how a round went: { part: 0-1 of the goal, cleared }
 function roundResult(r) {
-  const part = r.goal ? r.right / r.goal : r.total ? r.right / r.total / 0.75 : 0;
+  const part = r.won ? 1 : r.goal ? r.right / r.goal : r.total ? r.right / r.total / 0.75 : 0;
   return { part, cleared: part >= 1 };
 }
 
@@ -1652,6 +1655,10 @@ function finishRound(s0, r) {
   if (r.kind === "boss" && r.won && s.bossWeek !== weekKey()) {
     bag("Raccoon beaten this week");
     s = { ...s, bossWeek: weekKey() };
+  }
+  if (r.kind === "blackout") {
+    if (blackoutOf(s).week !== weekKey()) bag("The city has light again");
+    s = { ...s, blackout: { week: weekKey() } };
   }
   if (r.kind === "test" && r.total && r.right / r.total >= TEST_PASS) {
     s = { ...s, passed: { ...s.passed, [r.lv]: todayKey() } };
@@ -2401,6 +2408,7 @@ function App() {
       const fight = gateRound(saveRef.current);
       return fight ? startGame(fight, how || nav) : play("lesson", how, run);
     }
+    if (key === "blackout") return startGame({ key, lv: gameLevel(saveRef.current, key), fresh: [] }, how || nav);
     const round = buildRound(saveRef.current, key);
     if (!round.fresh.length) return startGame(round, how || nav);
     setGame({ key, run: Date.now(), round, teach: true });
@@ -2665,6 +2673,7 @@ function App() {
     sound,
     onHit: (it, ks, result) => gameMark(it, ks, result || 1),
     onMiss: (it, ks) => gameMark(it, ks, 0),
+    onStage: (r, missed, ok) => commit(s => blackoutStage(s, r, missed, ok)),
     onEnd: r => {
       const kind = game.key;
       const words = game.round.fresh;
@@ -2920,6 +2929,7 @@ function Home({ save, onFight, onStart, onPlay, onGames, onTest, onFeed, onBag, 
         e("div", { className: "min-w-0" }, e("div", { style: { fontWeight: 700, lineHeight: 1.35 } }, taken.length ? "The raccoon took " + taken.length + (taken.length === 1 ? " word" : " words") + " you got wrong before." : stolen.length + (stolen.length === 1 ? " word is" : " words are") + " due another look today."), loot.length > 0 && e("div", { style: { fontSize: 24, letterSpacing: 4, marginTop: 2 } }, loot.map(it => it.em).join("")))),
       !run.at && run.n > 0 && !back && e("div", { className: "card", style: { textAlign: "center" } }, e("b", { style: { fontSize: 20, color: C.ok } }, "✓ Today is done"), e("div", { style: { color: C.muted, marginTop: 4, lineHeight: 1.45 } }, "Tomorrow: ", nextStop, ". Everything from here is extra.")),
       e("button", { className: "key" + (!run.at && run.n && !back ? " soft" : ""), style: { minHeight: 72, fontSize: 22 }, onClick: onStart }, run.at ? "Carry on" : back ? "Light them up" : run.n ? "One more?" : taken.length ? "Get them back" : "Los!", e("small", null, run.at ? "Last stop: " + nextStop : "5 minutes, ending with " + nextStop)),
+      blackoutOn(save) && !back && e(BlackoutCard, { save, onPlay: () => onPlay("blackout") }),
       sel === unit && areaOpen(save, unit) && unmet >= 3 && !back && !gate && e("button", { onClick: () => onSkip(unit), style: { color: C.link, fontWeight: 600, padding: "4px 0", marginTop: -6 } }, "Know these " + unmet + " words already? Prove it"),
       parked > 0 && e("div", { className: "card" },
         e("div", { style: { fontWeight: 700 } }, "Fresh start"),
@@ -3681,7 +3691,7 @@ function Finish({ result, news, save, onBag, onMore, onHome, onFight, onShop }) 
   const failed = r.kind === "test" && !(r.right / r.total >= TEST_PASS);
   const pct = r.goal ? r.right / r.goal : r.total ? r.right / r.total : 1;
   const later = r.day ? nextUnlocks(save).find(x => x.away) : null;
-  const title = r.day && r.kind !== "gate" ? r.day === 1 ? "Today is done!" : "Extra run done!" : r.kind === "skip" ? r.right ? r.right + (r.right === 1 ? " word" : " words") + " skipped!" : "Not these yet" : r.kind === "gate" ? r.won ? r.gate.district ? r.gate.district.from.name + " is yours!" : "Raccoon beaten!" : "The raccoon got away" : failed ? "Not yet" : cleared ? "Level " + r.glv + " cleared!" : r.glv && pct >= 0.5 ? "So close!" : (r.kind === "boss" || r.kind === "chase") && !cleared ? "The raccoon got away" : r.kind === "test" ? r.lv + " passed!" : r.lesson && pct === 1 ? "Perfect ride!" : pct >= 0.7 ? "Good ride!" : "Ride done";
+  const title = r.day && r.kind !== "gate" ? r.day === 1 ? "Today is done!" : "Extra run done!" : r.kind === "blackout" ? "Das Licht ist an!" : r.kind === "skip" ? r.right ? r.right + (r.right === 1 ? " word" : " words") + " skipped!" : "Not these yet" : r.kind === "gate" ? r.won ? r.gate.district ? r.gate.district.from.name + " is yours!" : "Raccoon beaten!" : "The raccoon got away" : failed ? "Not yet" : cleared ? "Level " + r.glv + " cleared!" : r.glv && pct >= 0.5 ? "So close!" : (r.kind === "boss" || r.kind === "chase") && !cleared ? "The raccoon got away" : r.kind === "test" ? r.lv + " passed!" : r.lesson && pct === 1 ? "Perfect ride!" : pct >= 0.7 ? "Good ride!" : "Ride done";
   const gate = r.kind === "gate" ? null : gateOf(save, open);
   const again = r.kind === "gate" ? r.won ? "See what's inside" : "Practise and try again" : r.day ? "One more?" : r.kind === "skip" ? "Carry on" : r.glv ? next > r.glv ? "Play level " + next : "Try level " + next + " again" : "One more";
   const lit = (r.words || []).filter(it => LEARN_ITEMS.includes(it));
@@ -3762,6 +3772,7 @@ const GAMES = [
   { key: "aster", title: "Asteroids", sub: "Type the word to shoot it down", tint: "var(--bld2)", opens: 100 },
   { key: "bins", title: "Bin day", sub: "Flick each word into its bin", tint: "var(--ok)", opens: 200 },
   { key: "taxi", title: "Taxi", sub: "Hear where to go, then steer", tint: "var(--signal)", opens: 300 },
+  { key: "blackout", title: "Blackout", sub: "Four games to light the street again", tint: "var(--das)", opens: 450 },
   { key: "gap", title: "Missing word", sub: "Spell the gap in a sentence", tint: "var(--signal)" },
   { key: "rain", title: "Word rain", sub: "Catch it before it lands", tint: "var(--der)" },
   { key: "match", title: "Speed match", sub: "60 seconds of pairs", tint: "var(--die)" },
@@ -3774,6 +3785,7 @@ const GAMES = [
 function GameArt({ kind }) {
   const box = (x, y, w, h, t, o) => e("g", { key: t + x + y, opacity: o || 1 }, e("rect", { x, y, width: w, height: h, rx: 7, fill: "var(--ink)" }), t && e("text", { x: x + w / 2, y: y + h / 2 + 6, textAnchor: "middle", fontSize: 17, fontWeight: 700, fill: "var(--paper)" }, t));
   const art = {
+    blackout: [e("path", { key: "s", d: "M6 92V40h28V22h30v18h26V12h32v24h32v56z", fill: "var(--ink)" })].concat([[14, 50], [42, 32], [42, 54], [70, 50], [98, 24], [98, 46], [130, 48]].map(([x, y], k) => e("rect", { key: x + "-" + y, x, y, width: 13, height: 15, rx: 2, fill: "var(--lamp)", opacity: k < 3 ? 1 : 0.16 })), [e("path", { key: "b", d: "M88 34L70 62h13l-6 26 24-36H87z", fill: "var(--signal)", stroke: "var(--ink)", strokeWidth: 4, strokeLinejoin: "round", transform: "translate(0 -4)" })]),
     taxi: [e("path", { key: "r", d: "M0 30h160v40H0z", fill: "var(--ink)" }), e("path", { key: "l", d: "M6 50h148", stroke: "var(--signal)", strokeWidth: 3, strokeDasharray: "14 12", opacity: 0.6 }), e("g", { key: "t", transform: "translate(82 50) rotate(90) scale(.62)" }, e("rect", { x: -30, y: -46, width: 60, height: 92, rx: 16, fill: "var(--ink)" }), e(TaxiShape, {}))],
     bins: [e("path", { key: "b", d: BAG, transform: "translate(62 0) scale(.36)", fill: "var(--fur1)" })].concat([10, 60, 110].map(x => e("g", { key: x, transform: "translate(" + x + " 40) scale(.4 .5)" }, e(BinShape, { fill: "var(--ink)" })))),
     aster: [e("path", { key: "t", d: "M77 92l2-40h2l2 40zM79 52v-14h2v14z", fill: "var(--ink)" }), e("circle", { key: "o", cx: 80, cy: 52, r: 7, fill: "var(--ink)" }), e("path", { key: "s", d: "M80 38L118 26", stroke: "var(--signal)", strokeWidth: 4, strokeLinecap: "round" }), e("path", { key: "k", d: ROCK, transform: "translate(104 -2) scale(.48)", fill: "var(--fur1)" }), e("path", { key: "l", d: ROCK, transform: "translate(18 12) scale(.3)", fill: "var(--fur1)" })].concat([[8, 62], [36, 72], [98, 68], [128, 60]].map(([x, y]) => e("g", { key: x }, e("rect", { x, y, width: 24, height: 40, fill: "var(--ink)" }), e("rect", { x: x + 5, y: y + 7, width: 5, height: 7, fill: "var(--lamp)" }), e("rect", { x: x + 14, y: y + 7, width: 5, height: 7, fill: "var(--lamp)" })))),
@@ -3797,10 +3809,10 @@ function GameTile({ g, save, onPlay }) {
   if (away) return e("div", { className: "game", style: { "--tint": g.tint } }, e("div", { style: { opacity: 0.4 } }, e(GameArt, { kind: g.key })), e("div", { className: "t" }, g.title, e("small", null, g.sub), e("small", { style: { color: C.link, fontWeight: 600 } }, "Opens in " + away + (away === 1 ? " word" : " words"))));
   return e("button", { className: "game", onClick: () => onPlay(g.key), style: { "--tint": g.tint } }, e(GameArt, { kind: g.key }), e("div", { className: "t" }, g.title, e("small", null, g.sub), e("small", { style: { color: C.link, fontWeight: 600 } }, "Level " + gameLevel(save, g.key) + ", " + GAME_SKILLS[g.key].map(k => SKILL_NAME[k].toLowerCase()).slice(0, 2).join(" and "))));
 }
-function GameTop({ onQuit, left, mid, right, lv }) {
+function GameTop({ onQuit, left, mid, right, lv, tag }) {
   return e(React.Fragment, null, e("div", { className: "flex items-center gap-3", style: { minHeight: 40 } },
     e("button", { className: "x", onClick: onQuit, "aria-label": "Leave the game" }, e(Icon, { d: "close" })),
-    e("div", { style: { fontWeight: 700, minWidth: 62 } }, left), e("div", { className: "flex-1" }, mid), e("div", { style: { fontWeight: 700, minWidth: 48, textAlign: "right", color: C.link, fontSize: 20 } }, right)), lv > 0 && e("div", { style: { textAlign: "center", color: C.muted, fontSize: 14, fontWeight: 600 } }, "Level " + lv));
+    e("div", { style: { fontWeight: 700, minWidth: 62 } }, left), e("div", { className: "flex-1" }, mid), e("div", { style: { fontWeight: 700, minWidth: 48, textAlign: "right", color: C.link, fontSize: 20 } }, right)), (tag || lv > 0) && e("div", { style: { textAlign: "center", color: C.muted, fontSize: 14, fontWeight: 600 } }, tag || "Level " + lv));
 }
 const Hearts = ({ n, of }) => e("span", { "aria-label": n + " lives", style: { letterSpacing: 2, color: C.bad, fontSize: 20 } }, "♥".repeat(n), e("span", { style: { opacity: 0.25 } }, "♥".repeat(of - n)));
 // counts down in tenths; `cut` shortens it as a penalty
@@ -4126,7 +4138,7 @@ function RaccoonFight({ save, round, sound, speak, onMiss, onHit, onEnd, onQuit 
   const HP = round.hp || Math.round(ramp(lv, 6, 14));
   const missed = useRef([]);
   const words = useMemo(() => {
-    if (round.gate) return round.words;
+    if (round.gate || round.own) return round.words;
     // the words missed most lead, then the round's own
     const shaky = shakyWords(save, 6, round.fresh);
     const list = shaky.concat(round.words.slice().reverse().filter(it => !shaky.includes(it)));
@@ -4226,7 +4238,7 @@ function RaccoonFight({ save, round, sound, speak, onMiss, onHit, onEnd, onQuit 
     return () => clearTimeout(t);
   }, [over]);
   return e("div", { className: "stage" },
-    e(GameTop, { onQuit, lv: round.gate ? 0 : lv, left: e(Hearts, { n: Math.max(0, hearts), of: most }), mid: calm ? e("div", { style: { textAlign: "center", color: C.ok, fontWeight: 700 } }, "No clock") : e(TimeBar, { part }), right: "" }),
+    e(GameTop, { onQuit, lv: round.gate ? 0 : lv, tag: round.tag, left: e(Hearts, { n: Math.max(0, hearts), of: most }), mid: calm ? e("div", { style: { textAlign: "center", color: C.ok, fontWeight: 700 } }, "No clock") : e(TimeBar, { part }), right: "" }),
     e("div", { style: { textAlign: "center", paddingTop: 6, position: "relative" } },
       show && e("div", { key: show.k, className: "gear", role: "status" }, e("span", { className: "gear-em" }, shopItem(show.id).em), e("span", { className: "gear-say" }, e(De, { it: shopItem(show.id) }), e("br"), show.text)),
       e("svg", { width: 108, height: 108, viewBox: "0 0 120 120", key: over ? q.n + "h" : "i", className: over && over !== "wrong" ? "wob" : "hop", role: "img", "aria-label": "Raccoon" }, e(RaccoonShape, { mood: hp <= 0 ? 2 : over && over !== "wrong" ? 1 : 0 })),
@@ -4747,7 +4759,7 @@ function Loadout({ save, onGo, onQuit }) {
    dented house is repaired by seeing its word again and spelling it without a clock. */
 const ROCK = "M28 2L62 0 88 20 94 52 74 82 38 88 8 70 0 34z"; // about 94 by 88
 const BLOCKS = [0.12, 0.32, 0.68, 0.88]; // where the four houses stand, the tower is in the middle
-function AsterStreet({ w, h, street, hurt, fixing }) {
+function AsterStreet({ w, h, street, hurt, fixing, power }) {
   const bw = Math.min(76, w * 0.185);
   return e(React.Fragment, null,
     [[0.1, 30], [0.27, 66], [0.4, 22], [0.62, 48], [0.8, 20], [0.93, 74]].map(([x, y], k) => e("circle", { key: k, cx: x * w, cy: y, r: k % 3 ? 1.2 : 1.9, fill: "var(--fur2)", opacity: 0.75 })),
@@ -4758,13 +4770,13 @@ function AsterStreet({ w, h, street, hurt, fixing }) {
       const n = u ? u.items.length : 6;
       return e("g", { key: k, className: fixing === k ? "wob" : "" },
         e("path", { d: down ? "M" + x + " " + h + "V" + (top + 4) + "l" + bw * 0.2 + " 0 " + bw * 0.14 + " 22 " + bw * 0.16 + " -8 " + bw * 0.14 + " 14 " + bw * 0.2 + " -24H" + (x + bw) + "V" + h + "z" : "M" + x + " " + h + "V" + top + "h" + bw + "V" + h + "z", fill: "var(--bld" + (k % 3 + 1) + ")" }),
-        [0, 1, 2, 3, 4, 5].map(j => down && j < 3 ? null : e("rect", { key: j, x: x + bw * (0.12 + j % 3 * 0.29), y: top + 12 + Math.floor(j / 3) * 26, width: bw * 0.18, height: 17, rx: 1.5, fill: down || j >= n ? "var(--pane)" : "var(--lamp)" })));
+        [0, 1, 2, 3, 4, 5].map(j => down && j < 3 ? null : e("rect", { key: j, x: x + bw * (0.12 + j % 3 * 0.29), y: top + 12 + Math.floor(j / 3) * 26, width: bw * 0.18, height: 17, rx: 1.5, fill: down || (power === undefined ? j >= n : (k * 6 + j) * 7 % 24 >= power * 24) ? "var(--pane)" : "var(--lamp)" })));
     }),
     e("rect", { y: h - 4, width: w, height: 4, fill: "var(--rail)" }));
 }
 function Asteroids({ save, round, sound, speak, onMiss, onHit, onEnd, onQuit }) {
   const { lv } = round;
-  const total = Math.round(ramp(lv, 8, 18));
+  const total = round.tag ? 7 : Math.round(ramp(lv, 8, 18));
   const goal = Math.ceil(total * 0.75);
   const most = lv < 4 ? 1 : lv < 10 ? 2 : 3;
   const pics = lv < 7;
@@ -4875,15 +4887,16 @@ function Asteroids({ save, round, sound, speak, onMiss, onHit, onEnd, onQuit }) 
     tick(t => t + 1);
   };
   const [w, h] = size;
-  const top = e(GameTop, { onQuit, lv, left: "", mid: e("div", { style: { textAlign: "center", fontWeight: 700 } }, repair ? "Repairs" : ""), right: G.right + "/" + total });
+  const power = round.tag ? G.right / total : undefined; // in a blackout the houses light up one hit at a time
+  const top = e(GameTop, { onQuit, lv, tag: round.tag, left: "", mid: e("div", { style: { textAlign: "center", fontWeight: 700 } }, repair ? "Repairs" : ""), right: G.right + "/" + total });
   const scene = kids => e("div", { ref: box, style: { position: "relative", flex: repair ? "none" : 1, height: repair ? 190 : undefined, minHeight: 0, overflow: "hidden", margin: "10px -18px 0", background: "linear-gradient(var(--sky1),var(--sky2) 72%,var(--haze) 125%)" } }, kids);
   if (repair) return e("div", { className: "stage" }, top,
-    scene(e("svg", { width: w, height: 190, style: { display: "block" }, "aria-hidden": true }, e(AsterStreet, { w, h: 190, street, hurt: G.hurt, fixing: repair.length ? G.hurt.indexOf(repair[0]) : -1 }))),
+    scene(e("svg", { width: w, height: 190, style: { display: "block" }, "aria-hidden": true }, e(AsterStreet, { w, h: 190, street, hurt: G.hurt, power, fixing: repair.length ? G.hurt.indexOf(repair[0]) : -1 }))),
     e("div", { className: "mid" }, repair.length ? e(AsterRepair, { key: repair[0].id, it: repair[0], speak, onDone: () => fix(repair[0]) }) : e("div", { className: "big" }, "Good as new")));
   return e("div", { className: "stage" }, top,
     scene([
       e("svg", { key: "s", width: w, height: h, style: { display: "block" }, role: "img", "aria-label": G.hurt.filter(Boolean).length + " of 4 houses hit" },
-        e(AsterStreet, { w, h, street, hurt: G.hurt }),
+        e(AsterStreet, { w, h, street, hurt: G.hurt, power }),
         shot && e("path", { d: "M" + w / 2 + " " + (h - 142) + "L" + shot.x + " " + shot.y, stroke: "var(--signal)", strokeWidth: 5, strokeLinecap: "round" })),
       G.rocks.map(r => {
         const [x, y] = spot(r);
@@ -4925,7 +4938,7 @@ const BinShape = ({ fill, up }) => e("g", { fill }, // 100 by 100
 const LIDS = ["der", "die", "das"];
 function binPlan(round, save) {
   const { lv } = round;
-  const n = Math.round(ramp(lv, 6, 10)), lids = lv < 3 ? 2 : 3;
+  const n = round.tag ? 5 : Math.round(ramp(lv, 6, 10)), lids = lv < 3 ? 2 : 3;
   const own = round.fresh.concat(shuffleArr(round.words)).filter(it => SORT_OF[it.id]);
   const met = shuffleArr(LEARN_ITEMS.filter(it => SORT_OF[it.id] && isSeen(it, save.prog)));
   const count = k => own.filter(it => SORT_OF[it.id] === k).length + Math.min(3, met.filter(it => SORT_OF[it.id] === k).length) + Math.random() * 3 + (round.fresh.some(it => SORT_OF[it.id] === k) ? 20 : 0);
@@ -4934,7 +4947,7 @@ function binPlan(round, save) {
   // every bin gets something before the rest is filled up
   const first = names.map(k => pool.find(it => SORT_OF[it.id] === k)).filter(Boolean);
   const words = distinct(round.fresh.filter(it => pool.includes(it)).concat(first, pool)).slice(0, n);
-  const again = shuffleArr(words).slice(0, Math.round(ramp(lv, 4, 8)));
+  const again = shuffleArr(words).slice(0, round.tag ? 3 : Math.round(ramp(lv, 4, 8)));
   const ask = art => (it, i) => ({ it, art, to: art ? it.art : SORT_OF[it.id], shut: !art && lv >= 10 && i % 2 === 1 });
   return { names, bags: shuffleArr(words).map(ask(false)).concat(again.map(ask(true))) };
 }
@@ -5099,13 +5112,13 @@ function BinDay({ save, round, sound, speak, onMiss, onHit, onEnd, onQuit }) {
   const [bx, by, bs] = out ? out.bin ? [home, h - bw - 46, 0.25] : [w / 2, h - 100, 0.5] : [w / 2 + (pull ? pull[0] : 0), 20 + Math.min(1, clean ? 0.45 : y) * floor + (pull ? pull[1] : 0), 1];
   const hidden = bag && bag.shut && !quiet && !clean;
   return e("div", { className: "stage" },
-    e(GameTop, { onQuit, lv, left: "", mid: e("div", { style: { textAlign: "center", fontWeight: 700 } }, clean ? clean.length ? "Clean up" : "All clean" : ""), right: right + "/" + total }),
+    e(GameTop, { onQuit, lv, tag: round.tag, left: "", mid: e("div", { style: { textAlign: "center", fontWeight: 700 } }, clean ? clean.length ? "Clean up" : "All clean" : ""), right: right + "/" + total }),
     e("div", { ref: box, className: "yard", style: { position: "relative", flex: 1, minHeight: 0, overflow: "hidden", margin: "10px -18px 0", background: "linear-gradient(var(--sky1),var(--sky2) 72%,var(--haze) 125%)" } },
       e("svg", { width: w, height: h, style: { display: "block" }, "aria-hidden": true },
         [[0.4, 40], [0.52, 90], [0.6, 30], [0.46, 150]].map(([x, t], k) => e("circle", { key: k, cx: x * w, cy: t, r: k % 3 ? 1.2 : 1.9, fill: "var(--fur2)", opacity: 0.75 })),
         e("path", { transform: "translate(0 " + (h - 260) + ") scale(" + w / 340 + " 1)", fill: "var(--far)", d: "M0 260V84h34V62h28v22h40V50h24v26h36V64h30v30h26V48l12-14 12 14v36h44V66h54v194z" }),
         [[-14, 96, 210, 1], [w - 88, 102, 250, 3]].map(([x, bwide, tall, c]) => e("g", { key: c }, e("rect", { x, y: h - tall, width: bwide, height: tall, fill: "var(--bld" + c + ")" }),
-          [0, 1, 2, 3, 4, 5].map(j => e("rect", { key: j, x: x + 24 + j % 2 * 32, y: h - tall + 16 + Math.floor(j / 2) * 32, width: 18, height: 21, rx: 1.5, fill: (j + c) % 3 ? "var(--pane)" : "var(--lamp)" })))),
+          [0, 1, 2, 3, 4, 5].map(j => e("rect", { key: j, x: x + 24 + j % 2 * 32, y: h - tall + 16 + Math.floor(j / 2) * 32, width: 18, height: 21, rx: 1.5, fill: (round.tag ? (j * 2 + (c > 1)) * 7 % 12 >= right / total * 12 : (j + c) % 3) ? "var(--pane)" : "var(--lamp)" })))),
         e("rect", { y: h - 16, width: w, height: 16, fill: "var(--rail)" }),
         mess.slice(0, 6).map((m, k) => clean && k === 0 ? null : e("path", { key: k, d: BAG, transform: "translate(" + (8 + k * (w - 40) / 5.4) + " " + (h - 30) + ") scale(.28)", fill: "var(--fur1)" }))),
       names.map((n, k) => {
@@ -5170,7 +5183,8 @@ const TAXI_NEW = {
   7: ["Two turns at once", "Keep the second one in your head.", "Beim Hund links, dann rechts.", "left at the dog, then right"],
   10: ["Real directions", "", "Am Hund vorbei, dann links.", "past the dog, then left", "Die zweite Straße rechts.", "the second street on the right"]
 };
-const TaxiShape = ({ turn }) => e("g", null, // from above, 44 by 78, nose up
+const TaxiShape = ({ turn, beam }) => e("g", null, // from above, 44 by 78, nose up
+  beam && e("path", { d: "M-18-36L-46-150h42l-6 114zM18-36l28-114H4l6 114z", fill: "var(--lamp)", opacity: 0.22 }),
   e("rect", { x: -22, y: -39, width: 44, height: 78, rx: 13, fill: "var(--signal)" }),
   e("path", { d: "M-15-15q15-9 30 0l-3 11h-24zM-12 20h24l3 9q-15 6-30 0z", fill: "var(--rail)" }),
   e("rect", { x: -12, y: 0, width: 24, height: 13, rx: 3, fill: "var(--onsig)" }), e("rect", { x: -8, y: 5, width: 16, height: 3, rx: 1.5, fill: "var(--signal)" }),
@@ -5212,7 +5226,7 @@ function TaxiCrossing({ w, h, seed, boards, shut, lit, glow }) {
 const TaxiArrow = ({ way, size }) => e("svg", { width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 3.4, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true, style: { display: "block", transform: "rotate(" + { l: -90, s: 0, r: 90 }[way] + "deg)" } }, e("path", { d: "M12 20V4M5 11l7-7 7 7" }));
 function Taxi({ save, round, sound, speak, onMiss, onHit, onEnd, onQuit }) {
   const { lv } = round;
-  const total = Math.round(ramp(lv, 3, 4)) * TAXI_RIDE;
+  const total = (round.tag ? 2 : Math.round(ramp(lv, 3, 4))) * TAXI_RIDE;
   const goal = Math.ceil(total * 0.75);
   const secs = ramp(lv, 5, 2.4); // from the bottom of the picture to the crossing
   const [plan] = useState(() => {
@@ -5221,7 +5235,7 @@ function Taxi({ save, round, sound, speak, onMiss, onHit, onEnd, onQuit }) {
     const kinds = taxiKinds(lv);
     return { pool, list: Array.from({ length: total }, (_, k) => taxiOrder(kinds[k % kinds.length], draw(), pool, lv)) };
   });
-  const news = TAXI_NEW[lv];
+  const news = !(round.tag && round.met) && TAXI_NEW[lv];
   const [intro, setIntro] = useState(!!news);
   const [road, setRoad] = useState(null); // { k, n, order, step, from, seed } the crossing on screen
   const [p, setP] = useState(0); // 0 at the bottom of the picture, 1 at the crossing
@@ -5334,7 +5348,7 @@ function Taxi({ save, round, sound, speak, onMiss, onHit, onEnd, onQuit }) {
   }, []);
   const [w, h] = size;
   const cy = h * 0.56;
-  const top = e(GameTop, { onQuit, lv, left: G.fare + " €", mid: "", right: Math.min(G.right, total) + "/" + total });
+  const top = e(GameTop, { onQuit, lv, tag: round.tag, left: G.fare + " €", mid: "", right: Math.min(G.right, total) + "/" + total });
   if (intro) return e("div", { className: "stage" }, top,
     e("div", { className: "mid" }, e("svg", { viewBox: "-60 -50 120 100", width: 150, style: { display: "block", margin: "0 auto" }, "aria-hidden": true }, e("g", { transform: "rotate(90)" }, e(TaxiShape, {}))),
       e("div", { className: "big" }, news[0]), news[1] && e("div", { style: { textAlign: "center", color: C.muted, lineHeight: 1.45 } }, news[1]),
@@ -5355,8 +5369,8 @@ function Taxi({ save, round, sound, speak, onMiss, onHit, onEnd, onQuit }) {
           : order && said ? e(React.Fragment, null, e("b", { lang: "de" }, order.de), bad && e("small", null, order.en)) : e("b", null, "👂 Hör zu!", e("small", null, "tap to hear it again")))),
     e("div", { ref: box, className: "street", style: { position: "relative", flex: 1, minHeight: 0, overflow: "hidden", margin: "8px -18px 0" } },
       road && e("div", { key: road.k + "-" + road.n, className: "crossing from-" + road.from, style: { position: "absolute", inset: 0 } },
-        e(TaxiCrossing, { w, h, seed: road.seed, boards: road.step.boards, shut: road.step.shut, lit: 0.15 + 0.8 * Math.min(1, G.right / total), glow: bad && order.it ? order.it.id : null })),
-      road && e("svg", { key: "t" + road.k + "-" + road.n, width: 100, height: 100, viewBox: "-50 -50 100 100", style: { position: "absolute", left: w / 2 - 50, top: cy - 50, overflow: "visible", transform: "translate(" + tx + "px," + ty + "px) rotate(" + turn + "deg)", transition: way ? "transform .42s ease-in" : "none" }, "aria-hidden": true }, e(TaxiShape, { turn: pick })),
+        e(TaxiCrossing, { w, h, seed: road.seed, boards: road.step.boards, shut: road.step.shut, lit: (round.tag ? 0 : 0.15) + 0.8 * Math.min(1, G.right / total), glow: bad && order.it ? order.it.id : null })),
+      road && e("svg", { key: "t" + road.k + "-" + road.n, width: 100, height: 100, viewBox: "-50 -50 100 100", style: { position: "absolute", left: w / 2 - 50, top: cy - 50, overflow: "visible", transform: "translate(" + tx + "px," + ty + "px) rotate(" + turn + "deg)", transition: way ? "transform .42s ease-in" : "none" }, "aria-hidden": true }, e(TaxiShape, { turn: pick, beam: !!round.tag })),
       bad && e("div", { role: "status", className: "feed-pop", style: { position: "absolute", left: 18, right: 18, bottom: 18, background: C.panel, borderRadius: 18, padding: 14, textAlign: "center", pointerEvents: "none" } },
         order.it ? e("div", { className: "big", style: { fontSize: 28 } }, order.it.em, " ", e(De, { it: order.it })) : null,
         e("div", { className: "flex items-center justify-center gap-2", style: { marginTop: 4, fontSize: 18 } }, e("span", { style: { color: C.link } }, e(TaxiArrow, { way: road.step.go, size: 24 })), e("span", null, e("b", { lang: "de" }, TAXI_WAYS[road.step.go][0]), " · " + TAXI_WAYS[road.step.go][1])),
@@ -5364,7 +5378,139 @@ function Taxi({ save, round, sound, speak, onMiss, onHit, onEnd, onQuit }) {
     e("div", { className: "flex gap-2", style: { marginTop: 12 } }, ["l", "s", "r"].map(x => e("button", { key: x, className: "steer" + (pick === x ? " on" : ""), "aria-label": TAXI_WAYS[x][0], disabled: !!(road && x === "s" && road.step.shut), onClick: () => steer(x) }, e(TaxiArrow, { way: x, size: 30 }), lv < 3 && e("span", { lang: "de" }, TAXI_WAYS[x][0])))),
     !quiet && lv >= 5 && e("button", { onClick: () => setQuiet(true), style: { color: C.muted, padding: "10px 12px 0", fontSize: 14 } }, "Can't listen now"));
 }
-const GAME_VIEWS = { taxi: Taxi, gate: RaccoonFight, bins: BinDay, aster: Asteroids, lights: LightsOut, chase: RooftopChase, train: LastTrain, rain: WordRain, match: SpeedMatch, smash: LetterSmash, snap: TrueFalse, boss: RaccoonFight };
+/* Blackout: the raccoon pulled the plug and four blocks went dark. Each block is a short
+   stage from a game he already knows, and every right answer there switches windows on.
+   save.blackout keeps the block he is at, so he can stop after any of them. The words he
+   missed on the way are the ones the raccoon holds at the end. */
+const BLACKOUT = [ // the game, and what the street says before it
+  ["bins", "Der Müll liegt auf der Straße!", "There's rubbish all over the street!"],
+  ["taxi", "Das Taxi fährt im Dunkeln.", "The taxi is driving in the dark."],
+  ["aster", "Die Asteroiden kommen!", "The asteroids are coming!"],
+  ["boss", "Der Waschbär hat den Stecker!", "The raccoon has the plug!"]
+];
+const BLACKOUT_SAYS = [
+  ["Stromausfall! Alles ist dunkel.", "Blackout! Everything is dark."],
+  ["Eine Straße hat wieder Licht!", "One street has light again!"],
+  ["Zwei Straßen haben wieder Licht!", "Two streets have light again!"],
+  ["Drei Straßen haben wieder Licht!", "Three streets have light again!"],
+  ["Die ganze Stadt hat wieder Licht!", "The whole city has light again!"]
+];
+// at: blocks lit; tries: misses at this block; miss: word ids; week: when it last gave a bag
+const blackoutOf = s => ({ at: 0, tries: 0, miss: [], right: 0, total: 0, week: null, ...(s.blackout || {}) });
+const blackoutOn = s => !gameAway(s, GAMES.find(g => g.key === "blackout")) && (blackoutOf(s).at > 0 || blackoutOf(s).week !== weekKey());
+function blackoutRound(save) {
+  const b = blackoutOf(save), [key] = BLACKOUT[b.at];
+  const own = gameLevel(save, key);
+  const lv = Math.max(1, Math.min(TOP_LEVEL, own + Math.floor((gameLevel(save, "blackout") - 1) / 2) - 2 * b.tries));
+  const round = { ...buildRound({ ...save, games: { ...save.games, [key]: { lv, weak: 0 } } }, key, []), tag: "Street " + (b.at + 1) + " of 4", met: !!save.games[key] && own >= lv };
+  if (key !== "boss") return round;
+  const missed = b.miss.map(id => ITEM_BY_ID[id]).filter(it => it && it.t !== "p");
+  return { ...round, own: true, hp: Math.max(4, 6 - b.tries), words: distinct(missed.concat(shakyWords(save, 6, missed), round.words.slice().reverse())).slice(0, 8) };
+}
+// one block is over: lit, or another go that is easier. It counts as practice for the day
+function blackoutStage(s0, r, missed, ok) {
+  const s = touchDay(s0), b = blackoutOf(s);
+  const bag = { ...s.shop.bag };
+  (r.used || []).forEach(id => bag[id] > 1 ? bag[id] -= 1 : delete bag[id]);
+  const miss = b.miss.concat(missed.map(it => it.id)).filter((id, i, a) => a.indexOf(id) === i).slice(-12);
+  const n = r.right + missed.length;
+  return { ...s, shop: { ...s.shop, bag, pfand: s.shop.pfand + (ok ? 2 : 0) }, blackout: ok ? { ...b, at: b.at + 1, tries: 0, miss, right: b.right + r.right, total: b.total + n } : { ...b, tries: b.tries + 1, miss } };
+}
+// four blocks of two houses, 360 by 210. `lit` blocks have power, `fresh` is lighting up now, `bad` flickers
+function BlackoutStreet({ lit, fresh, bad }) {
+  const tall = [96, 128, 118, 84, 78, 122, 104, 132];
+  return e("svg", { viewBox: "0 0 360 210", width: "100%", style: { display: "block" }, role: "img", "aria-label": lit + " of 4 streets lit" },
+    e("rect", { width: 360, height: 210, fill: "var(--sky1)" }),
+    [[26, 18], [92, 34], [150, 14], [214, 30], [318, 16], [344, 44]].map(([x, y], k) => e("circle", { key: k, cx: x, cy: y, r: k % 3 ? 1.2 : 1.9, fill: "var(--fur2)", opacity: 0.75 })),
+    e("path", { fill: "var(--far)", d: "M0 190V104h26V84h24v24h34V72h28v30h30V88h22v22h34V66l10-12 10 12v40h36V84h30v24h34V70h24v30h18v90z" }),
+    e("g", { transform: "translate(200 " + (190 - GROUND * 0.82) + ") scale(.82)" }, e(Landmark, { kind: "tv", x: 0, lit: lit > 2 })),
+    [0, 1, 2, 3].map(k => {
+      const on = k < lit, next = k === lit;
+      return e("g", { key: k }, [0, 1].map(j => {
+        const h = tall[k * 2 + j], x = k * 90 + 4 + j * 41, y = 190 - h, fill = "var(--bld" + ((k + j) % 3 + 1) + ")";
+        return e("g", { key: j },
+          (k + j) % 3 === 1 && e("path", { d: "M" + x + " " + y + "l20-13 20 13z", fill }),
+          e("rect", { x, y, width: 40, height: h, fill }),
+          Array.from({ length: Math.floor((h - 22) / 22) * 2 }, (_, i) => {
+            const at = { x: x + 7 + i % 2 * 15, y: y + 10 + Math.floor(i / 2) * 22, width: 11, height: 13, rx: 1 };
+            return e("g", { key: i }, e("rect", { ...at, fill: "var(--pane)" }),
+              (on || next && bad && (i + j) % 3 === 0) && e("rect", { ...at, fill: "var(--lamp)", className: on ? k === fresh || lit > 3 ? "lamp-on" : "" : "win rusty", style: { animationDelay: on ? (lit > 3 ? k * 260 : 200) + (j * 8 + i) * 45 + "ms" : null } }));
+          }));
+      }));
+    }),
+    e("rect", { y: 190, width: 360, height: 20, fill: "var(--rail)" }),
+    e("g", { transform: "translate(8 158) scale(.36)" }, e(BinShape, { fill: "var(--ok)" })),
+    e("g", { transform: "translate(104 172)" }, e("path", { d: "M12 0h22l9 10h9q4 0 4 4v8H0v-8q0-4 4-4h2z", fill: "var(--signal)" }), e("path", { d: "M15 3h7v7H10zM25 3h7l6 7H25z", fill: "var(--rail)" }), [12, 43].map(x => e("circle", { key: x, cx: x, cy: 22, r: 5, fill: "var(--fur3)" }))),
+    lit < 3 && e("path", { d: ROCK, transform: "translate(236 26) scale(.34)", fill: "var(--fur1)" }),
+    lit < 4 && e("g", { transform: "translate(290 " + (190 - tall[6] - 44) + ") scale(.42)" }, e(RaccoonShape, { mood: bad && lit === 3 ? 0 : lit > 2 ? 1 : 0 })),
+    lit < 4 && e("path", { className: "hop", d: "M" + (lit * 90 + 34) + " 8h22v15l-11 11-11-11z", fill: "var(--signal)" }));
+}
+function Blackout({ save, round, sound, speak, onMiss, onHit, onStage, onEnd, onQuit }) {
+  const b = blackoutOf(save);
+  const [play, setPlay] = useState(null); // the round being played
+  const [pack, setPack] = useState(false);
+  const [last, setLast] = useState(null); // { ok, missed } of the block just played
+  const missed = useRef([]);
+  const over = useRef(false);
+  const all = b.at > 3;
+  const say = last && !last.ok ? ["Noch nicht! Das Licht flackert.", "Not yet! The lights are flickering."] : BLACKOUT_SAYS[b.at];
+  useEffect(() => {
+    if (play || pack) return;
+    if (all) {
+      burstMid(90);
+      const id = setTimeout(() => burstMid(70), 1100);
+      speak(say[0]);
+      return () => clearTimeout(id);
+    }
+    speak(say[0]);
+  }, [play, pack, b.at]);
+  const start = gear => {
+    missed.current = [];
+    setPack(false);
+    setPlay({ ...blackoutRound(save), gear });
+  };
+  if (pack) return e(Loadout, { save, onQuit, onGo: start });
+  if (play) return e("div", { className: "dark-out" }, e(GAME_VIEWS[play.key], {
+    key: b.at + "-" + b.tries, save, round: play, sound, speak, onQuit, onHit,
+    onMiss: (it, ks) => { missed.current.push(it); onMiss(it, ks); },
+    onEnd: r => {
+      const ok = r.won || play.key !== "boss" && r.right >= r.goal - b.tries;
+      const list = distinct(missed.current);
+      sound.play(ok ? "win" : "fail");
+      onStage(r, list, ok);
+      setLast({ ok, missed: list });
+      setPlay(null);
+    }
+  }));
+  const [, de, en] = BLACKOUT[b.at] || [];
+  const go = () => {
+    if (all) {
+      if (over.current) return;
+      over.current = true;
+      return onEnd({ won: true, score: b.right, right: b.right, total: b.total, bonus: 80 });
+    }
+    if (BLACKOUT[b.at][0] === "boss" && bagCount(save)) return setPack(true);
+    start();
+  };
+  return e("div", { className: "stage dark-out" },
+    e(GameTop, { onQuit, lv: gameLevel(save, "blackout"), left: "", mid: e("div", { style: { textAlign: "center", fontWeight: 700 } }, "Stromausfall"), right: b.at + "/4" }),
+    e("div", { style: { margin: "14px -18px 0" } }, e(BlackoutStreet, { lit: b.at, fresh: last && last.ok ? b.at - 1 : -1, bad: last && !last.ok })),
+    e("div", { className: "mid" },
+      e("button", { onClick: () => speak(say[0], 0.8), style: { textAlign: "center" } }, e("div", { lang: "de", className: "big", style: { fontSize: 30 } }, say[0]), e("div", { style: { color: C.muted, marginTop: 6 } }, say[1], last && last.ok && shopOpen(save) && e("b", { style: { color: C.link, whiteSpace: "nowrap" } }, "  🍾 +2"))),
+      last && !last.ok && e("div", { className: "flex flex-wrap justify-center gap-2" }, last.missed.slice(0, 4).map(it => e("button", { key: it.id, className: "chip", onClick: () => speak(fullDe(it)) }, it.em, e(De, { it }), e("span", { style: { color: C.muted, fontWeight: 500, fontSize: 14 } }, taxiEn(it))))),
+      !all && !(last && !last.ok) && e("button", { className: "card", onClick: () => speak(de, 0.8), style: { textAlign: "center" } }, e("b", { lang: "de", style: { fontSize: 19 } }, de), e("div", { style: { color: C.muted, marginTop: 3 } }, en))),
+    e("button", { className: "key", onClick: go }, all ? "Geschafft! · done" : last && !last.ok ? "Noch einmal · again" : b.at ? "Weiter · next street" : "Licht an! · lights on"),
+    b.at > 0 && !all && e("button", { onClick: onQuit, style: { color: C.muted, padding: "14px 12px 0" } }, "Stop here. The lights stay on."));
+}
+// on the home screen while the lights are out: once a week, or until it is finished
+function BlackoutCard({ save, onPlay }) {
+  const b = blackoutOf(save);
+  return e("button", { className: "card dark-out", onClick: onPlay, style: { textAlign: "left", padding: 0, overflow: "hidden" } },
+    e(BlackoutStreet, { lit: b.at }),
+    e("div", { style: { padding: "14px 16px 16px" } }, e("b", { lang: "de", style: { fontSize: 20 } }, b.at ? BLACKOUT_SAYS[b.at][0] : "Stromausfall!"),
+      e("div", { style: { color: C.muted, marginTop: 4, lineHeight: 1.45 } }, b.at > 3 ? "Collect your surprise bag." : b.at ? 4 - b.at + (b.at === 3 ? " street is" : " streets are") + " still dark. Carry on?" : "The raccoon pulled the plug. Four short games bring the lights back, and a surprise bag.")));
+}
+const GAME_VIEWS = { blackout: Blackout, taxi: Taxi, gate: RaccoonFight, bins: BinDay, aster: Asteroids, lights: LightsOut, chase: RooftopChase, train: LastTrain, rain: WordRain, match: SpeedMatch, smash: LetterSmash, snap: TrueFalse, boss: RaccoonFight };
 function GamesScreen({ save, onPlay }) {
   return e("div", { style: { padding: "26px 18px 96px" } },
     e("div", { className: "big", style: { textAlign: "left", marginBottom: 6 } }, "Games"),
