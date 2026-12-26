@@ -3,7 +3,7 @@
 //
 //   PUSH_CODE   the code copied from the app's settings (a repository secret)
 //   STATE_FILE  remembers what was already sent today
-//   SEND_NOW=1  send one push immediately (the "Run workflow" button)
+//   SEND_NOW=1  send one push now (the "Run workflow" button), after SEND_WAIT minutes
 //
 // Pushes carry no payload: sw.js picks the wording from what it knows on the
 // phone (practised today? streak length?), and nothing personal leaves it.
@@ -12,7 +12,10 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
 const STREAK_AT = 20 * 60 + 30;
-const WAIT_AHEAD = 90;  // GitHub starts scheduled runs late, so start early and wait
+// GitHub really starts this "hourly" job every 4 to 8 hours, so a run waits for any
+// reminder it can still reach. Jobs are killed at 6 hours, hence the total limit.
+const WAIT_AHEAD = 330;
+const MAX_RUN = 335;
 const MAX_LATE = 240;   // after this a missed reminder is dropped, not sent at midnight
 
 const minutes = (hhmm) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
@@ -35,14 +38,14 @@ export function localClock(tz, date = new Date()) {
 }
 
 // What to do at this minute: which reminders are due, and how long until the next.
-export function plan(cfg, clock, sent) {
+export function plan(cfg, clock, sent, ahead = WAIT_AHEAD) {
   const slots = [];
   if (cfg.daily) slots.push(['daily', minutes(cfg.daily)]);
   // a late daily reminder already shows the streak warning
   if (cfg.streak && !(cfg.daily && minutes(cfg.daily) >= 20 * 60)) slots.push(['streak', STREAK_AT]);
   const open = slots.filter(([k]) => !sent.includes(k));
   const due = open.filter(([, t]) => clock.min >= t && clock.min - t <= MAX_LATE).map(([k]) => k);
-  const waits = open.map(([, t]) => t - clock.min).filter((w) => w > 0 && w <= WAIT_AHEAD);
+  const waits = open.map(([, t]) => t - clock.min).filter((w) => w > 0 && w <= ahead);
   return { due, wait: waits.length ? Math.min(...waits) : null };
 }
 
@@ -86,17 +89,21 @@ async function main() {
   }
   const cfg = parseCode(process.env.PUSH_CODE);
   if (process.env.SEND_NOW) {
+    const wait = Math.min(30, Number(process.env.SEND_WAIT) || 0);
+    if (wait) console.log(`Sending in ${wait} min.`);
+    await new Promise((r) => setTimeout(r, wait * 60000));
     await push(cfg);
     console.log('Test push sent.');
     return;
   }
   const file = process.env.STATE_FILE || '.push-state.json';
+  const started = Date.now();
   for (;;) {
     const clock = localClock(cfg.tz);
     let state = {};
     try { if (existsSync(file)) state = JSON.parse(readFileSync(file, 'utf8')); } catch { /* start fresh */ }
     const sent = state.day === clock.day ? state.sent : [];
-    const { due, wait } = plan(cfg, clock, sent);
+    const { due, wait } = plan(cfg, clock, sent, Math.min(WAIT_AHEAD, MAX_RUN - (Date.now() - started) / 60000));
     if (due.length) {
       // recorded first: a dead subscription should fail once per reminder, not every hour
       writeFileSync(file, JSON.stringify({ day: clock.day, sent: [...sent, ...due] }));

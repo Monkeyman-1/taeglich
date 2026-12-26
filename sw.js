@@ -1,4 +1,4 @@
-const CACHE = "taeglich-v21";
+const CACHE = "taeglich-v22";
 const FILES = ["./", "./index.html", "./vocab.json", "./manifest.webmanifest?v=3", "./icon-192.png?v=3", "./icon-512.png?v=3", "./icon-512-maskable.png?v=3", "./badge-96.png"];
 self.addEventListener("install", (e) => {
   self.skipWaiting();
@@ -81,6 +81,21 @@ function idbPutState(doc, key) {
 // Real push, sent by .github/workflows/reminders.yml while the app is closed. It
 // has no payload; the wording is chosen here from what this phone knows. Chrome
 // requires every push to show something, so a day already done gets a quiet line.
+// A push can't say it is a test, so a push that would be silent asks GitHub whether
+// someone just pressed "Run workflow". Without an answer it stays silent.
+async function isTestPush() {
+  const stop = new AbortController();
+  const timer = setTimeout(() => stop.abort(), 4000);
+  try {
+    const res = await fetch("https://api.github.com/repos/Monkeyman-1/taeglich/actions/workflows/reminders.yml/runs?event=workflow_dispatch&per_page=1", { signal: stop.signal, cache: "no-store" });
+    const run = (await res.json()).workflow_runs[0];
+    return !!run && (run.status !== "completed" || Date.now() - Date.parse(run.updated_at) < 10 * 60000);
+  } catch (e) {
+    return false;
+  } finally {
+    clearTimeout(timer);
+  }
+}
 async function onPush() {
   const doc = (await idbGetState()) || {};
   const today = new Date().toISOString().slice(0, 10);
@@ -92,7 +107,7 @@ async function onPush() {
   let body = streak > 0 ? days + " Streak. Keep it going, a few minutes is enough." : "A few minutes is enough. Los geht's!";
   const done = doc.lastDay === today;
   // after a lapse the evening push has nothing new to say, so it doesn't buzz again
-  const quiet = done || (away > 1 && doc.lastNotified === today);
+  let quiet = done || (away > 1 && doc.lastNotified === today);
   if (done) {
     title = "Heute geschafft · done for today";
     body = days + " Streak. Bis morgen · see you tomorrow.";
@@ -105,6 +120,11 @@ async function onPush() {
   } else if (away > 1) {
     title = "Weißt du es noch? · still remember?";
     body = "It's been " + away + " days. Catch your last words before they slip.";
+  }
+  if (quiet && await isTestPush()) {
+    quiet = false;
+    title = "Test angekommen · test received";
+    body = "Reminders reach this phone, even when it's asleep.";
   }
   await self.registration.showNotification(title, {
     body,

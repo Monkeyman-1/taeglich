@@ -378,6 +378,10 @@ secret, and `sw.js` writes the notification text. Keep `save.notif.push`, the
 code's `v: 1` format and the `push` handler working, or reminders stop silently
 until the user sets them up again.
 
+**`ProgressTransfer` moves a save between browsers.** It exports the whole save except
+`notif`, which belongs to one browser's push subscription. Import keeps the replaced
+save under `taeglich:v1:before-import`.
+
 ## Adding a feature
 
 1. Components live in `index.html`, roughly grouped by screen with

@@ -1844,6 +1844,90 @@ async function lastPushAt() {
     return null;
   }
 }
+/* ---------- progress file (moving to another browser or phone) ---------- */
+function packProgress(save) {
+  const { notif, ...rest } = save; // reminders belong to one browser; the key must not travel
+  return JSON.stringify({ app: "taeglich", v: 1, at: todayKey(), save: rest });
+}
+function unpackProgress(text) {
+  try {
+    const f = JSON.parse(text);
+    const s = f && f.app === "taeglich" && f.v === 1 && f.save;
+    return s && s.prog && typeof s.prog === "object" && !Array.isArray(s.prog) ? { at: f.at, save: s } : null;
+  } catch (e) {
+    return null;
+  }
+}
+function ProgressTransfer({ save }) {
+  const e = React.createElement;
+  const [msg, setMsg] = useState(null);
+  const [found, setFound] = useState(null);
+  const picker = useRef(null);
+  const note = { color: C.muted, fontSize: 14, marginTop: 8, lineHeight: 1.5 };
+  const sum = s => Object.keys(s.prog || {}).length + " cards practised, " + (s.xp || 0) + " XP, " + (s.streak || 0) + " day streak";
+  function saveFile() {
+    const url = URL.createObjectURL(new Blob([packProgress(save)], { type: "application/json" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "taeglich-" + todayKey() + ".json";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    setMsg("Look for the file in your Downloads. If it isn't there, use Copy instead.");
+  }
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(packProgress(save));
+      setMsg("Copied. In the other browser, open this page and tap Paste.");
+    } catch (err) {
+      setMsg("Copying was blocked. Save the file instead.");
+    }
+  }
+  function check(text) {
+    const f = unpackProgress(text);
+    setFound(f);
+    setMsg(f ? null : "That isn't a Täglich progress file. Nothing was changed.");
+  }
+  async function paste() {
+    try {
+      check(await navigator.clipboard.readText());
+    } catch (err) {
+      setMsg("Pasting was blocked. Load the file instead.");
+    }
+  }
+  function apply() {
+    try {
+      const mine = localStorage.getItem(KEY);
+      if (mine) localStorage.setItem(KEY + ":before-import", mine);
+      localStorage.setItem(KEY, JSON.stringify({ ...found.save, notif: save.notif }));
+    } catch (err) {
+      setFound(null);
+      setMsg("There wasn't room to load it. Nothing was changed.");
+      return;
+    }
+    location.reload();
+  }
+  if (found) return e("div", { className: "mt-3" },
+    e("div", { style: { ...note, color: C.paper } }, "From the file (" + found.at + "): " + sum(found.save) + "."),
+    e("div", { style: note }, "In this app now: " + sum(save) + ". Loading replaces it."),
+    e("div", { className: "mt-3 flex gap-2" },
+      e(Key, { wide: true, onClick: () => setFound(null) }, "Cancel"),
+      e(Key, { tone: "solid", wide: true, onClick: apply }, "Load it")));
+  return e("div", { className: "mt-3" },
+    e("div", { className: "flex gap-2" },
+      e(Key, { wide: true, onClick: saveFile }, "Save to a file"),
+      e(Key, { wide: true, onClick: copy }, "Copy")),
+    e("div", { className: "mt-3 flex gap-2" },
+      e(Key, { wide: true, onClick: () => picker.current.click() }, "Load a file"),
+      e(Key, { wide: true, onClick: paste }, "Paste")),
+    e("input", { ref: picker, type: "file", accept: ".json,application/json", style: { display: "none" }, onChange: ev => {
+      const f = ev.target.files[0];
+      ev.target.value = "";
+      if (f) f.text().then(check, () => setMsg("That file couldn't be read. Nothing was changed."));
+    } }),
+    msg && e("div", { style: note }, msg));
+}
 function PushSetup({ save, commit, ensurePermission }) {
   const e = React.createElement;
   const [live, setLive] = useState(undefined);
@@ -1907,7 +1991,7 @@ function PushSetup({ save, commit, ensurePermission }) {
       ? "Your reminder settings changed. Copy the new code and update PUSH_CODE on GitHub."
       : "Set your reminder times below first. Treat the code like a password.")),
     e("div", { style: note }, "1. ", link(REPO_URL + "/settings/secrets/actions", "Open GitHub secrets"), " and add (or edit) a repository secret named PUSH_CODE. Paste the code as its value."),
-    e("div", { style: note }, "2. ", link(REPO_URL + "/actions/workflows/reminders.yml", "Open Reminders"), ", tap Run workflow, and close this app. A notification should arrive within a minute or two."),
+    e("div", { style: note }, "2. ", link(REPO_URL + "/actions/workflows/reminders.yml", "Open Reminders"), ", tap Run workflow, then close this app and lock the phone. It waits two minutes before sending, unless you pick another time."),
     e("div", { style: note }, last ? "Last push received: " + new Date(last).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" }) : "No push received yet."));
 }
 
@@ -6157,6 +6241,11 @@ function Settings({
       value: "on",
       label: "On"
     }]
+  })), /*#__PURE__*/React.createElement(SettingsRow, {
+    title: "Fortschritt · progress",
+    sub: "Move everything to another browser or phone, or keep a copy. Reminders have to be connected again there."
+  }, /*#__PURE__*/React.createElement(ProgressTransfer, {
+    save: save
   }))));
 }
 
