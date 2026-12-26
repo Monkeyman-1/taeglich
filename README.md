@@ -60,7 +60,9 @@ A web app cannot wake itself up, so reminders are sent from outside: the
    choose your times, then **Code kopieren**.
 2. On GitHub, **Settings → Secrets and variables → Actions → New repository
    secret**. Name it `PUSH_CODE` and paste the code.
-3. **Actions → Reminders → Run workflow** sends a test push straight away.
+3. **Actions → Reminders → Run workflow** sends a test push. Pick how many minutes
+   it should wait, then close the app and lock the phone. A test always buzzes,
+   even if you have already practised today.
 
 Changed a time, switched a reminder on or off, or reinstalled the app? Copy the
 code again and update the secret. To stop all pushes, delete the secret.
@@ -69,6 +71,14 @@ GitHub may start scheduled runs late, so a reminder can occasionally be delayed
 or missed. It also switches schedules off after 60 days without repository
 activity; re-enable it on the Actions page. If the phone loses its subscription,
 the workflow run fails with a message saying to reconnect.
+
+### If notifications show a browser's logo
+
+Android labels a notification with the app that posts it. The app supplies its own
+icon and badge, but a browser can still put its logo beside them. To change browser
+without losing progress: **Me → Settings → Fortschritt** saves a progress file in the
+old browser and loads it in the new one. Then connect the phone there and replace the
+`PUSH_CODE` secret, because each browser has its own.
 
 ## Sound
 

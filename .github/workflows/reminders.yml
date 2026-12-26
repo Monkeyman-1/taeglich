@@ -7,6 +7,12 @@ on:
   schedule:
     - cron: '23 * * * *'
   workflow_dispatch:
+    inputs:
+      wait:
+        description: 'Minutes to wait, so you can lock the phone first'
+        type: choice
+        options: ['0', '2', '10', '30']
+        default: '2'
 
 permissions:
   contents: read
@@ -19,7 +25,7 @@ concurrency:
 jobs:
   send:
     runs-on: ubuntu-latest
-    timeout-minutes: 240
+    timeout-minutes: 355
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -36,6 +42,7 @@ jobs:
         env:
           PUSH_CODE: ${{ secrets.PUSH_CODE }}
           SEND_NOW: ${{ github.event_name == 'workflow_dispatch' && '1' || '' }}
+          SEND_WAIT: ${{ inputs.wait }}
         run: node tools/send-reminder.mjs
       - id: after
         if: always()
