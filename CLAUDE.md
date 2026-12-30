@@ -214,6 +214,8 @@ seeing its word and spelling it with no clock, so a round always ends whole.
   The city games all have one and sit at the top of the Games screen, locked or not, in the order they open; the first
   ones open early. The basic games have none. The learner asked for this.
   Home shows the next one with its countdown. A game once played never shuts again.
+- Endless (`round.endless`, `endlessRound()`) is chosen before the wave starts. Every rock is 2.5% quicker, ten hits rebuild a
+  house, and it ends when all four are down. Its best run is `save.best.endless`, and it has no levels.
 - Two rocks in the air never start with the same letter: the first letter picks the rock.
 
 ### Bin day
@@ -263,6 +265,17 @@ unit to `save.areas` on a win. Rules from the learner:
 - Whatever is already open or met stays open. A gate only holds back new words.
 - To unlock something else along the path, hang it on `save.areas` or `areaOpen()`.
 
+### The fight adjusts to him
+
+He never lost and asked for tight fights that an item can save. `save.fight` holds the raccoon's strength (0-16) and the
+learner's own speed, and `fightNext()` moves both after every fight. The aim is two wins in three, four in five with items.
+
+- The clock is his usual time times `fightPace()`, so it is tight for anyone. A stronger raccoon also has more points and asks
+  for more spelling. A mistake costs a heart and gives him a point back.
+- Simulate many fights for weak, average and strong players before changing a number.
+- Losing at a gate still makes the next try easier (`round.tries`).
+- Everything in a fight must fit a small phone without scrolling, because the clock runs.
+
 ### The shop
 
 `shop` in `vocab.json` is keyed by word id, so a new item needs no code. The word must be
@@ -285,8 +298,8 @@ a noun with a picture (`em`), and a clue must never contain the German word.
 - The shelves fill once a day and never again that day, even when sold out (`needsStock()`). He wants a reason to check daily.
 - Bottles come from finished rounds (`finishRound()`): 3, or 5 when the goal is reached. The feed
   gives 2 or 3 for every ten answers. They are never taken away or sold.
-- Effects are in `EFFECTS` and work inside `RaccoonFight`. Each one must be seen working.
-  No fight may need an item. Only items that did something are used up (`round.gear`).
+- Effects are in `EFFECTS` and work inside `RaccoonFight`. He taps an item when he wants it, and each one must be seen
+  working. Only tapped items are used up (`round.gear`).
 
 ### How it should look
 
