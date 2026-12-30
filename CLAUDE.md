@@ -207,7 +207,8 @@ share these scores. The learner asked for these rules, so don't undo them:
 ### City lights
 
 A window is one word, and its light says how fresh that word is (`lightOf()`): 3 on, 2 flickering
-(not refreshed lately or missed once), 1 half on, 0 off (long overdue or often wrong). Adam asked for these four.
+between on and faded (not refreshed lately or missed once), 1 flickering between faded and off, 0 off (long overdue
+or often wrong). Adam asked for these four. The steps differ in time, never by lighting half a window.
 
 - "How late" is measured against the word's own review interval, so a well-known word stays lit for longer.
 - The home screen stays bare: one tap picks a building, a second tap opens it (`House`) with its lights, its words and

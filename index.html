@@ -166,6 +166,8 @@ input{font:inherit}
 @keyframes shake{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
 @keyframes ride{from{transform:translateX(-230px)}to{transform:translateX(max(100vw,560px))}}
 @keyframes flick{50%{opacity:.25}}
+.light2{opacity:.7;animation:light2 2.4s step-end infinite}@keyframes light2{0%{opacity:1}46%{opacity:.4}54%{opacity:1}60%{opacity:.4}}
+.light1{opacity:.3;animation:light1 2.4s step-end infinite}@keyframes light1{0%{opacity:.4}40%{opacity:0}48%{opacity:.4}54%{opacity:0}}
 @keyframes fall{from{transform:translateY(-70px)}to{transform:translateY(var(--h))}}
 @keyframes arrive{from{transform:translateX(110%)}}
 @keyframes leave{35%{transform:none}to{transform:translateX(-115%)}}
@@ -1064,11 +1066,11 @@ function strength(it, prog) {
 // probably forgotten: overdue by two days, or by half its interval when that is longer
 const isRustyState = (st, now) => !!st && st.due < now - Math.max(2, st.iv / 2) * DAY;
 const isRusty = (it, prog) => cardsOf(it).some(c => isRustyState(prog[c.id], Date.now()));
-/* The light of a word in the city: 3 on, 2 flickers, 1 half on, 0 off. It falls a step when
+/* The light of a word in the city: 3 on, 2 flickers between on and faded, 1 between faded and off, 0 off. It falls a step when
    the word waits too long after its review was due (longer for words that sit well), and
    when it goes wrong: once is half, twice is off. Two right answers win back two misses'
    worth. It only shows how fresh a word is: nothing that was opened ever shuts again. */
-const LIGHT_NAMES = ["off", "half on", "flickering", "on"];
+const LIGHT_NAMES = ["off", "going out", "flickering", "on"];
 function lightOf(it, save) {
   if (!isLit(it, save.prog)) return 0;
   // one question moves every side of a word along, so the freshest side counts
@@ -2966,10 +2968,13 @@ function ShopHouse({ x, y = GROUND - 70, open, onClick }) {
     [0, 1, 2, 3, 4, 5].map(k => e("path", { key: k, d: "M" + (-4 + k * 15) + " 20h15v7a7.500 6 0 01-15 0z", fill: k % 2 ? "var(--white)" : "var(--bad)" })),
     e("rect", { x: 12, y: -10, width: 58, height: 24, rx: 5, fill: "var(--dark)" }), e("text", { x: 41, y: 8, textAnchor: "middle", className: "sign", fontSize: 17, fill: open ? "var(--signal)" : "var(--muted)" }, "Späti"));
 }
-/* one window, 16 by 19. Half on is one lit pane of two */
-function Pane({ x, y, light, delay }) {
+/* one window, 16 by 19. Flickering goes between on and faded, going out between faded and off */
+function Pane({ x, y, light, delay, beat }) {
   const at = { x, y, width: 16, height: 19, rx: 1.5 };
-  return e("g", null, e("rect", { ...at, fill: "var(--pane)" }), light > 0 && e("rect", { ...at, width: light === 1 ? 7 : 16, className: delay !== undefined ? "lamp-on" : light === 2 ? "win rusty" : "", style: delay === undefined ? null : { animationDelay: delay + "ms" }, fill: "var(--lamp)" }));
+  const wait = delay === undefined ? null : delay + "ms";
+  // windows flicker out of step with each other; one that has just come on flickers after that
+  const flicker = "light" + light + " 2.4s step-end " + (wait ? delay + 350 + "ms" : -(((beat || 0) * 7) % 24) / 10 + "s") + " infinite";
+  return e("g", null, e("rect", { ...at, fill: "var(--pane)" }), light > 0 && e("rect", { ...at, className: light < 3 ? "light" + light : wait ? "lamp-on" : "", style: light < 3 ? { animation: (wait ? "lampon .35s ease " + wait + " both, " : "") + flicker } : wait ? { animationDelay: wait } : null, fill: "var(--lamp)" }));
 }
 const LightIcon = ({ light }) => e("svg", { width: 16, height: 19, viewBox: "0 0 16 19", style: { flex: "none", display: "block" }, role: "img", "aria-label": "Light " + LIGHT_NAMES[light] }, e(Pane, { x: 0, y: 0, light }), light < 2 && e("rect", { x: 0.5, y: 0.5, width: 15, height: 18, rx: 1.5, fill: "none", stroke: C.muted, strokeOpacity: 0.6 }));
 // one building up close, after its lights were fixed: what was dark comes on one by one
@@ -2980,7 +2985,7 @@ function FixedHouse({ unit, was, save, onPick }) {
     e("path", { d: "M0 24L" + w / 2 + " 2 " + w + " 24z", fill: "var(--bld2)" }), e("rect", { y: 24, width: w, height: h, fill: "var(--bld1)" }),
     unit.items.map((it, i) => {
       const light = lightOf(it, save), up = was[it.id] !== undefined && light > was[it.id];
-      return e("g", { key: it.id, ...(onPick ? { onClick: () => onPick(it), style: { cursor: "pointer" } } : null), transform: "translate(" + (12 + i % 3 * 34) + " " + (36 + Math.floor(i / 3) * 34) + ") scale(1.4)" }, up && e(Pane, { x: 0, y: 0, light: was[it.id] }), up ? e(Pane, { x: 0, y: 0, light, delay: 500 + 320 * k++ }) : e(Pane, { x: 0, y: 0, light }));
+      return e("g", { key: it.id, ...(onPick ? { onClick: () => onPick(it), style: { cursor: "pointer" } } : null), transform: "translate(" + (12 + i % 3 * 34) + " " + (36 + Math.floor(i / 3) * 34) + ") scale(1.4)" }, up && e(Pane, { x: 0, y: 0, light: was[it.id], beat: i }), up ? e(Pane, { x: 0, y: 0, light, delay: 500 + 320 * k++ }) : e(Pane, { x: 0, y: 0, light, beat: i }));
     }));
 }
 function City({ save, open, unit, sel, onSelect, onShop }) {
@@ -3002,7 +3007,7 @@ function City({ save, open, unit, sel, onSelect, onShop }) {
     e("div", { className: "roll", ref: roll },
       e("svg", { width: plan.width, height: CITY_H, viewBox: "0 0 " + plan.width + " " + CITY_H, role: "group", "aria-label": lit + " words met" },
         plan.list.map(b => {
-          const full = b.u.items.every(it => lightOf(it, save) > 1); // the sign goes out while a window is half on or off
+          const full = b.u.items.every(it => lightOf(it, save) > 1); // the sign goes out while a window is going out or off
           const fill = "var(--bld" + (b.i % 3 + 1) + ")";
           return e("g", { key: b.u.id },
             b.sign && e("g", null, e("rect", { x: b.sign.x + b.sign.w / 2 - 2, y: GROUND - 62, width: 4, height: 62, fill: "var(--rail)" }), e("rect", { x: b.sign.x, y: GROUND - 84, width: b.sign.w, height: 26, rx: 4, fill: "var(--signal)" }), e("text", { x: b.sign.x + b.sign.w / 2, y: GROUND - 66, textAnchor: "middle", fontSize: 14, fontWeight: 700, fill: "var(--onsig)" }, b.sign.name)),
@@ -3012,7 +3017,7 @@ function City({ save, open, unit, sel, onSelect, onShop }) {
               e(Roof, { b }),
               e("rect", { x: b.x, y: b.top, width: b.w, height: b.h, fill, stroke: b.u === sel ? "var(--signal)" : "none", strokeWidth: 3 }),
               b.u.items.map((it, k) => {
-                return e(Pane, { key: it.id, light: lightOf(it, save), x: b.x + 12 + k % b.cols * 24, y: b.top + 14 + Math.floor(k / b.cols) * 27 });
+                return e(Pane, { key: it.id, light: lightOf(it, save), beat: b.i * 5 + k, x: b.x + 12 + k % b.cols * 24, y: b.top + 14 + Math.floor(k / b.cols) * 27 });
               }),
               e("rect", { x: b.x + b.w / 2 - 7, y: GROUND - 16, width: 14, height: 16, fill: "var(--pane)" }),
               full && b.u.em && e("text", { x: b.x + b.w / 2, y: b.top - 24, textAnchor: "middle", fontSize: 21 }, b.u.em)),
