@@ -2998,7 +2998,7 @@ function City({ save, open, unit, sel, onSelect, onShop }) {
       e("circle", { cx: 408, cy: 48, r: 17, fill: "var(--lamp)", opacity: 0.92 }),
       e("path", { fill: "var(--far)", d: "M0 270V170h34v-22h28v30h40v-44h24v30h36v-14h30v36h26v-54l12-16 12 16v44h44v-22h38v-26h22v40h42v-18h30v30h34v-42h26v24h42v110z" })),
     e("div", { className: "roll", ref: roll },
-      e("svg", { width: plan.width, height: CITY_H, viewBox: "0 0 " + plan.width + " " + CITY_H, role: "group", "aria-label": lit + " words lit" },
+      e("svg", { width: plan.width, height: CITY_H, viewBox: "0 0 " + plan.width + " " + CITY_H, role: "group", "aria-label": lit + " words met" },
         plan.list.map(b => {
           const full = b.u.items.every(it => lightOf(it, save) > 1); // the sign goes out while a window is half on or off
           const fill = "var(--bld" + (b.i % 3 + 1) + ")";
@@ -3094,7 +3094,7 @@ function Home({ save, onFix, onFight, onStart, onPlay, onGames, onTest, onFeed, 
         e("div", { style: { color: C.muted, marginTop: 4, lineHeight: 1.45 } }, dim + (dim === 1 ? " word needs" : " words need") + " a refresher. You'll see each one again before you're asked.")) : e("div", { className: "flex items-end gap-3" },
         e("div", { className: "flex-1 min-w-0" },
           e("div", { style: { fontSize: 22, fontWeight: 700, lineHeight: 1.2 } }, sel.em, " ", sel.name),
-          e("div", { style: { color: C.muted, marginTop: 3 } }, sel.dist ? sel.dist.name + ", " : "", areaOpen(save, sel) || lit ? lit + " of " + sel.items.length + " lit" : "the raccoon has the keys")),
+          e("div", { style: { color: C.muted, marginTop: 3 } }, sel.dist ? sel.dist.name + ", " : "", areaOpen(save, sel) || lit ? lit + " of " + sel.items.length + " met" : "the raccoon has the keys")),
         e("div", { style: { textAlign: "right" } }, e("div", { style: { fontSize: 22, fontWeight: 700, color: C.link } }, score + "%"), e("div", { style: { color: C.muted, marginTop: 3 } }, unit.lv))),
       lights.length > 0 && (dimmed > 0 || sel !== unit) && e("div", { className: "card", style: { padding: "14px 16px" } },
         e("div", { className: "flex flex-wrap items-center", style: { gap: "8px 16px", fontWeight: 600, fontSize: 15 } }, [3, 2, 1, 0].map(l => [l, lights.filter(x => x === l).length]).filter(x => x[1]).map(([l, n]) => e("span", { key: l, className: "flex items-center gap-2" }, e(LightIcon, { light: l }), n + " " + LIGHT_NAMES[l]))),
