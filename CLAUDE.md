@@ -210,7 +210,9 @@ A window is one word, and its light says how fresh that word is (`lightOf()`): 3
 (not refreshed lately or missed once), 1 half on, 0 off (long overdue or often wrong). Adam asked for these four.
 
 - "How late" is measured against the word's own review interval, so a well-known word stays lit for longer.
-- Tapping a building and "Licht an!" starts a `fix` lesson (`buildFix()`): its darkest `FIX_WORDS` words, dark ones
+- The home screen stays bare: one tap picks a building, a second tap opens it (`House`) with its lights, its words and
+  "Licht an!". Adam turned down that detail on the home screen itself, so don't add cards about lights there.
+- "Licht an!" starts a `fix` lesson (`buildFix()`): its darkest `FIX_WORDS` words, dark ones
   taught first, filled up to eight questions. A right answer there also takes 2 off `save.miss`, or an
   often-missed word could never light up again.
 - Lights only show practice. They never close a building, a game or a gate.

@@ -1081,7 +1081,6 @@ function lightOf(it, save) {
 const metIn = (u, save) => u.items.filter(it => isSeen(it, save.prog));
 const dimIn = (u, save) => metIn(u, save).filter(it => lightOf(it, save) < 3);
 // how badly a building needs him: off counts most
-const darkness = (u, save) => dimIn(u, save).reduce((n, it) => n + 3 - lightOf(it, save), 0);
 function levelScore(lv, prog) {
   const words = LEARN_ITEMS.filter(it => it.lv === lv);
   return words.length ? words.reduce((n, it) => n + strength(it, prog), 0) / words.length : 0;
@@ -2489,6 +2488,7 @@ function App() {
   const saveRef = useRef(null);
   const inRun = useRef(null); // what this 5-minute run has earned so far
   const [bridge, setBridge] = useState(null); // the stop after the lesson
+  const [house, setHouse] = useState(null); // the building he opened from the city
   const xpAtStart = useRef(0);
   const skillsAtStart = useRef({});
   const speak = useSpeech();
@@ -2750,7 +2750,7 @@ function App() {
     play(kind === "gate" && ended.result.won ? "lesson" : kind === "test" ? "lesson" : kind, navReplace);
   };
   // Android's forward button can land on a finished round; show the city instead
-  const at = screen === "study" && !lesson || screen === "game" && !game || screen === "done" && !ended || screen === "bridge" && !bridge ? "home" : screen;
+  const at = screen === "study" && !lesson || screen === "game" && !game || screen === "done" && !ended || screen === "bridge" && !bridge || screen === "house" && !house ? "home" : screen;
   const GameView = game && GAME_VIEWS[game.key];
   return /*#__PURE__*/React.createElement("div", {
     style: {
@@ -2766,10 +2766,11 @@ function App() {
     }
   }, at === "home" && e(Home, {
     save,
-    onStart: () => playRun(),
+    house,
+    onHouse: u => { setHouse(u); nav("house"); },
+    onStart: () => { setHouse(null); playRun(); },
     onSkip: u => { inRun.current = null; xpAtStart.current = saveRef.current.xp; skillsAtStart.current = saveRef.current.skills; begin(buildSkip(saveRef.current, u)); },
     onFight: () => play("gate"),
-    onFix: u => fixLights(u),
     onPlay: k => play(k),
     onGames: () => nav("modes"),
     onTest: lv => {
@@ -2781,6 +2782,12 @@ function App() {
     onBag: () => setBagOpen(true),
     onShop: () => nav("shop"),
     onSeenIntro: () => commit(s => ({ ...s, introSeen: true }))
+  }), at === "house" && e(House, {
+    save,
+    unit: house,
+    speak,
+    onFix: () => fixLights(house),
+    onBack: navBack
   }), at === "study" && e(Lesson, {
     key: lesson.id,
     lesson,
@@ -2966,29 +2973,24 @@ function Pane({ x, y, light, delay }) {
 }
 const LightIcon = ({ light }) => e("svg", { width: 16, height: 19, viewBox: "0 0 16 19", style: { flex: "none", display: "block" }, role: "img", "aria-label": "Light " + LIGHT_NAMES[light] }, e(Pane, { x: 0, y: 0, light }), light < 2 && e("rect", { x: 0.5, y: 0.5, width: 15, height: 18, rx: 1.5, fill: "none", stroke: C.muted, strokeOpacity: 0.6 }));
 // one building up close, after its lights were fixed: what was dark comes on one by one
-function FixedHouse({ unit, was, save }) {
+function FixedHouse({ unit, was, save, onPick }) {
   const w = 3 * 34 + 14, rows = Math.ceil(unit.items.length / 3), h = rows * 34 + 22;
   let k = 0;
-  return e("svg", { width: 210, viewBox: "0 0 " + w + " " + (h + 24), style: { alignSelf: "center", display: "block", flex: "none" }, role: "img", "aria-label": unit.name },
+  return e("svg", { width: 210, viewBox: "0 0 " + w + " " + (h + 24), style: { alignSelf: "center", display: "block", flex: "none" }, role: onPick ? "group" : "img", "aria-label": unit.name },
     e("path", { d: "M0 24L" + w / 2 + " 2 " + w + " 24z", fill: "var(--bld2)" }), e("rect", { y: 24, width: w, height: h, fill: "var(--bld1)" }),
     unit.items.map((it, i) => {
       const light = lightOf(it, save), up = was[it.id] !== undefined && light > was[it.id];
-      return e("g", { key: it.id, transform: "translate(" + (12 + i % 3 * 34) + " " + (36 + Math.floor(i / 3) * 34) + ") scale(1.4)" }, up && e(Pane, { x: 0, y: 0, light: was[it.id] }), up ? e(Pane, { x: 0, y: 0, light, delay: 500 + 320 * k++ }) : e(Pane, { x: 0, y: 0, light }));
+      return e("g", { key: it.id, ...(onPick ? { onClick: () => onPick(it), style: { cursor: "pointer" } } : null), transform: "translate(" + (12 + i % 3 * 34) + " " + (36 + Math.floor(i / 3) * 34) + ") scale(1.4)" }, up && e(Pane, { x: 0, y: 0, light: was[it.id] }), up ? e(Pane, { x: 0, y: 0, light, delay: 500 + 320 * k++ }) : e(Pane, { x: 0, y: 0, light }));
     }));
 }
 function City({ save, open, unit, sel, onSelect, onShop }) {
   const roll = useRef(null);
   const plan = useMemo(() => cityPlan(save, open, unit), [save.prog, save.opened]);
   const focus = plan.list.find(b => b.u === sel) || plan.list[0];
-  const seen = useRef(false);
   useEffect(() => {
     const el = roll.current;
-    if (!el) return;
-    const left = focus.x + focus.w / 2 - el.clientWidth / 2;
-    // later on, only a building picked from the list below may be out of sight
-    if (!seen.current) el.scrollLeft = left;else if (focus.x < el.scrollLeft || focus.x + focus.w > el.scrollLeft + el.clientWidth) el.scrollTo({ left, behavior: "smooth" });
-    seen.current = true;
-  }, [sel]);
+    if (el) el.scrollLeft = focus.x + focus.w / 2 - el.clientWidth / 2;
+  }, []);
   const lit = LEARN_ITEMS.filter(it => isLit(it, save.prog)).length;
   // he sits on the first building he still holds the keys to
   const his = plan.list.find(b => !areaOpen(save, b.u) && b.u.items.some(it => !isSeen(it, save.prog)));
@@ -3006,7 +3008,7 @@ function City({ save, open, unit, sel, onSelect, onShop }) {
             b.sign && e("g", null, e("rect", { x: b.sign.x + b.sign.w / 2 - 2, y: GROUND - 62, width: 4, height: 62, fill: "var(--rail)" }), e("rect", { x: b.sign.x, y: GROUND - 84, width: b.sign.w, height: 26, rx: 4, fill: "var(--signal)" }), e("text", { x: b.sign.x + b.sign.w / 2, y: GROUND - 66, textAnchor: "middle", fontSize: 14, fontWeight: 700, fill: "var(--onsig)" }, b.sign.name)),
             b.shop !== undefined && e(ShopHouse, { x: b.shop, open: shopOpen(save), onClick: onShop }),
             b.after && e(Landmark, { kind: b.after, x: b.ax, lit: full }),
-            e("g", { onClick: () => onSelect(b.u), role: "button", tabIndex: 0, opacity: areaOpen(save, b.u) || b.u.items.some(it => isSeen(it, save.prog)) ? 1 : 0.5, "aria-label": b.u.name, onKeyDown: ev => ev.key === "Enter" && onSelect(b.u), style: { cursor: "pointer" } },
+            e("g", { onClick: () => onSelect(b.u), role: "button", tabIndex: 0, opacity: areaOpen(save, b.u) || b.u.items.some(it => isSeen(it, save.prog)) ? 1 : 0.5, "aria-label": b.u === sel ? "Open " + b.u.name : b.u.name, onKeyDown: ev => ev.key === "Enter" && onSelect(b.u), style: { cursor: "pointer" } },
               e(Roof, { b }),
               e("rect", { x: b.x, y: b.top, width: b.w, height: b.h, fill, stroke: b.u === sel ? "var(--signal)" : "none", strokeWidth: 3 }),
               b.u.items.map((it, k) => {
@@ -3039,6 +3041,27 @@ function Logo({ size }) {
     e("span", { className: "sign glow", style: { fontSize: size } }, "täglich"));
 }
 
+/* ---------- one building, opened by a second tap in the city ---------- */
+function House({ save, unit, speak, onFix, onBack }) {
+  const [row, setRow] = useState(null);
+  const met = metIn(unit, save), dim = dimIn(unit, save).length;
+  const pick = it => {
+    setRow(it.id);
+    const el = document.getElementById("w-" + it.id);
+    if (el) el.scrollIntoView({ block: "center", behavior: "smooth" });
+  };
+  return e("div", { style: { padding: "12px 18px 40px", display: "grid", gridTemplateColumns: "minmax(0,1fr)", gap: 14 } },
+    e("button", { onClick: onBack, style: { justifySelf: "start", color: C.muted, minHeight: 44, padding: "0 12px 0 0", fontSize: 16 } }, "← Back"),
+    e("div", { style: { textAlign: "center" } },
+      e("div", { className: "big" }, unit.em, " ", unit.name),
+      e("div", { style: { color: C.muted, marginTop: 4 } }, unit.en ? unit.en + ", " : "", met.length + " of " + unit.items.length + " words met")),
+    e("div", { style: { display: "flex", justifyContent: "center" } }, e(FixedHouse, { unit, was: {}, save, onPick: pick })),
+    met.length > 0 ? e(React.Fragment, null,
+      e("div", { className: "flex flex-wrap items-center justify-center", style: { gap: "8px 16px", fontWeight: 600, fontSize: 15 } }, [3, 2, 1, 0].map(l => [l, met.filter(it => lightOf(it, save) === l).length]).filter(x => x[1]).map(([l, n]) => e("span", { key: l, className: "flex items-center gap-2" }, e(LightIcon, { light: l }), n + " " + LIGHT_NAMES[l]))),
+      e("button", { className: "key" + (dim ? "" : " soft"), onClick: onFix }, dim ? "Licht an! · fix the lights" : "Üben · practise these")) : e("div", { style: { textAlign: "center", color: C.muted, lineHeight: 1.5 } }, areaOpen(save, unit) ? "Its lights come on as you learn its words." : "The raccoon still has the keys to this one."),
+    e("div", { style: { display: "grid", gridTemplateColumns: "minmax(0,1fr)", gap: 8 } }, unit.items.map(it => e("div", { key: it.id, id: "w-" + it.id }, e(WordRow, { it, save, speak, open: row === it.id, onOpen: () => setRow(row === it.id ? null : it.id) })))));
+}
+
 /* ---------- home ---------- */
 function NextUp({ save }) {
   const list = nextUnlocks(save);
@@ -3050,20 +3073,18 @@ function NextUp({ save }) {
       e("div", { className: "flex-1 min-w-0" }, e("div", { style: { fontWeight: 700 } }, x.name), e("div", { style: { color: C.muted, fontSize: 14, lineHeight: 1.35, marginTop: 2 } }, x.sub)),
       e("div", { style: { textAlign: "right", flex: "none", fontWeight: 700, color: C.link } }, x.id === "test" ? x.pct + "%" : x.away ? x.away + (x.away === 1 ? " word" : " words") : "Fight!"))));
 }
-function Home({ save, onFix, onFight, onStart, onPlay, onGames, onTest, onFeed, onBag, onSeenIntro, onShop, onSkip }) {
+function Home({ save, house, onHouse, onFight, onStart, onPlay, onGames, onTest, onFeed, onBag, onSeenIntro, onShop, onSkip }) {
   const open = useMemo(() => openTiers(save), [save.prog, save.opened, save.passed]);
   const unit = currentUnit(save, open);
   const gate = gateOf(save, open);
-  const [sel, setSel] = useState(unit);
+  const [sel, setSel] = useState(house || unit);
+  const tap = u => u === sel ? onHouse(u) : setSel(u); // the second tap goes inside
   const streak = liveStreak(save);
   const n = roundsToday(save);
   const away = daysAway(save);
   const dim = useMemo(() => fadingWords(save, open).length, [save.prog, open]);
   const parked = save.introSeen ? 0 : parkedWords(save, open).length;
   const lit = sel.items.filter(it => isLit(it, save.prog)).length;
-  const lights = useMemo(() => metIn(sel, save).map(it => lightOf(it, save)), [sel, save.prog, save.miss]);
-  const dimmed = lights.filter(l => l < 3).length;
-  const darkest = useMemo(() => UNITS.filter(u => u !== sel).map(u => [u, darkness(u, save)]).filter(x => x[1] > 2).sort((a, b) => b[1] - a[1]).slice(0, 3).map(x => x[0]), [sel, save.prog, save.miss]);
   const score = Math.ceil(levelScore(unit.lv, save.prog) * 100);
   const testReady = levelScore(unit.lv, save.prog) >= TEST_AT && !save.passed[unit.lv];
   const back = needsWarmup(save, open);
@@ -3087,19 +3108,15 @@ function Home({ save, onFix, onFight, onStart, onPlay, onGames, onTest, onFeed, 
       save.boostUntil > Date.now() && e("span", { className: "chip" }, "⚡2×"),
       save.freezes > 0 && e("span", { className: "chip", title: "Streak freezes" }, "🧊", save.freezes),
       e("span", { className: "chip", "aria-label": streak + " day streak" }, e("span", { style: n ? null : { filter: "grayscale(1)" } }, "🔥"), streak)),
-    e(City, { save, open, unit, sel, onSelect: setSel, onShop }),
+    e(City, { save, open, unit, sel, onSelect: tap, onShop }),
     e("div", { style: { padding: "16px 18px 0", display: "grid", gap: 16 } },
       back ? e("div", null,
         e("div", { style: { fontSize: 22, fontWeight: 700 } }, next + " Your lights are flickering."),
         e("div", { style: { color: C.muted, marginTop: 4, lineHeight: 1.45 } }, dim + (dim === 1 ? " word needs" : " words need") + " a refresher. You'll see each one again before you're asked.")) : e("div", { className: "flex items-end gap-3" },
-        e("div", { className: "flex-1 min-w-0" },
-          e("div", { style: { fontSize: 22, fontWeight: 700, lineHeight: 1.2 } }, sel.em, " ", sel.name),
+        e("button", { className: "flex-1 min-w-0", style: { textAlign: "left", padding: 0 }, onClick: () => onHouse(sel) },
+          e("div", { style: { fontSize: 22, fontWeight: 700, lineHeight: 1.2 } }, sel.em, " ", sel.name, e("span", { "aria-hidden": true, style: { color: C.link } }, " ›")),
           e("div", { style: { color: C.muted, marginTop: 3 } }, sel.dist ? sel.dist.name + ", " : "", areaOpen(save, sel) || lit ? lit + " of " + sel.items.length + " met" : "the raccoon has the keys")),
         e("div", { style: { textAlign: "right" } }, e("div", { style: { fontSize: 22, fontWeight: 700, color: C.link } }, score + "%"), e("div", { style: { color: C.muted, marginTop: 3 } }, unit.lv))),
-      lights.length > 0 && (dimmed > 0 || sel !== unit) && e("div", { className: "card", style: { padding: "14px 16px" } },
-        e("div", { className: "flex flex-wrap items-center", style: { gap: "8px 16px", fontWeight: 600, fontSize: 15 } }, [3, 2, 1, 0].map(l => [l, lights.filter(x => x === l).length]).filter(x => x[1]).map(([l, n]) => e("span", { key: l, className: "flex items-center gap-2" }, e(LightIcon, { light: l }), n + " " + LIGHT_NAMES[l]))),
-        e("button", { className: "key" + (dimmed && sel !== unit ? "" : " soft"), style: { marginTop: 14 }, onClick: () => onFix(sel) }, dimmed ? "Licht an! · fix the lights" : "Üben · practise these")),
-      darkest.length > 0 && !back && e("div", { className: "flex flex-wrap items-center gap-2" }, e("span", { style: { color: C.muted, fontSize: 15 } }, "Lights going out:"), darkest.map(u => e("button", { key: u.id, className: "chip", onClick: () => { setSel(u); window.scrollTo({ top: 0, behavior: "smooth" }); } }, u.em, " ", u.name))),
       gate && e(GateCard, { gate, onFight }),
       stolen.length > 0 && e("div", { className: "flex items-center gap-3" },
         taken.length > 0 && e("svg", { width: 52, height: 52, viewBox: "0 0 120 120", className: "hop", style: { flex: "none" }, "aria-hidden": true }, e(RaccoonShape, { mood: 0 })),
