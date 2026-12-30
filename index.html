@@ -1021,6 +1021,8 @@ function buildPath(units, tips, districts) {
   LEARN_ITEMS.forEach(it => (tiers[tierOf(it)] = tiers[tierOf(it)] || []).push(it));
   TIERS = [];
   UNITS = [];
+  const used = {}; // how many buildings carry a name already, so no two are called the same
+  (units || []).forEach(u => used[u.name] = 1);
   CEFR_LEVELS.forEach(lv => [1, 2, 3].forEach(d => {
     const key = lv + "-" + d;
     const words = tiers[key];
@@ -1032,7 +1034,6 @@ function buildPath(units, tips, districts) {
       if (items.length) UNITS.push({ id: "u" + u.u, key, lv, name: u.name, en: u.en, em: u.em, items });
     });
     const rest = words.filter(it => !it.u).sort((a, b) => a.tp.localeCompare(b.tp));
-    const used = {};
     for (let i = 0; i < rest.length; i += 9) {
       const items = rest.slice(i, i + 9);
       const tp = items[Math.floor(items.length / 2)].tp;
@@ -1063,6 +1064,24 @@ function strength(it, prog) {
 // probably forgotten: overdue by two days, or by half its interval when that is longer
 const isRustyState = (st, now) => !!st && st.due < now - Math.max(2, st.iv / 2) * DAY;
 const isRusty = (it, prog) => cardsOf(it).some(c => isRustyState(prog[c.id], Date.now()));
+/* The light of a word in the city: 3 on, 2 flickers, 1 half on, 0 off. It falls a step when
+   the word waits too long after its review was due (longer for words that sit well), and
+   when it goes wrong: once is half, twice is off. Two right answers win back two misses'
+   worth. It only shows how fresh a word is: nothing that was opened ever shuts again. */
+const LIGHT_NAMES = ["off", "half on", "flickering", "on"];
+function lightOf(it, save) {
+  if (!isLit(it, save.prog)) return 0;
+  // one question moves every side of a word along, so the freshest side counts
+  const st = cardsOf(it).filter(c => c.kind !== "gender" && save.prog[c.id]).map(c => save.prog[c.id]).sort((a, b) => b.due - a.due)[0];
+  const late = st ? (Date.now() - st.due) / DAY : 0, iv = st ? st.iv : 0, miss = save.miss[it.id] || 0;
+  if (miss >= 4 || late > Math.max(21, iv * 2)) return 0;
+  if (miss >= 2 || late > Math.max(7, iv)) return 1;
+  return miss || late > Math.max(2, iv / 2) ? 2 : 3;
+}
+const metIn = (u, save) => u.items.filter(it => isSeen(it, save.prog));
+const dimIn = (u, save) => metIn(u, save).filter(it => lightOf(it, save) < 3);
+// how badly a building needs him: off counts most
+const darkness = (u, save) => dimIn(u, save).reduce((n, it) => n + 3 - lightOf(it, save), 0);
 function levelScore(lv, prog) {
   const words = LEARN_ITEMS.filter(it => it.lv === lv);
   return words.length ? words.reduce((n, it) => n + strength(it, prog), 0) / words.length : 0;
@@ -1634,6 +1653,26 @@ function newToday(save) {
 function buildSkip(save, unit) {
   const steps = unit.items.filter(it => !isSeen(it, save.prog)).map(item => ({ type: "test", item, card: cardsOf(item)[0], ex: tileable(item.de) ? "type" : "ear", practice: true, skip: true }));
   return finishSteps(steps, { kind: "skip", strict: true });
+}
+/* "Fix the lights": one building's words, the darkest first. Each is shown if it has gone
+   dark, then asked twice in two shapes; lights that are fine fill up a short round. */
+const FIX_WORDS = 5;
+function buildFix(save, unit) {
+  const met = shuffleArr(metIn(unit, save)).map(it => [it, lightOf(it, save)]).sort((a, b) => a[1] - b[1]);
+  const dim = met.filter(x => x[1] < 3).slice(0, FIX_WORDS), fine = met.filter(x => x[1] === 3).slice(0, Math.max(0, 8 - dim.length * 2));
+  const now = Date.now();
+  const ask = (it, ex, first) => ({ type: "test", item: it, card: cardsOf(it)[0], ex, fix: true, practice: !(first && (!isLit(it, save.prog) || save.prog[cardsOf(it)[0].id].due <= now)) });
+  const spell = it => tileable(it.de) ? "tiles" : canBuild(it) ? "build" : "ear";
+  const steps = [], later = [];
+  for (let i = 0; i < dim.length; i += 2) {
+    const pair = dim.slice(i, i + 2);
+    pair.forEach(([it, l]) => l < 2 && steps.push({ type: "teach", item: it, mode: "again" }));
+    shuffleArr(pair).forEach(([it]) => steps.push(ask(it, pickEx(), true)));
+    steps.push(...later.splice(0));
+    later.push(...shuffleArr(pair).map(([it]) => ask(it, spell(it))));
+  }
+  steps.push(...later, ...fine.map(([it], i) => ask(it, i % 2 ? spell(it) : "ear")));
+  return finishSteps(steps, { kind: "fix", unit, was: Object.fromEntries(met.map(([it, l]) => [it.id, l])) });
 }
 const roundsToday = s => s.rounds.day === todayKey() ? s.rounds.n : 0;
 function weekKey() {
@@ -2489,6 +2528,12 @@ function App() {
     if (!inRun.current || !st.at) inRun.current = { due: dueIds(s), news: [], right: 0, total: 0, xp: 0, pfand: 0, words: [] };
     play(!st.at ? "lesson" : gateOf(s) ? "gate" : runGame(s).key, how, true);
   }
+  function fixLights(u, how) {
+    inRun.current = null;
+    xpAtStart.current = saveRef.current.xp;
+    skillsAtStart.current = saveRef.current.skills;
+    begin(buildFix(saveRef.current, u), how);
+  }
   function play(key, how, run, sure) {
     if (!run) inRun.current = null;
     xpAtStart.current = saveRef.current.xp;
@@ -2537,7 +2582,7 @@ function App() {
       const today = dayStatsFor(s, day);
       const miss = { ...s.miss };
       if (step.item && !step.skip && LEARN_ITEMS.includes(step.item)) {
-        const m = (miss[step.item.id] || 0) + (grade === 0 ? 2 : -1);
+        const m = (miss[step.item.id] || 0) + (grade === 0 ? 2 : step.fix ? -2 : -1);
         if (m > 0) miss[step.item.id] = Math.min(m, 9);else delete miss[step.item.id];
       }
       let tips = s.tips;
@@ -2699,6 +2744,7 @@ function App() {
     const kind = ended.result.kind;
     if (ended.result.day && kind !== "gate") return playRun(navReplace);
     if (kind === "skip") return play("lesson", navReplace);
+    if (kind === "fix") return dimIn(ended.result.unit, saveRef.current).length ? fixLights(ended.result.unit, navReplace) : play("lesson", navReplace);
     if (kind === "gate" && !ended.result.won && ended.result.missed.length) return begin(buildRescue(saveRef.current, ended.result.missed), navReplace);
     if (kind === "aster") return play(kind, navReplace, false, true);
     play(kind === "gate" && ended.result.won ? "lesson" : kind === "test" ? "lesson" : kind, navReplace);
@@ -2723,6 +2769,7 @@ function App() {
     onStart: () => playRun(),
     onSkip: u => { inRun.current = null; xpAtStart.current = saveRef.current.xp; skillsAtStart.current = saveRef.current.skills; begin(buildSkip(saveRef.current, u)); },
     onFight: () => play("gate"),
+    onFix: u => fixLights(u),
     onPlay: k => play(k),
     onGames: () => nav("modes"),
     onTest: lv => {
@@ -2746,7 +2793,7 @@ function App() {
       setLesson(null);
       setGame(null);
       if (l.kind === "rescue") return play("gate", navReplace);
-      finish({ ...t, lesson: true, bonus: l.kind === "lesson" ? 20 : 10, xp: t.xp + (l.kind === "lesson" ? 20 : 10) * xpFactor(saveRef.current) });
+      finish({ ...t, unit: l.unit, was: l.was, lesson: true, bonus: l.kind === "lesson" ? 20 : 10, xp: t.xp + (l.kind === "lesson" ? 20 : 10) * xpFactor(saveRef.current) });
     },
     onQuit: navBack
   }), at === "game" && game.teach && e(NewWords, {
@@ -2814,6 +2861,7 @@ function App() {
     save,
     onPlay: k => play(k)
   }), at === "learn" && e(Learn, {
+    onFix: u => fixLights(u),
     save,
     speak
   }), at === "me" && e(Me, {
@@ -2911,14 +2959,36 @@ function ShopHouse({ x, y = GROUND - 70, open, onClick }) {
     [0, 1, 2, 3, 4, 5].map(k => e("path", { key: k, d: "M" + (-4 + k * 15) + " 20h15v7a7.500 6 0 01-15 0z", fill: k % 2 ? "var(--white)" : "var(--bad)" })),
     e("rect", { x: 12, y: -10, width: 58, height: 24, rx: 5, fill: "var(--dark)" }), e("text", { x: 41, y: 8, textAnchor: "middle", className: "sign", fontSize: 17, fill: open ? "var(--signal)" : "var(--muted)" }, "Späti"));
 }
+/* one window, 16 by 19. Half on is one lit pane of two */
+function Pane({ x, y, light, delay }) {
+  const at = { x, y, width: 16, height: 19, rx: 1.5 };
+  return e("g", null, e("rect", { ...at, fill: "var(--pane)" }), light > 0 && e("rect", { ...at, width: light === 1 ? 7 : 16, className: delay !== undefined ? "lamp-on" : light === 2 ? "win rusty" : "", style: delay === undefined ? null : { animationDelay: delay + "ms" }, fill: "var(--lamp)" }));
+}
+const LightIcon = ({ light }) => e("svg", { width: 16, height: 19, viewBox: "0 0 16 19", style: { flex: "none", display: "block" }, role: "img", "aria-label": "Light " + LIGHT_NAMES[light] }, e(Pane, { x: 0, y: 0, light }), light < 2 && e("rect", { x: 0.5, y: 0.5, width: 15, height: 18, rx: 1.5, fill: "none", stroke: C.muted, strokeOpacity: 0.6 }));
+// one building up close, after its lights were fixed: what was dark comes on one by one
+function FixedHouse({ unit, was, save }) {
+  const w = 3 * 34 + 14, rows = Math.ceil(unit.items.length / 3), h = rows * 34 + 22;
+  let k = 0;
+  return e("svg", { width: 210, viewBox: "0 0 " + w + " " + (h + 24), style: { alignSelf: "center", display: "block", flex: "none" }, role: "img", "aria-label": unit.name },
+    e("path", { d: "M0 24L" + w / 2 + " 2 " + w + " 24z", fill: "var(--bld2)" }), e("rect", { y: 24, width: w, height: h, fill: "var(--bld1)" }),
+    unit.items.map((it, i) => {
+      const light = lightOf(it, save), up = was[it.id] !== undefined && light > was[it.id];
+      return e("g", { key: it.id, transform: "translate(" + (12 + i % 3 * 34) + " " + (36 + Math.floor(i / 3) * 34) + ") scale(1.4)" }, up && e(Pane, { x: 0, y: 0, light: was[it.id] }), up ? e(Pane, { x: 0, y: 0, light, delay: 500 + 320 * k++ }) : e(Pane, { x: 0, y: 0, light }));
+    }));
+}
 function City({ save, open, unit, sel, onSelect, onShop }) {
   const roll = useRef(null);
   const plan = useMemo(() => cityPlan(save, open, unit), [save.prog, save.opened]);
   const focus = plan.list.find(b => b.u === sel) || plan.list[0];
+  const seen = useRef(false);
   useEffect(() => {
     const el = roll.current;
-    if (el) el.scrollLeft = focus.x + focus.w / 2 - el.clientWidth / 2;
-  }, []);
+    if (!el) return;
+    const left = focus.x + focus.w / 2 - el.clientWidth / 2;
+    // later on, only a building picked from the list below may be out of sight
+    if (!seen.current) el.scrollLeft = left;else if (focus.x < el.scrollLeft || focus.x + focus.w > el.scrollLeft + el.clientWidth) el.scrollTo({ left, behavior: "smooth" });
+    seen.current = true;
+  }, [sel]);
   const lit = LEARN_ITEMS.filter(it => isLit(it, save.prog)).length;
   // he sits on the first building he still holds the keys to
   const his = plan.list.find(b => !areaOpen(save, b.u) && b.u.items.some(it => !isSeen(it, save.prog)));
@@ -2928,9 +2998,9 @@ function City({ save, open, unit, sel, onSelect, onShop }) {
       e("circle", { cx: 408, cy: 48, r: 17, fill: "var(--lamp)", opacity: 0.92 }),
       e("path", { fill: "var(--far)", d: "M0 270V170h34v-22h28v30h40v-44h24v30h36v-14h30v36h26v-54l12-16 12 16v44h44v-22h38v-26h22v40h42v-18h30v30h34v-42h26v24h42v110z" })),
     e("div", { className: "roll", ref: roll },
-      e("svg", { width: plan.width, height: CITY_H, viewBox: "0 0 " + plan.width + " " + CITY_H, role: "group", "aria-label": lit + " words lit" },
+      e("svg", { width: plan.width, height: CITY_H, viewBox: "0 0 " + plan.width + " " + CITY_H, role: "group", "aria-label": lit + " words met" },
         plan.list.map(b => {
-          const full = b.u.items.every(it => isLit(it, save.prog));
+          const full = b.u.items.every(it => lightOf(it, save) > 1); // the sign goes out while a window is half on or off
           const fill = "var(--bld" + (b.i % 3 + 1) + ")";
           return e("g", { key: b.u.id },
             b.sign && e("g", null, e("rect", { x: b.sign.x + b.sign.w / 2 - 2, y: GROUND - 62, width: 4, height: 62, fill: "var(--rail)" }), e("rect", { x: b.sign.x, y: GROUND - 84, width: b.sign.w, height: 26, rx: 4, fill: "var(--signal)" }), e("text", { x: b.sign.x + b.sign.w / 2, y: GROUND - 66, textAnchor: "middle", fontSize: 14, fontWeight: 700, fill: "var(--onsig)" }, b.sign.name)),
@@ -2940,8 +3010,7 @@ function City({ save, open, unit, sel, onSelect, onShop }) {
               e(Roof, { b }),
               e("rect", { x: b.x, y: b.top, width: b.w, height: b.h, fill, stroke: b.u === sel ? "var(--signal)" : "none", strokeWidth: 3 }),
               b.u.items.map((it, k) => {
-                const on = isLit(it, save.prog);
-                return e("rect", { key: it.id, className: "win" + (on && isRusty(it, save.prog) ? " rusty" : ""), x: b.x + 12 + k % b.cols * 24, y: b.top + 14 + Math.floor(k / b.cols) * 27, width: 16, height: 19, rx: 1.5, fill: on ? "var(--lamp)" : "var(--pane)" });
+                return e(Pane, { key: it.id, light: lightOf(it, save), x: b.x + 12 + k % b.cols * 24, y: b.top + 14 + Math.floor(k / b.cols) * 27 });
               }),
               e("rect", { x: b.x + b.w / 2 - 7, y: GROUND - 16, width: 14, height: 16, fill: "var(--pane)" }),
               full && b.u.em && e("text", { x: b.x + b.w / 2, y: b.top - 24, textAnchor: "middle", fontSize: 21 }, b.u.em)),
@@ -2981,7 +3050,7 @@ function NextUp({ save }) {
       e("div", { className: "flex-1 min-w-0" }, e("div", { style: { fontWeight: 700 } }, x.name), e("div", { style: { color: C.muted, fontSize: 14, lineHeight: 1.35, marginTop: 2 } }, x.sub)),
       e("div", { style: { textAlign: "right", flex: "none", fontWeight: 700, color: C.link } }, x.id === "test" ? x.pct + "%" : x.away ? x.away + (x.away === 1 ? " word" : " words") : "Fight!"))));
 }
-function Home({ save, onFight, onStart, onPlay, onGames, onTest, onFeed, onBag, onSeenIntro, onShop, onSkip }) {
+function Home({ save, onFix, onFight, onStart, onPlay, onGames, onTest, onFeed, onBag, onSeenIntro, onShop, onSkip }) {
   const open = useMemo(() => openTiers(save), [save.prog, save.opened, save.passed]);
   const unit = currentUnit(save, open);
   const gate = gateOf(save, open);
@@ -2992,6 +3061,9 @@ function Home({ save, onFight, onStart, onPlay, onGames, onTest, onFeed, onBag, 
   const dim = useMemo(() => fadingWords(save, open).length, [save.prog, open]);
   const parked = save.introSeen ? 0 : parkedWords(save, open).length;
   const lit = sel.items.filter(it => isLit(it, save.prog)).length;
+  const lights = useMemo(() => metIn(sel, save).map(it => lightOf(it, save)), [sel, save.prog, save.miss]);
+  const dimmed = lights.filter(l => l < 3).length;
+  const darkest = useMemo(() => UNITS.filter(u => u !== sel).map(u => [u, darkness(u, save)]).filter(x => x[1] > 2).sort((a, b) => b[1] - a[1]).slice(0, 3).map(x => x[0]), [sel, save.prog, save.miss]);
   const score = Math.ceil(levelScore(unit.lv, save.prog) * 100);
   const testReady = levelScore(unit.lv, save.prog) >= TEST_AT && !save.passed[unit.lv];
   const back = needsWarmup(save, open);
@@ -3022,8 +3094,12 @@ function Home({ save, onFight, onStart, onPlay, onGames, onTest, onFeed, onBag, 
         e("div", { style: { color: C.muted, marginTop: 4, lineHeight: 1.45 } }, dim + (dim === 1 ? " word needs" : " words need") + " a refresher. You'll see each one again before you're asked.")) : e("div", { className: "flex items-end gap-3" },
         e("div", { className: "flex-1 min-w-0" },
           e("div", { style: { fontSize: 22, fontWeight: 700, lineHeight: 1.2 } }, sel.em, " ", sel.name),
-          e("div", { style: { color: C.muted, marginTop: 3 } }, sel.dist ? sel.dist.name + ", " : "", areaOpen(save, sel) || lit ? lit + " of " + sel.items.length + " lit" : "the raccoon has the keys")),
+          e("div", { style: { color: C.muted, marginTop: 3 } }, sel.dist ? sel.dist.name + ", " : "", areaOpen(save, sel) || lit ? lit + " of " + sel.items.length + " met" : "the raccoon has the keys")),
         e("div", { style: { textAlign: "right" } }, e("div", { style: { fontSize: 22, fontWeight: 700, color: C.link } }, score + "%"), e("div", { style: { color: C.muted, marginTop: 3 } }, unit.lv))),
+      lights.length > 0 && (dimmed > 0 || sel !== unit) && e("div", { className: "card", style: { padding: "14px 16px" } },
+        e("div", { className: "flex flex-wrap items-center", style: { gap: "8px 16px", fontWeight: 600, fontSize: 15 } }, [3, 2, 1, 0].map(l => [l, lights.filter(x => x === l).length]).filter(x => x[1]).map(([l, n]) => e("span", { key: l, className: "flex items-center gap-2" }, e(LightIcon, { light: l }), n + " " + LIGHT_NAMES[l]))),
+        e("button", { className: "key" + (dimmed && sel !== unit ? "" : " soft"), style: { marginTop: 14 }, onClick: () => onFix(sel) }, dimmed ? "Licht an! · fix the lights" : "Üben · practise these")),
+      darkest.length > 0 && !back && e("div", { className: "flex flex-wrap items-center gap-2" }, e("span", { style: { color: C.muted, fontSize: 15 } }, "Lights going out:"), darkest.map(u => e("button", { key: u.id, className: "chip", onClick: () => { setSel(u); window.scrollTo({ top: 0, behavior: "smooth" }); } }, u.em, " ", u.name))),
       gate && e(GateCard, { gate, onFight }),
       stolen.length > 0 && e("div", { className: "flex items-center gap-3" },
         taken.length > 0 && e("svg", { width: 52, height: 52, viewBox: "0 0 120 120", className: "hop", style: { flex: "none" }, "aria-hidden": true }, e(RaccoonShape, { mood: 0 })),
@@ -3793,13 +3869,17 @@ function Finish({ result, news, save, onBag, onMore, onHome, onFight, onShop }) 
   const failed = r.kind === "test" && !(r.right / r.total >= TEST_PASS);
   const pct = r.goal ? r.right / r.goal : r.total ? r.right / r.total : 1;
   const later = r.day ? nextUnlocks(save).find(x => x.away) : null;
-  const title = r.day && r.kind !== "gate" ? r.day === 1 ? "Today is done!" : "Extra run done!" : r.kind === "blackout" ? "Das Licht ist an!" : r.kind === "endless" ? r.record ? "Neuer Rekord!" : r.score >= 10 ? "Good run!" : "Run over" : r.kind === "skip" ? r.right ? r.right + (r.right === 1 ? " word" : " words") + " skipped!" : "Not these yet" : r.kind === "gate" ? r.won ? r.gate.district ? r.gate.district.from.name + " is yours!" : "Raccoon beaten!" : "The raccoon got away" : failed ? "Not yet" : cleared ? "Level " + r.glv + " cleared!" : r.glv && pct >= 0.5 ? "So close!" : (r.kind === "boss" || r.kind === "chase") && !cleared ? "The raccoon got away" : r.kind === "test" ? r.lv + " passed!" : r.lesson && pct === 1 ? "Perfect ride!" : pct >= 0.7 ? "Good ride!" : "Ride done";
+  const fixed = r.kind === "fix" ? r.unit.items.filter(it => r.was[it.id] !== undefined && lightOf(it, save) > r.was[it.id]).length : 0;
+  const still = r.kind === "fix" ? dimIn(r.unit, save).length : 0;
+  const title = r.day && r.kind !== "gate" ? r.day === 1 ? "Today is done!" : "Extra run done!" : r.kind === "fix" ? still ? fixed ? "Mehr Licht!" : "Noch dunkel" : "Alles hell!" : r.kind === "blackout" ? "Das Licht ist an!" : r.kind === "endless" ? r.record ? "Neuer Rekord!" : r.score >= 10 ? "Good run!" : "Run over" : r.kind === "skip" ? r.right ? r.right + (r.right === 1 ? " word" : " words") + " skipped!" : "Not these yet" : r.kind === "gate" ? r.won ? r.gate.district ? r.gate.district.from.name + " is yours!" : "Raccoon beaten!" : "The raccoon got away" : failed ? "Not yet" : cleared ? "Level " + r.glv + " cleared!" : r.glv && pct >= 0.5 ? "So close!" : (r.kind === "boss" || r.kind === "chase") && !cleared ? "The raccoon got away" : r.kind === "test" ? r.lv + " passed!" : r.lesson && pct === 1 ? "Perfect ride!" : pct >= 0.7 ? "Good ride!" : "Ride done";
   const gate = r.kind === "gate" ? null : gateOf(save, open);
-  const again = r.kind === "gate" ? r.won ? "See what's inside" : "Practise and try again" : r.day ? "One more?" : r.kind === "skip" ? "Carry on" : r.glv ? next > r.glv ? "Play level " + next : "Try level " + next + " again" : "One more";
+  const again = r.kind === "gate" ? r.won ? "See what's inside" : "Practise and try again" : r.day ? "One more?" : r.kind === "fix" ? still ? "Fix the rest" : "Los! A new lesson" : r.kind === "skip" ? "Carry on" : r.glv ? next > r.glv ? "Play level " + next : "Try level " + next + " again" : "One more";
   const lit = (r.words || []).filter(it => LEARN_ITEMS.includes(it));
   return e("div", { className: "stage" },
     e("div", { className: "mid" },
       e("div", { className: "big glow", style: { color: C.link } }, title),
+      r.kind === "fix" && e(FixedHouse, { unit: r.unit, was: r.was, save }),
+      r.kind === "fix" && e("div", { style: { textAlign: "center", lineHeight: 1.5 } }, e("b", null, r.unit.name), ": ", still ? (fixed ? fixed + (fixed === 1 ? " light" : " lights") + " brighter, " : "") + still + " still to fix." : "every light is on."),
       r.day && e(StreetLights, { n: r.answers }),
       r.day && e("div", { style: { textAlign: "center", lineHeight: 1.5, fontSize: 17 } }, r.answers + " right answers, " + r.answers + " lights on." + (r.back.length ? " You got " + r.back.length + (r.back.length === 1 ? " word" : " words") + " back from the raccoon." : "")),
       r.kind === "skip" && e("div", { style: { textAlign: "center", lineHeight: 1.5 } }, r.right < r.total ? "The other " + (r.total - r.right) + " will be taught as usual." : "You knew them all."),
@@ -3814,7 +3894,7 @@ function Finish({ result, news, save, onBag, onMore, onHome, onFight, onShop }) 
       !r.day && r.gains && r.gains.length > 0 && e("div", { className: "card", style: { display: "grid", gap: 8 } }, r.gains.map(g => e("div", { key: g.k, className: "flex justify-between", style: { fontWeight: 600 } }, g.name, e("span", null,
         g.up > 0 && e("span", { style: { color: C.ok } }, g.up + (g.up === 1 ? " word" : " words") + " up"), g.up > 0 && g.down > 0 && ", ", g.down > 0 && e("span", { style: { color: C.bad } }, g.down + (g.up ? "" : g.down === 1 ? " word" : " words") + " down"))))),
       !r.day && lit.length > 0 && r.goal && e("div", { style: { textAlign: "center", color: C.muted } }, "New words"),
-      !r.day && r.kind !== "skip" && lit.length > 0 && e("div", { className: "flex flex-wrap justify-center gap-2" }, lit.slice(0, 12).map((it, k) => e("span", { key: it.id, className: "chip", style: { opacity: r.goal || isLit(it, save.prog) ? 1 : 0.5, fontSize: 15, height: 34 } }, it.em, e(De, { it })))),
+      !r.day && r.kind !== "skip" && r.kind !== "fix" && lit.length > 0 && e("div", { className: "flex flex-wrap justify-center gap-2" }, lit.slice(0, 12).map((it, k) => e("span", { key: it.id, className: "chip", style: { opacity: r.goal || isLit(it, save.prog) ? 1 : 0.5, fontSize: 15, height: 34 } }, it.em, e(De, { it })))),
       r.kind === "gate" && !r.won && e("div", { style: { textAlign: "center", lineHeight: 1.5 } }, "He still has the keys to " + (r.gate.district ? r.gate.district.to : r.gate.unit).name + ", but he's getting tired. Look at the words you missed, then have another go."),
       r.day && !gate && r.kind !== "gate" && e("div", { className: "card", style: { lineHeight: 1.5 } }, e("b", null, "Tomorrow: " + runGame(save).title), later && e("div", { style: { color: C.muted } }, later.name + " opens in " + later.away + (later.away === 1 ? " word." : " words."))),
       teaser && !r.day && !gate && !failed && r.kind !== "gate" && e("div", { style: { textAlign: "center", color: C.muted } }, "Next stop ", e("b", { style: { color: C.paper } }, unit.name), teaser.em ? ". What is " + teaser.em + " in German?" : ".")),
@@ -5777,23 +5857,41 @@ const SkillRow = ({ name, part }) => e("div", { className: "flex items-center ga
 // rest of the vocabulary state near the top of the file and filled by initVocab().
 
 const ROWS = 50; // the list draws this many at a time and adds more on the way down
-function Learn({ save, speak }) {
+const KINDS = [["all", "All kinds"], ["v", "Verbs"], ["n", "Nouns"], ["a", "Adjectives"], ["dk", "Small words"], ["p", "Phrases"]];
+// anything he has answered: met in a lesson or game, or only seen in the feed so far
+const touched = (it, save) => isSeen(it, save.prog) || !!save.skills[it.id] || !!save.miss[it.id] || !!((save.feed || {}).w || {})[it.id];
+function WordRow({ it, save, speak, open, onOpen }) {
+  const met = isSeen(it, save.prog);
+  return e("div", { className: "card", style: { padding: "10px 14px" } },
+    e("div", { className: "flex items-center gap-3" },
+      e("button", { className: "flex-1 min-w-0 flex items-center gap-3", style: { textAlign: "left", padding: 0 }, "aria-expanded": open, onClick: onOpen },
+        e("span", { style: { fontSize: 28, width: 36, flexShrink: 0, display: "flex", justifyContent: "center" } }, it.em || (met ? e(LightIcon, { light: lightOf(it, save) }) : "")),
+        e("span", { className: "min-w-0" }, e("b", { style: { display: "block", fontSize: 17 } }, e(De, { it })), e("span", { style: { color: C.muted, fontSize: 15 } }, it.en, it.pl && it.pl !== it.de && ", plural " + it.pl))),
+      met && it.em && e(LightIcon, { light: lightOf(it, save) }),
+      touched(it, save) ? e("div", { title: "How well it sits" }, e(SkillDots, { it, save })) : e("small", { style: { color: C.muted, whiteSpace: "nowrap" } }, "not yet"),
+      e("button", { onClick: () => speak(fullDe(it)), "aria-label": "Hear " + it.de, style: { color: C.link, width: 44, height: 44, display: "flex", alignItems: "center", justifyContent: "center", marginRight: -8 } }, e(Icon, { d: "sound" }))),
+    open && e("div", { style: { display: "grid", gap: 8, borderTop: "1px solid " + C.edge, marginTop: 10, padding: "12px 0 4px" } }, skillsOf(it).map(k => e(SkillRow, { key: k, name: SKILL_NAME[k], part: skillScore(it, k, save) / 4 }))),
+    open && it.s && e("button", { onClick: () => speak(it.s[0]), style: { textAlign: "left", display: "block", borderTop: "1px solid " + C.edge, width: "100%", marginTop: 10, padding: "10px 0 2px", lineHeight: 1.5 } }, e("div", null, it.s[0]), e("div", { style: { color: C.muted } }, it.s[1])));
+}
+/* The words sit in the same buildings as in the city, so a building that is lit there is
+   complete here too. A search or a kind of word gives one plain list in the same order. */
+function Learn({ save, speak, onFix }) {
   const open = useMemo(() => openTiers(save), [save.prog, save.opened]);
   const [view, setView] = useState("mine");
   const [level, setLevel] = useState("All");
-  const [topic, setTopic] = useState("All");
+  const [kind, setKind] = useState("all");
+  const [house, setHouse] = useState(null);
   const [row, setRow] = useState(null);
   const [find, setFind] = useState("");
   const [shown, setShown] = useState(ROWS);
   const end = useRef(null);
-  useEffect(() => setShown(ROWS), [view, level, topic, find]);
-  const groups = {
-    mine: LEARN_ITEMS.filter(it => open[tierOf(it)] && isSeen(it, save.prog)),
-    log: parkedWords(save, open),
-    all: LEARN_ITEMS
-  };
+  useEffect(() => setShown(ROWS), [view, level, kind, find]);
+  const log = useMemo(() => new Set(parkedWords(save, open).map(it => it.id)), [save.prog, open]);
+  const mine = useMemo(() => LEARN_ITEMS.filter(it => touched(it, save)), [save.prog, save.skills, save.miss, save.feed]);
   const q = fold(find.trim().replace(/^(der|die|das)\s+/i, ""));
-  const rows = useMemo(() => groups[view].filter(it => (view !== "all" || (level === "All" || it.lv === level) && (topic === "All" || it.tp === topic)) && (!q || fold(it.de).includes(q) || it.en.toLowerCase().includes(find.trim().toLowerCase()))).sort((a, b) => LEVEL_ORDER[a.lv] - LEVEL_ORDER[b.lv] || (a.u || 99) - (b.u || 99) || a.tp.localeCompare(b.tp)), [view, level, topic, find, save.prog]);
+  const flat = !!q || kind !== "all";
+  const fits = it => (q ? true : view === "all" ? level === "All" || it.lv === level : view === "log" ? log.has(it.id) : touched(it, save)) && (kind === "all" || kind.includes(it.t)) && (!q || fold(it.de).includes(q) || it.en.toLowerCase().includes(find.trim().toLowerCase()));
+  const rows = useMemo(() => flat ? UNITS.reduce((a, u) => a.concat(u.items.filter(fits)), []) : UNITS.map(u => [u, u.items.filter(fits)]).filter(x => x[1].length), [view, level, kind, find, save.prog, save.skills]);
   useEffect(() => {
     if (!end.current || shown >= rows.length) return;
     const io = new IntersectionObserver(x => x[0].isIntersecting && setShown(n => n + ROWS), { rootMargin: "600px" });
@@ -5802,27 +5900,31 @@ function Learn({ save, speak }) {
   }, [shown, rows]);
   const pills = (list, value, set) => e("div", { className: "flex gap-2", style: { overflowX: "auto", margin: "0 -18px", padding: "0 18px 4px" } }, list.map(([k, label]) => e("button", { key: k, className: "chip", "aria-pressed": value === k, onClick: () => set(k), style: { flex: "none", height: 44, borderRadius: 22, fontSize: 15, background: value === k ? C.signal : C.panel, color: value === k ? C.onsig : C.paper } }, label)));
   const blurb = {
-    mine: "Words you've met. The bars are its skills: spelling, pictures, listening, meaning and sentences. Tap a word to see each one.",
+    mine: "Every word you've worked with, in the same buildings as your city. Tap a building to see its words.",
     log: "Your harder words from before. Their progress is saved, and they return when their level opens.",
-    all: "Every word in the app."
+    all: "Every word in the app, building by building."
   }[view];
-  return e("div", { style: { padding: "26px 18px 96px", display: "grid", gap: 14 } },
+  const word = it => e(WordRow, { key: it.id, it, save, speak, open: row === it.id, onOpen: () => setRow(row === it.id ? null : it.id) });
+  return e("div", { style: { padding: "26px 18px 96px", display: "grid", gridTemplateColumns: "minmax(0,1fr)", gap: 14 } },
     e("div", { className: "big", style: { textAlign: "left" } }, "Words"),
     e("input", { value: find, onChange: ev => setFind(ev.target.value), type: "search", placeholder: "Search German or English", "aria-label": "Search words", autoCapitalize: "off", autoCorrect: "off", spellCheck: false, style: { width: "100%", height: 48, borderRadius: 14, border: "1px solid " + C.edge, background: C.panel, color: C.paper, padding: "0 16px", fontSize: 17 } }),
-    pills([["mine", "Mine (" + groups.mine.length + ")"], ["log", "Saved for later (" + groups.log.length + ")"], ["all", "All (" + groups.all.length + ")"]], view, setView),
+    pills([["mine", "Mine (" + mine.length + ")"], log.size && ["log", "Saved for later (" + log.size + ")"], ["all", "All (" + LEARN_ITEMS.length + ")"]].filter(Boolean), view, setView),
+    pills(KINDS, kind, setKind),
     view === "all" && pills(["All"].concat(USED_LEVELS).map(l => [l, l === "All" ? "Every level" : l]), level, setLevel),
-    view === "all" && pills(["All"].concat(LEARN_TOPICS).map(t => [t, t === "All" ? "Every topic" : t]), topic, setTopic),
-    e("div", { style: { color: C.muted, lineHeight: 1.5 } }, blurb),
-    !rows.length && e("div", { className: "card" }, q ? "No word like that here." : view === "log" ? "Nothing saved for later." : "Your first ride fills this page."),
-    e("div", { style: { display: "grid", gap: 8 } }, rows.slice(0, shown).map(it => e("div", { key: it.id, className: "card", style: { padding: "10px 14px" } },
-      e("div", { className: "flex items-center gap-3" },
-        e("button", { className: "flex-1 min-w-0 flex items-center gap-3", style: { textAlign: "left", padding: 0 }, "aria-expanded": row === it.id, onClick: () => setRow(row === it.id ? null : it.id) },
-          e("span", { style: { fontSize: 28, width: 36, textAlign: "center", flexShrink: 0 } }, it.em || e("i", { style: { display: "inline-block", width: 12, height: 12, borderRadius: 6, background: isLit(it, save.prog) ? C.lamp : C.edge } })),
-          e("span", { className: "min-w-0" }, e("b", { style: { display: "block", fontSize: 17 } }, e(De, { it })), e("span", { style: { color: C.muted, fontSize: 15 } }, it.en, it.pl && it.pl !== it.de && ", plural " + it.pl))),
-        e("div", { className: isRusty(it, save.prog) ? "win rusty" : "", title: "How well it sits" }, e(SkillDots, { it, save })),
-        e("button", { onClick: () => speak(fullDe(it)), "aria-label": "Hear " + it.de, style: { color: C.link, width: 44, height: 44, display: "flex", alignItems: "center", justifyContent: "center", marginRight: -8 } }, e(Icon, { d: "sound" }))),
-      row === it.id && e("div", { style: { display: "grid", gap: 8, borderTop: "1px solid " + C.edge, marginTop: 10, padding: "12px 0 4px" } }, skillsOf(it).map(k => e(SkillRow, { key: k, name: SKILL_NAME[k], part: skillScore(it, k, save) / 4 }))),
-      row === it.id && it.s && e("button", { onClick: () => speak(it.s[0]), style: { textAlign: "left", display: "block", borderTop: "1px solid " + C.edge, width: "100%", marginTop: 10, padding: "10px 0 2px", lineHeight: 1.5 } }, e("div", null, it.s[0]), e("div", { style: { color: C.muted } }, it.s[1]))))));
+    e("div", { style: { color: C.muted, lineHeight: 1.5 } }, flat ? rows.length + (rows.length === 1 ? " word" : " words") : blurb),
+    !rows.length && e("div", { className: "card" }, q ? "No word like that in the app." : view === "log" ? "Nothing saved for later." : view === "mine" && !flat ? "Your first ride fills this page." : "None yet."),
+    flat ? e("div", { style: { display: "grid", gap: 8 } }, rows.slice(0, shown).map(word))
+      : e("div", { style: { display: "grid", gridTemplateColumns: "minmax(0,1fr)", gap: 8 } }, rows.slice(0, shown).map(([u, list]) => {
+        const met = metIn(u, save), on = house === u.id;
+        return e("section", { key: u.id, style: { display: "grid", gridTemplateColumns: "minmax(0,1fr)", gap: 8 } },
+          e("button", { className: "card flex items-center gap-3", "aria-expanded": on, onClick: () => setHouse(on ? null : u.id), style: { padding: "12px 14px", textAlign: "left", border: "2px solid " + (on ? C.signal : "transparent") } },
+            e("span", { style: { fontSize: 28, width: 36, textAlign: "center", flex: "none" } }, u.em || "🏠"),
+            e("span", { className: "flex-1 min-w-0" }, e("b", { style: { display: "block", fontSize: 17 } }, u.name), e("span", { style: { color: C.muted, fontSize: 14 } }, u.en ? u.en + ", " : "", met.length === u.items.length ? "all " + u.items.length + " met" : met.length + " of " + u.items.length + " met")),
+            e("span", { style: { display: "grid", gridTemplateColumns: "repeat(5,16px)", gap: 3, flex: "none" } }, u.items.map(it => e("span", { key: it.id, style: { opacity: isSeen(it, save.prog) ? 1 : 0.35 } }, e(LightIcon, { light: lightOf(it, save) }))))),
+          on && u.items.filter(it => list.includes(it) || view === "mine").map(word),
+          on && met.length > 0 && e("button", { className: "key" + (dimIn(u, save).length ? "" : " soft"), style: { margin: "4px 0 14px" }, onClick: () => onFix(u) }, dimIn(u, save).length ? "Licht an! · fix the lights" : "Üben · practise these"));
+      })),
+    e("div", { ref: end }));
 }
 
 /* ---------- grammar ---------- */

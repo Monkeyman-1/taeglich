@@ -204,6 +204,24 @@ share these scores. The learner asked for these rules, so don't undo them:
   rounds in a row move down one.
 - Two right game answers for a word in a day count as one review, never more.
 
+### City lights
+
+A window is one word, and its light says how fresh that word is (`lightOf()`): 3 on, 2 flickering
+(not refreshed lately or missed once), 1 half on, 0 off (long overdue or often wrong). Adam asked for these four.
+
+- "How late" is measured against the word's own review interval, so a well-known word stays lit for longer.
+- Tapping a building and "Licht an!" starts a `fix` lesson (`buildFix()`): its darkest `FIX_WORDS` words, dark ones
+  taught first, filled up to eight questions. A right answer there also takes 2 off `save.miss`, or an
+  often-missed word could never light up again.
+- Lights only show practice. They never close a building, a game or a gate.
+
+### The Words screen
+
+Words are listed in the same buildings as the city (`UNITS`), never by `tp`: a topic is far bigger than the
+building with its name (Zuhause has 8 words in the building and 91 in the topic), so a lit building looked
+unfinished. "Mine" is every word he has touched anywhere (`touched()`), feed and closed levels included.
+The kinds (Verbs, Nouns, …) list words across buildings. A search looks through the whole app.
+
 ### Asteroids
 
 The learner's own idea: rocks fall on his street, each right letter is one shot from the TV
