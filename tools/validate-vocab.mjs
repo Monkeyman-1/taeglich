@@ -227,6 +227,50 @@ facts.forEach((f, i) => {
   [f.yes, f.no].forEach(x => { if (x && /^(it|it's|they|this|that|he|she|the verb)\b|\b(say|shout|said) (it|this|that)\b/i.test(x)) say(`"${x}" points at a card that is gone; name the word or phrase`); });
 });
 
+// parks: conversations between two buildings. They teach nothing new, so every word must
+// come from an earlier station (its word, sentence or plural), a verb form of one, or a rule
+const parks = doc.parks || [];
+const parkIds = new Set();
+const LOOKS = ["cafe", "flowers", "stop", "zoo", "play", "picnic", "table", "market"];
+const FACES = ["Kellner", "Verkäufer", "Anna", "Lena", "Paul", "Kind"];
+const tokens = str => (String(str).match(/[\p{L}-]+/gu) || []).map(w => w.toLowerCase());
+const lastStation = Math.max(0, ...unitNos);
+let before = 0;
+parks.forEach((p, i) => {
+  const say = msg => errors.push(`parks[${i}]${p.id ? ` (${p.id})` : ""}: ${msg}`);
+  if (!p.id || parkIds.has(p.id)) say("needs a unique id");
+  parkIds.add(p.id);
+  if (!p.name || !p.en || !p.em || !LOOKS.includes(p.look)) say(`needs name, en, em and a look (${LOOKS.join(", ")})`);
+  if (p.tier ? !/^[ABC][12]-[123]$/.test(p.tier) || !(p.n > 0) : !unitNos.has(p.u)) return say("needs u (the station it follows) or a tier and n (after its nth building)");
+  if (p.u) {
+    if (before && (p.u - before < 4 || p.u - before > 8)) say(`is ${p.u - before} stations after the last park; keep 4 to 8`);
+    before = p.u;
+  }
+  const to = p.u || lastStation;
+  const known = new Set(["max", "anna", "paul", "lena"]);
+  const add = str => str && tokens(str).forEach(w => known.add(w));
+  items.filter(it => it.u && it.u <= to).forEach(it => {
+    [it.de, it.pl, it.s && it.s[0]].forEach(add);
+    if (it.t === "v" && it.de.endsWith("en")) ["e", "st", "t", "et", "est"].forEach(end => add(it.de.slice(0, -2) + end));
+  });
+  tips.filter(t => t.u && t.u <= to).forEach(t => { t.ex.forEach(x => add(x[0])); t.q.forEach(q => { add(q.de); add(q.ans); }); });
+  if (known.has("möchte")) add("möchtest");
+  if (known.has("dein") && known.has("meine")) add("deine");
+  if (!Array.isArray(p.talks) || p.talks.length !== 3) return say("needs exactly three conversations in talks");
+  p.talks.forEach(t => {
+    if (!t.id || parkIds.has(t.id)) say(`conversation ${t.id || "?"} needs a unique id`);
+    parkIds.add(t.id);
+    if (!t.en || !FACES.includes(t.who) || !Array.isArray(t.end) || t.end.length !== 2) say(`${t.id} needs en, end and who (${FACES.join(", ")})`);
+    if (!Array.isArray(t.t) || t.t.length < 4) return say(`${t.id} needs at least four turns`);
+    t.t.forEach((r, k) => {
+      if (r.length < 5 || r.slice(0, 4).some(x => typeof x !== "string" || !x) || !Array.isArray(r[4]) || r[4].length !== 2 || new Set([r[2], ...r[4]]).size !== 3) return say(`${t.id} turn ${k + 1} must be [he says, English, reply, English, [two wrong replies], [other right ways]]`);
+      if (r[2].length > 48) say(`${t.id} turn ${k + 1}: the reply is over 48 characters`);
+      [r[0], r[2], ...r[4]].forEach(str => tokens(str).filter(w => !known.has(w)).forEach(w => say(`${t.id} turn ${k + 1}: "${w}" is not taught before this park`)));
+    });
+    tokens((t.end || [])[0]).filter(w => !known.has(w)).forEach(w => say(`${t.id} end: "${w}" is not taught before this park`));
+  });
+});
+
 const fmt = (label, list) => list.length ? `\n${label}:\n  ${list.join("\n  ")}` : "";
 
 if (errors.length) {
@@ -240,7 +284,7 @@ items.forEach(it => {
   byLevel[it.lv] = (byLevel[it.lv] || 0) + 1;
   byType[it.t] = (byType[it.t] || 0) + 1;
 });
-console.log(`vocab.json OK — ${items.length} items, ${seen.size} unique ids, ${units.length} stations, ${tips.length} short lessons, ${facts.length} facts`);
+console.log(`vocab.json OK — ${items.length} items, ${seen.size} unique ids, ${units.length} stations, ${tips.length} short lessons, ${facts.length} facts, ${parks.length} parks`);
 console.log(`  by level: ${LEVELS.filter(l => byLevel[l]).map(l => `${l}=${byLevel[l]}`).join("  ")}`);
 console.log(`  by type:  ${TYPES.filter(t => byType[t]).map(t => `${t}=${byType[t]}`).join("  ")}`);
 if (warnings.length) console.log(fmt("Warnings", warnings).trimStart());
