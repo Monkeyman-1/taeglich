@@ -225,6 +225,7 @@ Words are listed in the same buildings as the city (`UNITS`), never by `tp`: a t
 building with its name (Zuhause has 8 words in the building and 91 in the topic), so a lit building looked
 unfinished. "Mine" is every word he has touched anywhere (`touched()`), feed and closed levels included.
 The kinds (Verbs, Nouns, …) list words across buildings. A search looks through the whole app.
+No light windows here: Adam wants those only in the city and inside an opened building.
 
 ### Asteroids
 
