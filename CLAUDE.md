@@ -251,6 +251,12 @@ unfinished. "Mine" is every word he has touched anywhere (`touched()`), feed and
 The kinds (Verbs, Nouns, …) list words across buildings. A search looks through the whole app.
 No light windows here: Adam wants those only in the city and inside an opened building.
 
+- Two views, `save.wordView`: buildings or one plain list. Picking a kind shows the list, all kinds goes back to his view.
+- `save.saved` is what he keeps himself: `w:`, `t:` or `f:` plus the id of a word, rule or fact, and when. He saves a word
+  from its row or after a mistake in a lesson, and facts, rules and new words from the feed. Feed questions have no save button.
+- A saved rule or fact shows its record like a word does (`NoteRow`): the bars are its last answers. Rules count in
+  `save.tips` (`n`, `r`), facts in `save.feed.facts[id].h`. Trivia is never asked, so it only says so.
+
 ### Asteroids
 
 The learner's own idea: rocks fall on his street, each right letter is one shot from the TV
