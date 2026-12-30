@@ -231,30 +231,50 @@ facts.forEach((f, i) => {
 // come from an earlier station (its word, sentence or plural), a verb form of one, or a rule
 const parks = doc.parks || [];
 const parkIds = new Set();
-const LOOKS = ["cafe", "flowers", "stop", "zoo", "play", "picnic", "table", "market"];
-const FACES = ["Kellner", "Verkäufer", "Anna", "Lena", "Paul", "Kind"];
+const LOOKS = ["cafe", "flowers", "stop", "zoo", "play", "picnic", "table", "market", "grill", "pitch", "wedding", "camp", "flea", "bench", "clinic", "fest", "tower"];
+const FACES = ["Kellner", "Verkäufer", "Anna", "Lena", "Paul", "Kind", "Gast", "Frau Klein", "Herr Klein"];
 const tokens = str => (String(str).match(/[\p{L}-]+/gu) || []).map(w => w.toLowerCase());
-const lastStation = Math.max(0, ...unitNos);
-let before = 0;
+// the buildings in path order, cut the way buildPath() does it: one list of words each
+const forms = doc.forms || {};
+Object.entries(forms).forEach(([f, de]) => { if (!items.some(it => it.de === de)) errors.push(`forms.${f}: no word "${de}"`); });
+const learn = items.filter(it => !["g", "o", "c"].includes(it.t));
+const path = [];
+LEVELS.forEach(lv => [1, 2, 3].forEach(d => {
+  const words = learn.filter(it => it.lv === lv && (it.u ? 1 : it.d || 2) === d);
+  units.forEach(u => { const list = words.filter(it => it.u === u.u); if (list.length) path.push({ u: u.u, tier: `${lv}-${d}`, words: list }); });
+  const rest = words.filter(it => !it.u).sort((a, b) => a.tp.localeCompare(b.tp));
+  for (let i = 0; i < rest.length; i += 9) path.push({ tier: `${lv}-${d}`, words: rest.slice(i, i + 9) });
+}));
+const PREFIX = /^(ab|an|auf|aus|ein|mit|um|weh|zurück|vor|kennen|fern)(?=.{3})/;
+const verbForms = de => {
+  const stem = de.replace(/^sich /, "").split(" ")[0].replace(PREFIX, "");
+  const base = stem.replace(/e?n$/, "");
+  return [stem, ...["e", "st", "t", "et", "est"].map(end => base + end), (de.replace(/^sich /, "").match(PREFIX) || [])[0]];
+};
+let before = -1;
 parks.forEach((p, i) => {
   const say = msg => errors.push(`parks[${i}]${p.id ? ` (${p.id})` : ""}: ${msg}`);
   if (!p.id || parkIds.has(p.id)) say("needs a unique id");
   parkIds.add(p.id);
   if (!p.name || !p.en || !p.em || !LOOKS.includes(p.look)) say(`needs name, en, em and a look (${LOOKS.join(", ")})`);
   if (p.tier ? !/^[ABC][12]-[123]$/.test(p.tier) || !(p.n > 0) : !unitNos.has(p.u)) return say("needs u (the station it follows) or a tier and n (after its nth building)");
-  if (p.u) {
-    if (before && (p.u - before < 4 || p.u - before > 8)) say(`is ${p.u - before} stations after the last park; keep 4 to 8`);
-    before = p.u;
-  }
-  const to = p.u || lastStation;
-  const known = new Set(["max", "anna", "paul", "lena"]);
+  const tierAt = path.findIndex(x => x.tier === p.tier);
+  const at = p.tier ? tierAt + p.n - 1 : path.findIndex(x => x.u === p.u);
+  if (p.tier && (tierAt < 0 || !path[at] || path[at].tier !== p.tier)) return say(`${p.tier} has no building number ${p.n}`);
+  if (before >= 0 && (at - before < 4 || at - before > 8)) say(`is ${at - before} buildings after the last park; keep 4 to 8`);
+  before = at;
+  const known = new Set(["max", "anna", "paul", "lena", "ah"]);
   const add = str => str && tokens(str).forEach(w => known.add(w));
-  items.filter(it => it.u && it.u <= to).forEach(it => {
+  const met = path.slice(0, at + 1).flatMap(x => x.words);
+  met.forEach(it => {
     [it.de, it.pl, it.s && it.s[0]].forEach(add);
-    if (it.t === "v" && it.de.endsWith("en")) ["e", "st", "t", "et", "est"].forEach(end => add(it.de.slice(0, -2) + end));
+    if (it.t === "v") verbForms(it.de).forEach(add);
+    Object.keys(forms).filter(f => forms[f] === it.de).forEach(add);
+    // little words take endings: dein, deine; dieser, diese; jeder, jede, jeden
+    if (it.t === "d" && /(ein|er)$/.test(it.de)) ["e", "en", "er"].forEach(end => add(it.de.replace(/er$/, "") + end));
   });
-  tips.filter(t => t.u && t.u <= to).forEach(t => { t.ex.forEach(x => add(x[0])); t.q.forEach(q => { add(q.de); add(q.ans); }); });
-  if (known.has("möchte")) add("möchtest");
+  const rank = lv => LEVELS.indexOf(lv.slice(0, 2)) * 3 + Number(lv.slice(3));
+  tips.filter(t => t.u ? !p.u || t.u <= p.u : p.tier && rank(`${t.lv}-${t.d}`) <= rank(p.tier)).forEach(t => { t.ex.forEach(x => add(x[0])); t.q.forEach(q => { add(q.de); add(q.ans); }); });
   if (known.has("dein") && known.has("meine")) add("deine");
   if (!Array.isArray(p.talks) || p.talks.length !== 3) return say("needs exactly three conversations in talks");
   p.talks.forEach(t => {

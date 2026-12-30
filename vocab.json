@@ -407,6 +407,7 @@
     "Verkehr": {"en": "traffic", "ids": ["b082", "b083", "n53", "n54", "b211", "b212", "b213", "w1212", "w1213"]},
     "Natur": {"en": "nature", "ids": ["b067", "b068", "b069", "b070", "b071", "b072", "b073", "b220", "b222", "b224", "b226", "b216", "b218", "b162", "b163"]}
   },
+  "forms": {"isst":"essen","siehst":"sehen","sieht":"sehen","schläfst":"schlafen","schläft":"schlafen","hast":"haben","hat":"haben","habt":"haben","hatte":"haben","hattest":"haben","hatten":"haben","mag":"mögen","magst":"mögen","möchte":"möchten","möchtest":"möchten","wäschst":"waschen","wäscht":"waschen","fährst":"fahren","fährt":"fahren","nimmst":"nehmen","nimmt":"nehmen","sprichst":"sprechen","spricht":"sprechen","liest":"lesen","gibst":"geben","gibt":"geben","hilfst":"helfen","hilft":"helfen","triffst":"treffen","trifft":"treffen","wirst":"werden","wird":"werden","weiß":"wissen","weißt":"wissen","kann":"können","kannst":"können","muss":"müssen","musst":"müssen","will":"wollen","willst":"wollen","darf":"dürfen","darfst":"dürfen","soll":"sollen","gefällt":"gefallen","gefallen":"gefallen","läufst":"laufen","läuft":"laufen","lädst":"einladen","lädt":"einladen","empfiehlst":"empfehlen","empfiehlt":"empfehlen","tue":"tun","tust":"tun","tut":"tun"},
   "parks": [
     {"id":"garten","u":12,"look":"flowers","name":"Bunter Garten","en":"Colours, weather and a dog","em":"🌷", "talks": [
       {"id": "garten-1", "en": "Talk about the weather", "who": "Paul", "t": [
@@ -583,7 +584,205 @@
         ["Schön! Wer kommt?","Lovely! Who's coming?","Meine Großeltern und mein Cousin kommen.","My grandparents and my cousin are coming.",["Der Januar und der Februar kommen.","Meine Gabel und mein Löffel kommen."],["Mein Cousin und meine Großeltern kommen."]],
         ["Was kochst du?","What are you cooking?","Ich koche eine Suppe mit Kartoffeln.","I'm cooking a soup with potatoes.",["Ich koche einen Koffer mit Socken.","Ich schwimme ohne Hose."]],
         ["Lecker! Und wann beginnt die Party?","Tasty! And when does the party start?","Die Party beginnt morgen.","The party starts tomorrow.",["Die Party liegt im Bett.","Die Party ist für dich."],["Morgen beginnt die Party."]]],
-        "end": ["Gut! Ich bringe ein Geschenk für dich!","Good! I'll bring a present for you!"]}]}
+        "end": ["Gut! Ich bringe ein Geschenk für dich!","Good! I'll bring a present for you!"]}]},
+    {"id":"grill","tier":"A1-2","n":10,"look":"grill","name":"Grillplatz","en":"Invite friends, shop and grill","em":"🔥", "talks": [
+      {"id": "grill-1", "en": "Invite a friend", "who": "Lena", "t": [
+        ["Hallo! Was machst du am Samstag?","Hello! What are you doing on Saturday?","Wir grillen am Samstag. Kannst du kommen?","We're having a barbecue on Saturday. Can you come?",["Am Samstag ist die Bäckerei krank.","Ich kann die Gurke nicht hören."],["Am Samstag grillen wir. Kannst du kommen?"]],
+        ["Ja! Kann ich helfen?","Yes! Can I help?","Ja, kannst du Brot kaufen?","Yes, can you buy bread?",["Ja, kannst du den Mond öffnen?","Nein, die Antwort ist grün."]],
+        ["Ja. Wo ist die Bäckerei?","Yes. Where is the bakery?","Die Bäckerei ist neben dem Markt.","The bakery is next to the market.",["Die Bäckerei ist neben dem Februar.","Die Idee ist einfach."]],
+        ["Und was trinken wir?","And what are we drinking?","Wir trinken Wasser und Saft.","We're drinking water and juice.",["Wir trinken Öl und Zwiebeln.","Wir lesen die Frage."],["Wir trinken Saft und Wasser."]],
+        ["Gut! Was muss ich bringen?","Good! What do I have to bring?","Du musst einen Stuhl bringen.","You have to bring a chair.",["Du musst eine Sprache grillen.","Du darfst die Tür bezahlen."]]],
+        "end": ["Gute Idee! Tschüss!","Good idea! Bye!"]},
+      {"id": "grill-2", "en": "Buy food at the market", "who": "Verkäufer", "t": [
+        ["Hallo! Was möchtest du?","Hello! What would you like?","Ein Kilo Tomaten, bitte.","A kilo of tomatoes, please.",["Ein Kilo Fragen, bitte.","Das Handy ist leise."],["Ich möchte ein Kilo Tomaten, bitte."]],
+        ["Hier, bitte. Möchtest du Fleisch?","Here you are. Would you like meat?","Nein, ich esse kein Fleisch.","No, I don't eat meat.",["Nein, ich verkaufe kein Wort.","Ja, das Schild ist wichtig."]],
+        ["Kein Fleisch? Wir haben Käse und Gemüse.","No meat? We have cheese and vegetables.","Gut, ich kaufe Käse und eine Gurke.","Good, I'll buy cheese and a cucumber.",["Gut, ich lese Käse und eine Gurke.","Nein, der Arzt ist leise."],["Gut, ich kaufe eine Gurke und Käse."]],
+        ["Möchtest du Obst?","Would you like fruit?","Ja, was kosten die Erdbeeren?","Yes, how much are the strawberries?",["Ja, was lesen die Erdbeeren?","Nein, was macht der Schlüssel?"]],
+        ["Sie kosten vier Euro.","They cost four euros.","Das ist billig. Hier sind zehn Euro.","That's cheap. Here are ten euros.",["Das ist billig. Hier sind zehn Katzen.","Das ist müde. Wo ist das Bad?"]]],
+        "end": ["Danke! Tschüss!","Thank you! Bye!"]},
+      {"id": "grill-3", "en": "You ask: who does what?", "you": true, "who": "Paul", "t": [
+        ["Kannst du grillen?","Can you grill?","Ja, ich kann Fisch und Fleisch grillen.","Yes, I can grill fish and meat.",["Ja, ich kann den Satz essen.","Nein, das Handy ist frei."]],
+        ["Wer macht den Salat?","Who's making the salad?","Lena macht den Salat.","Lena is making the salad.",["Lena macht den Mond.","Der Salat macht Lena."]],
+        ["Schmeckt das Fleisch?","Does the meat taste good?","Ja, das Fleisch schmeckt!","Yes, the meat tastes good!",["Ja, das Fleisch wartet!","Nein, die Disco ist leise."]],
+        ["Möchtest du ein Getränk?","Would you like a drink?","Ja, ein Wasser, bitte.","Yes, a water, please.",["Ja, ein Bett, bitte.","Nein, die Mitte ist rot."]],
+        ["Musst du jetzt gehen?","Do you have to go now?","Nein, ich kann bleiben!","No, I can stay!",["Nein, ich kann fliegen!","Ja, der Preis ist krank."]]],
+        "end": ["Das Essen ist lecker!","The food is delicious!"]}]},
+    {"id":"sport","tier":"A1-2","n":16,"look":"pitch","name":"Sportplatz","en":"Football, hobbies and the weekend","em":"🥅", "talks": [
+      {"id": "sport-1", "en": "Join the football game", "who": "Paul", "t": [
+        ["Hallo! Spielst du gern Fußball?","Hello! Do you like playing football?","Ja, ich spiele sehr gern Fußball.","Yes, I really like playing football.",["Ja, ich backe oft den Fußball.","Nein, das Foto ist oben."],["Ja, ich spiele gern Fußball."]],
+        ["Wie oft spielst du?","How often do you play?","Ich spiele immer am Sonntag.","I always play on Sunday.",["Ich bin immer im Kühlschrank.","Der Sport ist unten."],["Am Sonntag spiele ich immer."]],
+        ["Wir spielen gerade. Möchtest du mitkommen?","We're playing right now. Would you like to come along?","Ja, ich komme gern mit!","Yes, I'd love to come along!",["Ja, ich komme aus Papier!","Nein, das Theater ist nass."]],
+        ["Wir gewinnen nie! Warum?","We never win! Why?","Ihr seid vielleicht zu langsam.","Maybe you're too slow.",["Ihr seid vielleicht aus Papier.","Das Frühstück ist wichtig."],["Vielleicht seid ihr zu langsam."]],
+        ["Was machen wir jetzt?","What do we do now?","Wir müssen zusammen üben.","We have to practise together.",["Wir müssen das Theater essen.","Wir dürfen nie Wasser hören."],["Wir müssen jetzt zusammen üben."]]],
+        "end": ["Gute Idee! Wir gewinnen bald!","Good idea! We'll win soon!"]},
+      {"id": "sport-2", "en": "Talk about hobbies", "who": "Anna", "t": [
+        ["Was ist dein Hobby?","What's your hobby?","Ich wandere sehr gern.","I really like hiking.",["Ich verkaufe sehr gern Schnee.","Ich bin leider eine Gurke."],["Mein Hobby ist Wandern.","Ich wandere gern."]],
+        ["Allein?","Alone?","Nein, mein Bruder kommt immer mit.","No, my brother always comes along.",["Nein, mein Löffel kommt immer mit.","Ja, das Wetter ist allein."]],
+        ["Schön! Und was machst du zu Hause?","Nice! And what do you do at home?","Zu Hause koche ich oft.","At home I often cook.",["Zu Hause fliegt das Meer.","Der Sport ist zu Hause krank."],["Ich koche oft zu Hause.","Ich koche zu Hause oft."]],
+        ["Kochst du gut?","Do you cook well?","Leider nicht. Ich lerne noch.","Unfortunately not. I'm still learning.",["Leider nicht. Ich bin ein Topf.","Wirklich? Der Herbst ist draußen."]],
+        ["Ich kann gut kochen! Kommst du später?","I can cook well! Are you coming later?","Ja, sehr gern! Ich bringe Obst.","Yes, I'd love to! I'll bring fruit.",["Ja, sehr gern! Ich bringe Regen.","Nein, das Hobby ist unten."]]],
+        "end": ["Schön! Wir kochen zusammen!","Lovely! We'll cook together!"]},
+      {"id": "sport-3", "en": "You ask: plan the weekend", "you": true, "who": "Lena", "t": [
+        ["Was machst du am Sonntag?","What are you doing on Sunday?","Am Sonntag besuche ich Oma.","On Sunday I'm visiting Grandma.",["Am Sonntag backe ich Oma.","Der Sonntag ist draußen."]],
+        ["Kann ich mitkommen?","Can I come along?","Ja, gern! Oma backt einen Kuchen.","Yes, of course! Grandma is baking a cake.",["Ja, gern! Oma ist ein Kuchen.","Nein, der Fußball ist sauer."]],
+        ["Was machen wir später?","What are we doing later?","Vielleicht gehen wir ins Theater.","Maybe we'll go to the theatre.",["Vielleicht gehen wir ins Ei.","Das Hobby ist zu lang."]],
+        ["Ist das Theater teuer?","Is the theatre expensive?","Nein, es kostet nur acht Euro.","No, it only costs eight euros.",["Nein, es isst nur acht Euro.","Ja, das Theater ist nass."]],
+        ["Gehen wir später zusammen zurück?","Shall we go back together later?","Ja, wir gehen zusammen nach Hause.","Yes, we'll go home together.",["Ja, wir gehen zusammen in den Topf.","Nein, nichts ist oben."]]],
+        "end": ["Gut! Oma wartet!","Good! Grandma is waiting!"]}]},
+    {"id":"hochzeit","tier":"A1-2","n":23,"look":"wedding","name":"Hochzeit im Park","en":"Meet the guests at a wedding","em":"💐", "talks": [
+      {"id": "hochzeit-1", "en": "Meet the guests", "who": "Gast", "t": [
+        ["Hallo! Sind Sie ein Gast?","Hello! Are you a guest?","Ja, Anna ist meine Schwester.","Yes, Anna is my sister.",["Ja, Anna ist meine Zwiebel.","Nein, das Kilo ist fremd."]],
+        ["Und wer ist der Herr?","And who is the gentleman?","Das ist mein Großvater.","That's my grandfather.",["Das ist meine Großmutter.","Der Herr ist ein Stuhl."],["Der Herr ist mein Großvater."]],
+        ["Er tanzt sehr gut! Wie alt ist er?","He dances very well! How old is he?","Er ist schon achtzig.","He's already eighty.",["Er ist schon offen.","Er kostet zehn Euro."],["Er ist achtzig."]],
+        ["Leben alle Gäste in Berlin?","Do all the guests live in Berlin?","Nein, meine Großeltern leben am Meer.","No, my grandparents live by the sea.",["Nein, meine Löffel leben am Meer.","Ja, jeder Mensch ist eine Gurke."]],
+        ["Möchten Sie tanzen?","Would you like to dance?","Ja, gern! Ich tanze ein bisschen.","Yes, I'd love to! I dance a little.",["Ja, gern! Ich tanze im Glas.","Nein, der Preis ist allein."]]],
+        "end": ["Sehr schön!","Lovely!"]},
+      {"id": "hochzeit-2", "en": "Talk about the happy couple", "who": "Paul", "t": [
+        ["Die Hochzeit ist schön!","The wedding is beautiful!","Ja, alle Leute sind glücklich.","Yes, everyone is happy.",["Nein, alle Fenster haben Durst.","Ja, der Februar ist kurz."],["Ja, alle sind glücklich."]],
+        ["Wo ist der Ehemann?","Where is the husband?","Er tanzt gerade mit Oma.","He's dancing with Grandma right now.",["Er liegt gerade im Käse.","Sie ist sehr nett."],["Er tanzt mit Oma."]],
+        ["Und wer ist die Dame da?","And who is the lady there?","Das ist seine Großmutter.","That's his grandmother.",["Das ist unser Kilo Fleisch.","Dort ist das Bad."],["Die Dame ist seine Großmutter."]],
+        ["Möchtest du auch heiraten?","Would you like to get married too?","Ja, vielleicht später!","Yes, maybe later!",["Ja, vielleicht gestern!","Ja, ich heirate die Suppe!"],["Vielleicht später!"]],
+        ["Jetzt gibt es Kuchen! Möchtest du etwas?","There's cake now! Would you like some?","Ja, ich möchte sehr viel Kuchen!","Yes, I'd like a lot of cake!",["Ja, ich möchte sehr viel Seife!","Nein, der Regen isst nichts."],["Ja, ich möchte viel Kuchen!"]]],
+        "end": ["Ich auch!","Me too!"]},
+      {"id": "hochzeit-3", "en": "You ask: make a new friend", "you": true, "who": "Lena", "t": [
+        ["Hallo! Wie heißt du?","Hello! What's your name?","Ich heiße Lena. Und du?","My name is Lena. And you?",["Ich heiße Montag. Und du?","Der Name ist nass."]],
+        ["Woher kommst du?","Where are you from?","Ich komme aus Berlin.","I come from Berlin.",["Ich komme aus dem Ei.","Ich gehe später."]],
+        ["Sprichst du immer Deutsch?","Do you always speak German?","Ja, zu Hause sprechen alle Deutsch.","Yes, everyone speaks German at home.",["Ja, zu Hause sprechen alle Teller.","Nein, die Sprache ist blau."]],
+        ["Gefällt dir die Musik?","Do you like the music?","Ja, die Musik gefällt mir sehr.","Yes, I like the music a lot.",["Ja, die Musik schmeckt mir sehr.","Nein, der Gast ist offen."]],
+        ["Treffen wir uns bald?","Shall we meet soon?","Ja, gern! Ich rufe dich an.","Yes, I'd love to! I'll call you.",["Ja, gern! Ich backe dich.","Nein, das Leben ist unten."]]],
+        "end": ["Schön! Ich freue mich!","Great! I'm looking forward to it!"]}]},
+    {"id":"camping","tier":"A1-2","n":30,"look":"camp","name":"Campingplatz","en":"Holidays, trips and the time","em":"⛺", "talks": [
+      {"id": "camping-1", "en": "Arrive at the campsite", "who": "Frau Klein", "t": [
+        ["Guten Abend! Möchten Sie hier übernachten?","Good evening! Would you like to stay the night here?","Ja, wir möchten drei Nächte bleiben.","Yes, we'd like to stay three nights.",["Ja, wir möchten drei Zwiebeln heiraten.","Nein, der Eingang ist pünktlich."],["Ja, wir bleiben drei Nächte.","Ja, drei Nächte, bitte."]],
+        ["Kommen Sie allein?","Are you coming alone?","Nein, wir sind vier Leute.","No, there are four of us.",["Nein, wir sind vier Uhr.","Ja, ich bin die Ecke."],["Nein, wir sind zu viert."]],
+        ["Ein Hund kostet zwei Euro.","A dog costs two euros.","Kein Problem. Wo ist der Eingang?","No problem. Where is the entrance?",["Kein Problem. Wo ist der Montag?","Prost! Wer ist der Flughafen?"]],
+        ["Der Eingang ist dort, links.","The entrance is there, on the left.","Danke! Wie spät ist es?","Thank you! What time is it?",["Danke! Wie süß ist es?","Danke! Wie dick ist das Jahr?"]],
+        ["Es ist schon neun Uhr.","It's already nine o'clock.","So spät? Wir sind sehr müde!","That late? We're very tired!",["So spät? Wir sind sehr billig!","Guten Appetit! Das ist ein Baum."]]],
+        "end": ["Gute Nacht!","Good night!"]},
+      {"id": "camping-2", "en": "Plan a day trip", "who": "Anna", "t": [
+        ["Guten Morgen! Was machen wir heute?","Good morning! What are we doing today?","Wir machen heute einen Ausflug!","We're going on a trip today!",["Wir machen heute einen Flughafen!","Der Morgen ist ein Koffer."],["Heute machen wir einen Ausflug!","Wir machen einen Ausflug!"]],
+        ["Das klingt gut. Wohin fahren wir?","That sounds good. Where are we going?","Wir fahren nach Berlin.","We're going to Berlin.",["Wir fahren nach Dienstag.","Wir schwimmen im Salat."]],
+        ["Nehmen wir den Zug?","Shall we take the train?","Ja, der Zug fährt um zehn Uhr.","Yes, the train leaves at ten o'clock.",["Ja, der Zug isst um zehn Uhr.","Nein, der Koffer kann singen."],["Ja, um zehn Uhr fährt der Zug."]],
+        ["Hast du die Fahrkarten?","Do you have the tickets?","Ja, ich habe zwei Fahrkarten.","Yes, I have two tickets.",["Ja, ich habe zwei Großmütter.","Nein, ich fahre den Kuchen."]],
+        ["Und wann kommen wir zurück?","And when are we coming back?","Wir kommen am Abend zurück.","We're coming back in the evening.",["Wir kommen in die Suppe zurück.","Das Ende ist sehr süß."],["Am Abend kommen wir zurück."]]],
+        "end": ["Alles klar! Ich freue mich!","All right! I'm looking forward to it!"]},
+      {"id": "camping-3", "en": "You ask: a traveller's holiday", "you": true, "who": "Paul", "t": [
+        ["Hast du gerade Urlaub?","Are you on holiday at the moment?","Ja, ich habe zwei Wochen Urlaub.","Yes, I have two weeks' holiday.",["Ja, ich habe zwei Kilo Urlaub.","Nein, der Fahrer ist grün."]],
+        ["Wohin fährst du?","Where are you going?","Ich fahre ans Meer.","I'm going to the seaside.",["Ich fahre in den Käse.","Ich bin die Reise."]],
+        ["Fliegst du gern?","Do you like flying?","Nein, ich nehme lieber den Zug.","No, I prefer to take the train.",["Nein, ich esse lieber den Zug.","Ja, das Dach fliegt gern."]],
+        ["Wann fährst du ab?","When do you leave?","Ich fahre morgen früh ab.","I leave early tomorrow morning.",["Ich fahre im Kühlschrank ab.","Die Ecke fährt nie ab."]],
+        ["Hast du viel Gepäck?","Do you have a lot of luggage?","Nein, nur eine Tasche.","No, just one bag.",["Nein, nur eine Million.","Ja, das Gepäck ist mein Opa."]]],
+        "end": ["Mach's gut! Viel Glück!","Take care! Good luck!"]}]},
+    {"id":"floh","tier":"A1-3","n":3,"look":"flea","name":"Flohmarkt","en":"Old furniture and broken things","em":"🛋️", "talks": [
+      {"id": "floh-1", "en": "Bargain for a lamp", "who": "Verkäufer", "t": [
+        ["Guten Tag! Was brauchen Sie?","Good afternoon! What do you need?","Ich brauche eine Lampe für die Küche.","I need a lamp for the kitchen.",["Ich brauche eine Kuh für die Lampe.","Ich bin leider ein Kissen."],["Eine Lampe für die Küche."]],
+        ["Diese Lampe ist sehr alt.","This lamp is very old.","Ist die Lampe kaputt?","Is the lamp broken?",["Ist die Lampe pünktlich?","Ist der Herd ein Mann?"],["Ist sie kaputt?"]],
+        ["Nein, sie ist wunderbar! Zwanzig Euro.","No, it's wonderful! Twenty euros.","Das ist zu teuer. Ich zahle zehn.","That's too expensive. I'll pay ten.",["Das ist zu nass. Ich putze zehn.","Das ist normal. Ich bin zwanzig."],["Das ist zu teuer. Ich bezahle zehn."]],
+        ["Zehn? Nein, fünfzehn!","Ten? No, fifteen!","Gut, ich nehme die Lampe.","All right, I'll take the lamp.",["Gut, ich grille die Lampe.","Gut, ich heirate das Kissen."]],
+        ["Brauchen Sie eine Rechnung?","Do you need a receipt?","Nein, danke. Auf Wiedersehen!","No, thank you. Goodbye!",["Nein, danke. Guten Appetit!","Ja, danke. Ich bin eine Rechnung."]]],
+        "end": ["Auf Wiedersehen!","Goodbye!"]},
+      {"id": "floh-2", "en": "Help with a broken machine", "who": "Lena", "t": [
+        ["Meine Waschmaschine ist kaputt!","My washing machine is broken!","Es tut mir leid. Was ist das Problem?","I'm sorry. What's the problem?",["Herzlichen Glückwunsch! Wann feiern wir?","Guten Appetit! Das schmeckt gut."]],
+        ["Sie ist laut und wäscht nicht.","It's loud and doesn't wash.","Vielleicht fehlt ein Teil.","Maybe a part is missing.",["Vielleicht fehlt der Oktober.","Vielleicht schläft sie in Berlin."]],
+        ["Kannst du mir helfen?","Can you help me?","Ja, gern. Ich komme am Abend.","Yes, of course. I'll come in the evening.",["Ja, gern. Ich bin ein Schrank.","Nein, das Dorf ist jung."]],
+        ["Wie lange dauert das?","How long does it take?","Ich glaube, es dauert nicht lange.","I think it won't take long.",["Ich glaube, es ist eine Ente.","Es dauert drei Kilo."],["Es dauert nicht lange."]],
+        ["Danke! Was möchtest du essen?","Thank you! What would you like to eat?","Ich möchte eine Pizza, bitte.","I'd like a pizza, please.",["Ich möchte ein Kissen, bitte.","Die Treppe ist fertig."],["Eine Pizza, bitte."]]],
+        "end": ["Kein Problem!","No problem!"]},
+      {"id": "floh-3", "en": "You sell: your old wardrobe", "you": true, "who": "Gast", "t": [
+        ["Guten Tag! Brauchen Sie Möbel?","Good afternoon! Do you need furniture?","Ja, ich brauche einen Schrank.","Yes, I need a wardrobe.",["Ja, ich brauche einen Mond.","Nein, die Möbel sind müde."]],
+        ["Dieser Schrank ist ganz neu.","This wardrobe is completely new.","Wirklich? Er sieht alt aus.","Really? It looks old.",["Wirklich? Er singt laut.","Schade! Ich bin auch neu."]],
+        ["Möchten Sie den Schrank öffnen?","Would you like to open the wardrobe?","Ja, gern. Er ist sehr groß!","Yes, please. It's very big!",["Ja, gern. Er ist ein Fisch!","Nein, der Cent ist ruhig."]],
+        ["Er kostet nur dreißig Euro.","It only costs thirty euros.","Gut, ich nehme den Schrank.","Good, I'll take the wardrobe.",["Gut, ich trinke den Schrank.","Gut, ich bin dreißig."]],
+        ["Wann holen Sie den Schrank?","When are you picking up the wardrobe?","Ich hole den Schrank morgen früh.","I'll pick up the wardrobe early tomorrow.",["Ich esse den Schrank morgen früh.","Der Schrank holt mich nie."]]],
+        "end": ["Auf Wiedersehen!","Goodbye!"]}]},
+    {"id":"pause","tier":"A1-3","n":10,"look":"bench","name":"Pause im Park","en":"Work, breaks and forms","em":"💼", "talks": [
+      {"id": "pause-1", "en": "Lunch with a colleague", "who": "Paul", "t": [
+        ["Hallo! Hast du jetzt Pause?","Hello! Are you on your break now?","Ja, meine Pause beginnt gerade.","Yes, my break is just starting.",["Ja, meine Pause trinkt gerade.","Nein, mein Konto ist grün."],["Ja, meine Pause beginnt jetzt."]],
+        ["Wie ist der Job?","How is the job?","Der Job ist gut und der Chef ist nett.","The job is good and the boss is nice.",["Der Job ist süß und das Formular schläft.","Der Kiosk ist geschlossen."],["Der Chef ist nett und der Job ist gut."]],
+        ["Arbeitest du auch am Samstag?","Do you work on Saturdays too?","Nein, am Samstag habe ich frei.","No, I have Saturdays off.",["Nein, am Samstag habe ich Fenster.","Ja, der Samstag hat ein Büro."],["Nein, ich habe am Samstag frei."]],
+        ["Gut! Gehen wir zusammen essen?","Good! Shall we go and eat together?","Ja, ich kenne ein Restaurant.","Yes, I know a restaurant.",["Ja, ich unterschreibe das Restaurant.","Nein, die Polizei ist lecker."]],
+        ["Wann musst du zurück?","When do you have to be back?","Um zwei Uhr habe ich einen Termin.","I have an appointment at two o'clock.",["Um zwei Uhr bin ich ein Formular.","Zwei Kollegen sind eine Firma."],["Ich habe um zwei Uhr einen Termin."]]],
+        "end": ["Alles klar!","All right!"]},
+      {"id": "pause-2", "en": "Fill in a form", "who": "Frau Klein", "t": [
+        ["Guten Morgen! Haben Sie einen Termin?","Good morning! Do you have an appointment?","Ja, ich habe um neun einen Termin.","Yes, I have an appointment at nine.",["Ja, ich habe um neun eine Nase.","Nein, ich bin kein Pass."],["Ja, um neun Uhr.","Ja, ich habe um neun Uhr einen Termin."]],
+        ["Gut. Haben Sie den Ausweis?","Good. Do you have your ID?","Ja, hier ist mein Ausweis.","Yes, here's my ID.",["Ja, hier ist mein Großvater.","Nein, mein Ausweis singt nie."]],
+        ["Bitte füllen Sie das Formular aus.","Please fill in the form.","Ich verstehe das Wort nicht.","I don't understand the word.",["Ich esse das Wort nicht.","Ich verkaufe den Chef nicht."]],
+        ["Kein Problem. Ich erkläre es.","No problem. I'll explain it.","Danke. Wo muss ich unterschreiben?","Thank you. Where do I have to sign?",["Danke. Wo muss ich schwimmen?","Danke. Wer ist das Konto?"]],
+        ["Hier unten, bitte.","Down here, please.","So, jetzt ist alles fertig.","There, now everything is done.",["So, jetzt ist alles sauer.","So, der Kunde ist ein Stift."],["Jetzt ist alles fertig."]]],
+        "end": ["Genau! Auf Wiedersehen!","Exactly! Goodbye!"]},
+      {"id": "pause-3", "en": "You ask: a friend's new job", "you": true, "who": "Anna", "t": [
+        ["Wo arbeitest du jetzt?","Where do you work now?","Ich arbeite im Krankenhaus.","I work at the hospital.",["Ich arbeite im Salat.","Die Arbeit ist im Radio."]],
+        ["Gefällt dir die Arbeit?","Do you like the work?","Ja, die Kollegen sind sehr nett.","Yes, my colleagues are very nice.",["Ja, die Kollegen sind sehr nass.","Nein, der Plan ist süß."]],
+        ["Verdienst du viel?","Do you earn a lot?","Nein, leider nicht viel.","No, not much, unfortunately.",["Nein, leider nicht grün.","Ja, ich verdiene drei Katzen."]],
+        ["Wann beginnt die Arbeit?","When does work start?","Sie beginnt um sieben Uhr.","It starts at seven o'clock.",["Sie beginnt im Schrank.","Sieben Uhr ist verboten."]],
+        ["Das ist sehr früh!","That's very early!","Ja, ich bin immer müde.","Yes, I'm always tired.",["Ja, ich bin immer ein Büro.","Nein, die Kasse ist früh."]]],
+        "end": ["Viel Glück!","Good luck!"]}]},
+    {"id":"klinik","tier":"A1-3","n":16,"look":"clinic","name":"Am Krankenhaus","en":"At the doctor's, and exam nerves","em":"🩺", "talks": [
+      {"id": "klinik-1", "en": "Say what hurts", "who": "Frau Klein", "t": [
+        ["Guten Tag! Was ist das Problem?","Good afternoon! What's the problem?","Mein Kopf tut weh.","My head hurts.",["Mein Kopf ist interessant.","Meine Prüfung hat Durst."],["Ich habe Schmerzen."]],
+        ["Haben Sie auch Fieber?","Do you also have a temperature?","Ja, ich glaube, ich habe Fieber.","Yes, I think I have a temperature.",["Ja, ich glaube, ich bin Montag.","Nein, ich habe keinen Bleistift."],["Ja, ich habe Fieber."]],
+        ["Rauchen Sie?","Do you smoke?","Nein, ich rauche nicht.","No, I don't smoke.",["Nein, ich verkaufe kein Fieber.","Ja, das Thema ist schwer."]],
+        ["Gut. Sie brauchen ein Medikament.","Good. You need some medicine.","Wo ist die Apotheke?","Where is the pharmacy?",["Wo ist die Hausaufgabe?","Wer ist der Kindergarten?"],["Wo finde ich die Apotheke?"]],
+        ["Sie ist dort, neben der Bäckerei.","It's there, next to the bakery.","Danke für die Hilfe!","Thank you for your help!",["Danke für die Schmerzen!","Bitte! Guten Appetit!"]]],
+        "end": ["Auf Wiedersehen!","Goodbye!"]},
+      {"id": "klinik-2", "en": "Study together on the bench", "who": "Lena", "t": [
+        ["Die Prüfung ist morgen!","The exam is tomorrow!","Kein Problem. Wir lernen zusammen.","No problem. We'll study together.",["Kein Problem. Wir rauchen das Buch.","Gute Nacht! Der Kurs ist süß."]],
+        ["Ich verstehe die Aufgabe nicht.","I don't understand the exercise.","Ich erkläre dir ein Beispiel.","I'll explain an example to you.",["Ich grille dir ein Beispiel.","Das Beispiel hat Fieber."]],
+        ["Was bedeutet das Wort hier?","What does this word mean?","Das weiß ich leider auch nicht.","Unfortunately I don't know either.",["Das trinke ich leider auch nicht.","Das Wort kauft eine Hose."],["Das weiß ich auch nicht."]],
+        ["Ah, jetzt ist es leicht!","Ah, now it's easy!","Siehst du? Du lernst sehr schnell.","You see? You learn very fast.",["Siehst du? Du bist sehr gelb.","Wirklich? Die Klasse ist aus Papier."]],
+        ["Wiederholen wir alles?","Shall we go over everything again?","Ja, wir wiederholen jede Seite.","Yes, we'll go over every page.",["Ja, wir duschen jede Seite.","Nein, der Fehler heißt Paul."]]],
+        "end": ["Danke! Du bist lieb!","Thank you! You're kind!"]},
+      {"id": "klinik-3", "en": "You ask: visit a sick friend", "you": true, "who": "Paul", "t": [
+        ["Wie geht's dir?","How are you?","Nicht so gut. Mein Bein tut weh.","Not so good. My leg hurts.",["Nicht so grün. Mein Bein ist Lehrer.","Der Kurs ist ein Bein."]],
+        ["Brauchst du etwas?","Do you need anything?","Ja, ein Glas Wasser, bitte.","Yes, a glass of water, please.",["Ja, ein Glas Schuhe, bitte.","Nein, das Thema ist nass."]],
+        ["Ist das Essen hier gut?","Is the food here good?","Nein, es schmeckt sehr langweilig.","No, it tastes very boring.",["Nein, es ist ein Student.","Ja, das Essen lernt gut."]],
+        ["Wann darfst du nach Hause?","When are you allowed to go home?","Vielleicht am Freitag.","Maybe on Friday.",["Vielleicht im Topf.","Das Haus ist krank."]],
+        ["Soll ich dir ein Buch mitbringen?","Shall I bring you a book?","Ja, das ist eine gute Idee.","Yes, that's a good idea.",["Ja, das ist eine Schlange.","Nein, ich bin ein Buch."]]],
+        "end": ["Danke für die Hilfe!","Thank you for your help!"]}]},
+    {"id":"fest","tier":"A1-3","n":23,"look":"fest","name":"Fest im Park","en":"Meet people from everywhere","em":"🎪", "talks": [
+      {"id": "fest-1", "en": "Introduce yourself politely", "who": "Herr Klein", "t": [
+        ["Guten Tag! Wie ist Ihr Name?","Good afternoon! What is your name?","Mein Name ist Max Stein.","My name is Max Stein.",["Mein Name ist leider verboten.","Mein Vorname ist eine E-Mail."],["Ich heiße Max Stein."]],
+        ["Und was ist Ihr Beruf?","And what do you do for a living?","Ich arbeite im Büro.","I work in an office.",["Ich arbeite im Kühlschrank.","Mein Beruf ist Dienstag."]],
+        ["Sind Sie verheiratet?","Are you married?","Nein, ich bin ledig.","No, I'm single.",["Nein, ich bin Deutschland.","Ja, ich bin ein Familienname."]],
+        ["Leben Sie in Deutschland?","Do you live in Germany?","Ja, ich lebe gern in Deutschland.","Yes, I like living in Germany.",["Ja, ich liege gern in der Suppe.","Nein, Deutschland ist mein Drucker."],["Ja, ich lebe in Deutschland."]],
+        ["Sie sprechen sehr gut Deutsch!","You speak very good German!","Danke! Ich übe jeden Tag.","Thank you! I practise every day.",["Danke! Ich drucke jeden Kuchen.","Bitte! Ich bin die Anzeige."],["Danke! Ich lerne jeden Tag."]]],
+        "end": ["Freut mich!","Pleased to meet you!"]},
+      {"id": "fest-2", "en": "Stay in touch", "who": "Anna", "t": [
+        ["Kannst du mir die Fotos schicken?","Can you send me the photos?","Ja, ich schicke dir eine E-Mail.","Yes, I'll send you an email.",["Ja, ich schicke dir ein Krankenhaus.","Meine Adresse hat Geburtstag."]],
+        ["Gut! Hier ist meine Adresse.","Good! Here's my address.","Danke! Hast du auch ein Telefon?","Thank you! Do you have a phone too?",["Danke! Hast du auch zwei Köpfe?","Danke! Ist die Adresse krank?"]],
+        ["Ja! Telefonierst du gern?","Yes! Do you like talking on the phone?","Nein, ich schreibe lieber.","No, I prefer to write.",["Nein, ich bin lieber ein Brief.","Ja, ich esse gern das Telefon."]],
+        ["Schreibst du auf Deutsch?","Do you write in German?","Ja, ich mache noch Fehler.","Yes, I still make mistakes.",["Ja, ich esse noch Fehler.","Nein, ich drucke das Meer."]],
+        ["Das ist normal! Ich helfe dir.","That's normal! I'll help you.","Danke, das ist sehr nett!","Thank you, that's very kind!",["Danke, das ist sehr kaputt!","Schade, ich bin ein Vorname."],["Danke, du bist sehr nett!"]]],
+        "end": ["Mach's gut!","Take care!"]},
+      {"id": "fest-3", "en": "You ask: interview a guest", "you": true, "who": "Gast", "t": [
+        ["Wie heißen Sie?","What is your name?","Ich heiße Lena Berg.","My name is Lena Berg.",["Ich heiße Gestern.","Der Berg ist groß."]],
+        ["Woher kommen Sie?","Where are you from?","Ich komme aus Berlin.","I come from Berlin.",["Ich komme aus dem Brief.","Ich gehe ins Internet."]],
+        ["Was ist Ihr Beruf?","What do you do for a living?","Ich bin Lehrerin.","I'm a teacher.",["Ich bin Adresse.","Der Beruf ist grün."]],
+        ["Haben Sie Kinder?","Do you have children?","Ja, ich habe zwei Töchter.","Yes, I have two daughters.",["Ja, ich habe zwei Kilometer.","Nein, die Kinder sind Papier."]],
+        ["Was ist Ihre Lieblingsfarbe?","What is your favourite colour?","Meine Lieblingsfarbe ist Blau.","My favourite colour is blue.",["Meine Lieblingsfarbe ist Suppe.","Das Alter ist blau."]]],
+        "end": ["Freut mich!","Pleased to meet you!"]}]},
+    {"id":"turm","tier":"A1-3","n":30,"look":"tower","name":"Am Fernsehturm","en":"Show the way, and see the city","em":"🗼", "talks": [
+      {"id": "turm-1", "en": "Show a visitor the way", "who": "Gast", "t": [
+        ["Entschuldigung, wo ist das Museum?","Excuse me, where is the museum?","Gehen Sie bis zur Ampel und dann links.","Go as far as the traffic lights and then left.",["Gehen Sie bis Mittwoch und dann blau.","Fahren Sie durch die Suppe."]],
+        ["Ist es weit?","Is it far?","Nein, es ist nur ein Kilometer.","No, it's only one kilometre.",["Nein, es ist nur ein Kilo.","Ja, es ist sehr verheiratet."],["Nein, nur ein Kilometer."]],
+        ["Kann ich mit der U-Bahn fahren?","Can I take the underground?","Ja, die Haltestelle ist dort.","Yes, the stop is over there.",["Ja, die Haltestelle ist müde.","Nein, die U-Bahn kann nicht kochen."],["Ja, dort ist die Haltestelle."]],
+        ["Muss ich umsteigen?","Do I have to change?","Nein, Sie müssen nicht umsteigen.","No, you don't have to change.",["Nein, Sie müssen nicht regnen.","Ja, Sie müssen zwei Enten nehmen."]],
+        ["Danke! Was kostet die Fahrkarte?","Thank you! How much is the ticket?","Die Fahrkarte kostet drei Euro.","The ticket costs three euros.",["Die Fahrkarte kostet drei Grad.","Sie liegt in der Suppe."],["Sie kostet drei Euro."]]],
+        "end": ["Danke! Auf Wiedersehen!","Thank you! Goodbye!"]},
+      {"id": "turm-2", "en": "Look out over the city", "who": "Lena", "t": [
+        ["Wir sind so hoch! Was siehst du?","We're so high up! What can you see?","Ich sehe die Kirche und den Bahnhof.","I can see the church and the station.",["Ich höre den Schrank und den Käse.","Der Osten hat einen Löffel."],["Ich sehe den Bahnhof und die Kirche."]],
+        ["Und wo wohnst du?","And where do you live?","Ich wohne dort, hinter dem Park.","I live there, behind the park.",["Ich wohne dort, hinter dem Montag.","Die Miete wohnt im Süden."],["Ich wohne hinter dem Park."]],
+        ["Ist die Wohnung teuer?","Is the flat expensive?","Ja, aber sie ist sehr schön.","Yes, but it's very nice.",["Ja, aber sie ist sehr ledig.","Nein, aber sie fährt zu schnell."]],
+        ["Es regnet! Was machen wir?","It's raining! What shall we do?","Wir gehen ins Museum oder ins Café.","We'll go to the museum or the café.",["Wir gehen ins Fieber oder ins Öl.","Wir schlafen im Kühlschrank."],["Wir gehen ins Café oder ins Museum."]],
+        ["Erst ins Café, dann ins Museum?","First the café, then the museum?","Ja, genau. Ich habe Hunger!","Yes, exactly. I'm hungry!",["Ja, genau. Ich habe Fieber!","Nein, danke. Ich bin ein Gleis."]]],
+        "end": ["Gut, dann gehen wir!","Good, then let's go!"]},
+      {"id": "turm-3", "en": "You ask: find the right train", "you": true, "who": "Herr Klein", "t": [
+        ["Entschuldigung, wo ist Gleis sieben?","Excuse me, where is platform seven?","Gehen Sie hier nach rechts.","Go right here.",["Gehen Sie hier in den Käse.","Gleis sieben ist ledig."]],
+        ["Wann kommt der Zug an?","When does the train arrive?","Er kommt um acht Uhr an.","It arrives at eight o'clock.",["Er kommt um acht Kilo an.","Er zieht sich an."]],
+        ["Ist der Zug pünktlich?","Is the train on time?","Nein, er ist heute zu spät.","No, it's late today.",["Nein, er ist heute zu nett.","Ja, der Zug ist mein Chef."]],
+        ["Muss ich umsteigen?","Do I have to change?","Ja, Sie steigen in Berlin um.","Yes, you change in Berlin.",["Ja, Sie steigen in die Suppe um.","Nein, das Gleis isst nichts."]],
+        ["Fährt auch ein Bus nach Berlin?","Is there a bus to Berlin too?","Ja, aber der Bus ist langsam.","Yes, but the bus is slow.",["Ja, aber der Bus ist verheiratet.","Nein, aber Berlin fährt gern."]]],
+        "end": ["Danke für die Hilfe!","Thank you for your help!"]}]}
   ],
   "facts": [
     {"id": "f001", "k": "land", "lv": "A1", "pic": "🦝", "t": "Germany's raccoons began with two pairs, set free at a lake in 1934. Now there may be over a million.", "de": "der Waschbär", "yes": "Germany has wild raccoons.", "no": "There are no wild raccoons in Germany."},

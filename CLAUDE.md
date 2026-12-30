@@ -234,9 +234,11 @@ comes from the buildings before it, however far back. `parks` in `vocab.json`; n
 - Adam's rules: the first park comes right after "Im Park" (station 12), then one every 4 to 8 buildings, at a spot that fits what
   the lessons before it taught (a café once he can order, a zoo after the animals). Never at random.
 - `validate-vocab.mjs` fails on a word that isn't taught before the park. Say it with other words; don't loosen the check.
+- The check knows a word from its building on, in the forms the app can make. An irregular form (`fährst`, `weiß`) goes in `forms` in
+  `vocab.json`, form first, so the check and the lights both know it.
 - After A1-1 the buildings are cut by position and shift when words are added, so place a park by `tier` and `n`, with words that don't depend on the cut.
 - Each park adds one way to talk (`PARK_NEW`, `talkTurns()`) and keeps the older ones. A new park at the end of the list needs a new way
-  too. A conversation played again counts two parks harder.
+  too: from the ninth park on, one name in `PARK_WAYS` and what it does in `talkTurns()`. A conversation played again counts two parks harder.
 - A wrong reply must be correct German that clearly doesn't fit. Any other natural way to say the right one goes in the last list.
 - `"you": true` swaps the roles: he says the first column and hears the reply.
 - A miss dims only the words his answer lacked (`onSay`), and comes back once at the end.

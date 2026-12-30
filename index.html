@@ -600,7 +600,7 @@ function initVocab(doc) {
   // only levels that actually have words, so a new level appears by itself
   USED_LEVELS = CEFR_LEVELS.filter(lv => LEARN_ITEMS.some(it => it.lv === lv));
   buildPath(doc.units, doc.tips, doc.districts);
-  buildParks(doc.parks);
+  buildParks(doc.parks, doc.forms);
   SHOP = doc.shop || {};
   EASY = new Set(doc.easy || []);
   FACTS = doc.facts || [];
@@ -1058,8 +1058,8 @@ function buildPath(units, tips, districts) {
    words from the buildings before it. It opens when all of those have been met. */
 let PARKS = [];
 let FORMS = {}; // every form a word shows up in (trinke, trinkt, Äpfel) -> the word
-const ODD_FORMS = { isst: "essen", siehst: "sehen", sieht: "sehen", schläft: "schlafen", hat: "haben", hast: "haben", mag: "mögen", magst: "mögen" };
-function buildParks(list) {
+const SPLIT = /^(ab|an|auf|aus|ein|mit|um|weh|zurück|vor|kennen|fern)(?=.{3})/; // stehe … auf
+function buildParks(list, forms) {
   FORMS = {};
   const add = (form, it) => form && !/\s/.test(form) && !FORMS[form] && (FORMS[form] = it);
   const path = UNITS.reduce((a, u) => a.concat(u.items), []);
@@ -1068,7 +1068,11 @@ function buildParks(list) {
     add(it.pl, it);
     if (it.t === "v" && /en$/.test(it.de)) ["e", "st", "t", "et", "est"].forEach(end => add(it.de.slice(0, -2) + end, it));
   });
-  Object.entries(ODD_FORMS).forEach(([form, de]) => add(form, FORMS[de]));
+  path.filter(it => it.t === "v").forEach(it => {
+    const stem = it.de.replace(/^sich /, "").split(" ")[0].replace(SPLIT, "");
+    if (stem !== it.de) [stem].concat(["e", "st", "t", "et", "est"].map(end => stem.replace(/e?n$/, "") + end)).forEach(f => add(f, it));
+  });
+  Object.entries(forms || {}).forEach(([form, de]) => add(form, FORMS[de]));
   PARKS = (list || []).map(p => {
     const row = UNITS.filter(u => p.tier ? u.key === p.tier : u.items[0].u && u.items[0].u <= p.u);
     const after = p.tier ? row[Math.min(p.n, row.length) - 1] : row[row.length - 1];
@@ -3177,7 +3181,16 @@ const PARK_LOOKS = {
   play: () => [e("path", { key: "f", d: "M48 0l8-50h36l8 50M56 -50h36", stroke: "var(--bld3)", strokeWidth: 4, fill: "none", strokeLinejoin: "round" }), e("path", { key: "r", d: "M66 -50l-4 34M82 -50l4 34", stroke: "var(--fur1)", strokeWidth: 2 }), e("path", { key: "s", d: "M56 -16h12M80 -16h12", stroke: "var(--bad)", strokeWidth: 4, strokeLinecap: "round" }), e("circle", { key: "b", cx: 110, cy: -8, r: 8, fill: "var(--signal)" })],
   picnic: () => [e("path", { key: "b", d: "M44 0l12-14h42l14 14z", fill: "var(--bad)" }), e("path", { key: "l", d: "M58 -14L50 0M72 -14L70 0M86 -14L90 0M50 -7h56", stroke: "var(--white)", strokeWidth: 2.500 }), e("path", { key: "h", d: "M66 -28q11-20 22 0", stroke: "var(--fur1)", strokeWidth: 3, fill: "none" }), e("path", { key: "k", d: "M62 -28h30l-3 20H65z", fill: "var(--fur1)" })],
   table: on => [e("path", { key: "p", d: "M77 0v-66", stroke: "var(--fur1)", strokeWidth: 3 }), e("path", { key: "u", d: "M44 -52q33-38 66 0z", fill: "var(--bad)" }), e("path", { key: "v", d: "M66 -52q11-36 22 0z", fill: "var(--white)" }), e("path", { key: "t", d: "M50 -24h54v5H50zM56 -19h4V0h-4zM94 -19h4V0h-4z", fill: "var(--bld3)" }), e("circle", { key: "c", cx: 64, cy: -28, r: 4, fill: on ? "var(--lamp)" : "var(--pane)" }), e("path", { key: "g", d: "M88 -34h7v10h-7z", fill: "var(--lamp)", opacity: on ? 1 : 0.3 })],
-  market: on => [e("rect", { key: "b", x: 46, y: -40, width: 40, height: 40, fill: "var(--bld3)" }), e("rect", { key: "w", x: 51, y: -34, width: 30, height: 17, fill: on ? "var(--lamp)" : "var(--pane)" }), e("path", { key: "r", d: "M40 -40l26-22 26 22z", fill: "var(--bad)" }), e("path", { key: "s", d: "M49 -48l17-14 17 14-6 3-6-3-5 4-5-4-6 3z", fill: "var(--white)" }), e("path", { key: "t", d: "M105 -78l12 24h-6l10 22h-8l10 24H87l10-24h-8l10-22h-6zM102 -8h6V0h-6z", fill: "var(--leaf)" })].concat([[105, -64], [100, -48], [110, -42], [96, -24], [106, -20], [116, -16]].map(([x, y]) => e("circle", { key: x + "a", cx: x, cy: y, r: 2.6, fill: on ? "var(--lamp)" : "var(--pane)" })), [e("circle", { key: "o", cx: 105, cy: -80, r: 4, fill: "var(--signal)" })])
+  market: on => [e("rect", { key: "b", x: 46, y: -40, width: 40, height: 40, fill: "var(--bld3)" }), e("rect", { key: "w", x: 51, y: -34, width: 30, height: 17, fill: on ? "var(--lamp)" : "var(--pane)" }), e("path", { key: "r", d: "M40 -40l26-22 26 22z", fill: "var(--bad)" }), e("path", { key: "s", d: "M49 -48l17-14 17 14-6 3-6-3-5 4-5-4-6 3z", fill: "var(--white)" }), e("path", { key: "t", d: "M105 -78l12 24h-6l10 22h-8l10 24H87l10-24h-8l10-22h-6zM102 -8h6V0h-6z", fill: "var(--leaf)" })].concat([[105, -64], [100, -48], [110, -42], [96, -24], [106, -20], [116, -16]].map(([x, y]) => e("circle", { key: x + "a", cx: x, cy: y, r: 2.6, fill: on ? "var(--lamp)" : "var(--pane)" })), [e("circle", { key: "o", cx: 105, cy: -80, r: 4, fill: "var(--signal)" })]),
+  grill: on => [e("path", { key: "s", d: "M72 -70q-8-7 0-14t0-14M84 -70q-8-7 0-14t0-14", stroke: "var(--bld3)", strokeWidth: 3, fill: "none", opacity: on ? 1 : 0 }), e("path", { key: "l", d: "M66 -30L56 0M90 -30l10 30M78 -30V0", stroke: "var(--rail)", strokeWidth: 4 }), e("path", { key: "f", d: "M54 -50h48q-2 24-24 24t-24-24z", fill: "var(--bad)" }), e("path", { key: "c", d: "M58 -46h40", stroke: on ? "var(--lamp)" : "var(--pane)", strokeWidth: 4 }), e("path", { key: "w", d: "M62 -56h11M80 -56h13", stroke: "var(--fur1)", strokeWidth: 7, strokeLinecap: "round" })],
+  pitch: () => [e("path", { key: "n", d: "M50 -14h56M50 -28h56M50 -42h56M62 0v-52M75 0v-52M88 0v-52M100 0v-52", stroke: "var(--bld3)", strokeWidth: 1.5 }), e("path", { key: "g", d: "M48 0v-54h60V0", stroke: "var(--white)", strokeWidth: 5, fill: "none", strokeLinejoin: "round" }), e("circle", { key: "b", cx: 82, cy: -10, r: 10, fill: "var(--white)" }), e("path", { key: "p", d: "M82 -15l5 4-2 6h-6l-2-6z", fill: "var(--rail)" })],
+  wedding: (on, alive) => [e("path", { key: "a", d: "M48 0v-46a30 30 0 0160 0V0", stroke: "var(--white)", strokeWidth: 6, fill: "none" }), e("path", { key: "h", d: "M78 -40l-9-9a5.500 5.500 0 019-7 5.500 5.500 0 019 7z", fill: "var(--bad)" })].concat([[48, -24], [50, -52], [62, -70], [78, -76], [94, -70], [106, -52], [108, -24]].map(([x, y], k) => e("circle", { key: k, cx: x, cy: y, r: 6, fill: alive ? k % 2 ? "var(--die)" : "var(--signal)" : "var(--bld3)" })), [e(ParkPerson, { key: "p1", x: 69, fill: "var(--rail)", size: 0.8 }), e(ParkPerson, { key: "p2", x: 87, fill: "var(--white)", size: 0.8 })]),
+  camp: on => [e("path", { key: "t", d: "M44 0l33-54L110 0z", fill: "var(--signal)" }), e("path", { key: "s", d: "M77 -54L110 0H88z", fill: "var(--onsig)", opacity: 0.18 }), e("path", { key: "d", d: "M77 -36L62 0h30z", fill: on ? "var(--lamp)" : "var(--pane)" }), e("path", { key: "p", d: "M77 -54v-12", stroke: "var(--rail)", strokeWidth: 3 }), e("path", { key: "f", d: "M78 -68l14 5-14 5z", fill: "var(--bad)" })],
+  flea: on => [e("path", { key: "s", d: "M46 -34q0-8 8-8h22q8 0 8 8v10h5V-4h-4V0h-4v-4H50V0h-4v-4h-4v-20h4z", fill: "var(--die)" }), e("path", { key: "c", d: "M50 -24h32v8H50z", fill: "var(--white)", opacity: 0.35 }), e("path", { key: "p", d: "M102 0v-54M94 -1h16", stroke: "var(--rail)", strokeWidth: 3 }), e("path", { key: "l", d: "M95 -72h14l7 20H88z", fill: on ? "var(--lamp)" : "var(--pane)" })],
+  bench: () => [e("path", { key: "l", d: "M54 0v-36M102 0v-36", stroke: "var(--rail)", strokeWidth: 4 }), e("path", { key: "b", d: "M48 -36h60M48 -27h60M46 -15h64", stroke: "var(--fur1)", strokeWidth: 6, strokeLinecap: "round" }), e("path", { key: "h", d: "M66 -36v-4h10v4", stroke: "var(--rail)", strokeWidth: 3, fill: "none" }), e("path", { key: "c", d: "M58 -36h26v18H58z", fill: "var(--signal)" }), e("path", { key: "m", d: "M92 -28h9v10h-9z", fill: "var(--white)" })],
+  clinic: on => [e("path", { key: "b", d: "M48 0v-62h60V0z", fill: "var(--bld2)" }), e("path", { key: "s", d: "M66 -82h24v24H66z", fill: "var(--white)" }), e("path", { key: "x", d: "M78 -78v16M70 -70h16", stroke: "var(--bad)", strokeWidth: 5 }), e("path", { key: "w", d: "M54 -50h13v11H54zM89 -50h13v11H89zM54 -30h13v11H54zM89 -30h13v11H89z", fill: on ? "var(--lamp)" : "var(--pane)" }), e("path", { key: "d", d: "M71 0v-24h14V0z", fill: "var(--pane)" })],
+  fest: on => [e("path", { key: "t", d: "M46 0v-36h62V0z", fill: "var(--white)" }), e("path", { key: "s", d: "M46 0v-36h12V0zM71 0v-36h12V0zM96 0v-36h12V0z", fill: "var(--bad)" }), e("path", { key: "r", d: "M40 -36l37-32 37 32z", fill: "var(--signal)" }), e("path", { key: "d", d: "M69 0v-22h16V0z", fill: on ? "var(--lamp)" : "var(--pane)" }), e("path", { key: "p", d: "M77 -68v-14", stroke: "var(--rail)", strokeWidth: 3 }), e("path", { key: "f", d: "M78 -84l14 5-14 5z", fill: "var(--die)" })],
+  tower: on => [e("path", { key: "s", d: "M72 0l4-66h4l4 66z", fill: "var(--bld3)" }), e("path", { key: "a", d: "M78 -80v-24", stroke: "var(--bad)", strokeWidth: 3 }), e("circle", { key: "b", cx: 78, cy: -72, r: 13, fill: "var(--white)" }), e("path", { key: "w", d: "M66 -72h24", stroke: on ? "var(--lamp)" : "var(--pane)", strokeWidth: 5 }), e("path", { key: "h", d: "M58 0v-12h40V0z", fill: "var(--bld2)" })]
 };
 function ParkShape({ look, stage, fresh }) {
   const lamps = stage > 0, green = stage > 1, people = stage > 2;
@@ -3203,7 +3216,8 @@ function ParkView({ look, stage, fresh, thief }) {
     thief && e("g", { className: "hop" }, e("g", { transform: "translate(302 134) scale(.38)" }, e(RaccoonShape, { mood: 0 }))));
 }
 // who he is talking to: a coat, and hair or a hat
-const PARK_FACES = { Kellner: ["var(--white)", "tie"], "Verkäufer": ["var(--bad)", "hat"], Anna: ["var(--die)", "long"], Lena: ["var(--lamp)", "long"], Paul: ["var(--der)", "hat"], Kind: ["var(--das)", ""] };
+const PARK_FACES = { Kellner: ["var(--white)", "tie"], "Verkäufer": ["var(--bad)", "hat"], Anna: ["var(--die)", "long"], Lena: ["var(--lamp)", "long"], Paul: ["var(--der)", "hat"], Kind: ["var(--das)", ""], Gast: ["var(--signal)", ""], "Frau Klein": ["var(--white)", "long"], "Herr Klein": ["var(--fur1)", "tie"] };
+const FACE_NAMES = { Kind: "The child", Gast: "The guest", Kellner: "The waiter", "Verkäufer": "The seller" };
 function ParkFace({ who }) {
   const [fill, extra] = PARK_FACES[who] || PARK_FACES.Paul;
   const small = who === "Kind" ? "translate(6 12) scale(.8)" : null;
@@ -3219,7 +3233,7 @@ function Park({ save, park, onTalk, onBack }) {
   return e("div", { style: { padding: "12px 18px 40px", display: "grid", gridTemplateColumns: "minmax(0,1fr)", gap: 14 } },
     e("button", { onClick: onBack, style: { justifySelf: "start", color: C.muted, minHeight: 44, padding: "0 12px 0 0", fontSize: 16 } }, "← Back"),
     e("div", { className: "talkview", style: { height: 190, margin: "0 -18px" } }, e(ParkView, { look: park.look, stage })),
-    e("div", { style: { textAlign: "center" } }, e("div", { className: "big" }, park.em, " ", park.name), e("div", { style: { color: C.muted, marginTop: 4, lineHeight: 1.45 } }, park.en, ". No new words here.")),
+    e("div", { style: { textAlign: "center" } }, e("div", { className: "big", style: { fontSize: "clamp(26px,8vw,36px)" } }, park.em, " ", park.name), e("div", { style: { color: C.muted, marginTop: 4, lineHeight: 1.45 } }, park.en, ". No new words here.")),
     e("div", { style: { textAlign: "center", lineHeight: 1.45 } }, e("b", { style: { color: C.link } }, "New in this park: "), PARK_NEW[Math.min(PARKS.indexOf(park), PARK_NEW.length - 1)]),
     away ? e("div", { className: "card", style: { textAlign: "center", lineHeight: 1.5 } }, "Learn " + away + " more " + (away === 1 ? "word" : "words") + " and you can say everything here.")
       : e(React.Fragment, null,
@@ -3231,30 +3245,71 @@ function Park({ save, park, onTalk, onBack }) {
 }
 /* Every park adds one new way to talk and keeps the older ones. A conversation he has had
    before counts two parks harder, so coming back is never the same. */
-const PARK_NEW = ["You pick the reply that fits.", "You put your reply in order.", "Sometimes you only hear them.", "You type a missing word.", "You type a whole reply.", "You ask the questions too.", "You hear them, then you type.", "The raccoon takes words out of what they say."];
+const PARK_NEW = ["You pick the reply that fits.", "You put your reply in order.", "Sometimes you only hear them.", "You type a missing word.", "You type a whole reply.", "You ask the questions too.", "You hear them, then you type.", "The raccoon takes words out of what they say.",
+  "Two of the words don't belong in your reply.", "One word in your reply is wrong. Find it.", "You see only the first letters.", "You write down what they say.", "You choose a reply by ear.", "You read your reply once, then type it.", "You build your reply with no English.", "They say it only once.", "You speak for both of you."];
+// from the ninth park on, the way that each park adds
+const PARK_WAYS = ["extra", "fix", "first", "write", "ears", "memory", "bare", "once", "both"];
 function talkTurns(save, park, talk) {
-  const step = PARKS.indexOf(park) + 2 * (((save.parks || {})[park.id] || {})[talk.id] || 0);
-  const mix = step < 1 ? ["pick"] : step < 2 ? ["pick", "order"] : step < 3 ? ["order", "pick*"] : step < 4 ? ["pick*", "gap", "order"] : step < 6 ? ["type", "order*", "gap"] : ["type*", "order*", "type"];
+  const step = Math.min(PARK_NEW.length - 1, PARKS.indexOf(park) + 2 * (((save.parks || {})[park.id] || {})[talk.id] || 0));
+  const fresh = PARK_WAYS[step - 8], older = PARK_WAYS[step - 9] || "type", oldest = PARK_WAYS[step - 10] || "order";
+  const mix = step < 1 ? ["pick"] : step < 2 ? ["pick", "order"] : step < 3 ? ["order", "pick*"] : step < 4 ? ["pick*", "gap", "order"] : step < 6 ? ["type", "order*", "gap"]
+    : step < 8 ? ["type*", "order*", "type"] : [fresh, "type*", older, fresh, oldest];
   const out = [];
   talk.t.forEach(([a, aEn, b, bEn, no, alt], k) => {
     // in some conversations he asks and the other one answers
     const [ask, askEn, de, en] = talk.you ? [null, null, a, aEn] : [a, aEn, b, bEn];
-    const n = de.split(" ").length;
+    const n = de.split(" ").length, more = {};
     let way = mix[k % mix.length], hear = !talk.you && way.endsWith("*");
     way = way.replace("*", "");
-    if (talk.you && way !== "type") way = "order";
+    // the other one's line, as a turn of its own: written down, or said for them
+    if ((way === "write" || way === "both") && !talk.you) {
+      if (ask.split(" ").length < (way === "write" ? 7 : 12)) out.push({ theirs: way, way: way === "write" ? "type" : "order", hear: way === "write", ask, askEn, de: ask, en: askEn, no, answers: [ask] });
+      way = way === "write" ? "pick" : "type";
+    } else if (way === "once") {
+      more.once = hear = !talk.you;
+      way = "type";
+    }
+    if (way === "ears" && !talk.you) [more.ears, way] = [true, "pick"];
+    if (way === "fix") {
+      more.swap = swapOf(de, park, save);
+      if (!more.swap) way = "extra";
+    }
+    if (way === "first" || way === "memory") {
+      if (n > 7) way = "extra";
+      else [more[way], way] = [true, "type"];
+    }
+    if (way === "bare") [more.bare, way] = [true, "order"];
+    if (way === "extra" && n > 8) way = "order";
+    if (way === "extra") {
+      const has = fold(de).split(" ");
+      more.extra = shuffleArr(no.join(" ").split(" ").map(w => w.replace(/[.,!?]+$/, "")).filter((w, i, l) => !has.includes(fold(w)) && l.indexOf(w) === i)).slice(0, 2);
+      way = "order";
+    }
+    if (talk.you && !["type", "fix"].includes(way)) way = way === "order" ? way : step < 8 ? "order" : "type";
     if (way === "type" && n > 7) way = "order";
-    if (way === "order" && n < 3) way = talk.you || step > 3 ? "type" : "pick";
+    if (way === "order" && n < 3 && !more.extra) way = talk.you || step > 3 ? "type" : "pick";
     const hole = way === "gap" && gapOf(de);
     if (way === "gap" && !hole) way = "order";
-    const from = step > 6 && !talk.you && k % 2 === 1 && gapOf(ask);
+    const from = (step === 7 && k % 2 === 1 || step > 7 && k === 1) && !talk.you && gapOf(ask);
     if (from) {
       hear = false;
       out.push({ stolen: true, way: "gap", hole: from, ask, askEn, de: ask, en: askEn, no, answers: [ask] });
     }
-    out.push({ way, hear, hole, ask, askEn, de, en, no, answers: [de].concat(talk.you ? [] : alt || []), back: talk.you ? [b, bEn] : null });
+    out.push({ ...more, way, hear: hear && !more.bare, hole, ask, askEn, de, en, no, answers: [de].concat(talk.you ? [] : alt || []), back: talk.you ? [b, bEn] : null });
   });
   return out;
+}
+/* One word of a reply swapped for another of the same kind that he has met. Only a noun with
+   the same article or a verb in its basic form, so the sentence stays good German and the
+   English is what gives the wrong word away. */
+function swapOf(text, park, save) {
+  const words = text.match(/[\p{L}-]+/gu) || [];
+  const hole = words.find(w => FORMS[w] && FORMS[w].de === w && FORMS[w].t === "n" && FORMS[w].pl !== w) || words.find(w => FORMS[w] && FORMS[w].de === w && FORMS[w].t === "v");
+  if (!hole) return null;
+  const it = FORMS[hole];
+  const pool = UNITS.slice(0, UNITS.indexOf(park.after) + 1).flatMap(u => u.items).filter(x => x.t === it.t && x.art === it.art && x.pl !== x.de && !/\s/.test(x.de) && !words.includes(x.de) && isSeen(x, save.prog) && (it.t === "n" || !SPLIT.test(x.de)));
+  const wrong = pool.length && shuffleArr(pool)[0].de;
+  return wrong ? { hole, wrong } : null;
 }
 // the word to blank out of a sentence: the longest one he has learned
 function gapOf(text) {
@@ -3284,11 +3339,13 @@ function Talk({ save, round, sound, speak, onSay, onEnd, onQuit }) {
   const end = useEnd(onEnd);
   const q = list[k], last = !q;
   const heard = q && q.hear && !quiet;
+  const puzzle = !!q && !!(q.stolen || q.theirs); // the turn is about their line, not his reply
+  const silent = !!q && !over && (q.stolen || q.theirs && !heard);
   // what the other one says now: a line, the answer to his question, or goodbye
   const line = last ? talk.end : q.back ? over ? q.back : null : [q.ask, q.askEn];
   useEffect(() => {
     setHelp(false);
-    if (!line || q && q.stolen) return;
+    if (!line || silent) return;
     const id = setTimeout(() => speak(line[0]), 350);
     return () => clearTimeout(id);
   }, [k]);
@@ -3301,17 +3358,17 @@ function Talk({ save, round, sound, speak, onSay, onEnd, onQuit }) {
     if (q.back) reply.current = setTimeout(() => speak(q.back[0]), 1300 + q.de.length * 55);
     sound.play(r === "wrong" ? "miss" : "success", Math.min(10, right.current));
     const met = text => wordsOf(text).filter(it => isSeen(it, save.prog));
-    const skills = { pick: ["use", "mean"], order: ["use"], gap: ["use", "spell"], type: ["use", "spell"] }[q.way];
+    const skills = q.theirs === "write" && heard ? ["hear", "spell"] : { pick: ["use", "mean"], order: ["use"], gap: ["use", "spell"], type: ["use", "spell"], fix: ["use", "mean"] }[q.way];
     const words = met(q.hole || q.de);
     if (r === "wrong") {
       // only the words his answer was missing get dimmer; the rest keep their light
-      const had = fold(said).split(" ").map(w => FORMS[w] || w && FORMS[w[0].toUpperCase() + w.slice(1)]).concat(wordsOf(said));
+      const had = q.way === "fix" ? words.filter(it => it !== FORMS[q.swap.hole]) : fold(said).split(" ").map(w => FORMS[w] || w && FORMS[w[0].toUpperCase() + w.slice(1)]).concat(wordsOf(said));
       const gone = words.filter(it => !had.includes(it)).slice(0, 3);
       if (!q.again) {
         missed.current.push(...gone.filter(it => !missed.current.includes(it)));
         onSay(gone.map(it => [it, 0]), skills);
         const n = q.de.split(" ").length;
-        if (!q.stolen) setList(l => l.concat({ ...q, again: true, hear: false, way: q.back ? n > 2 ? "order" : "type" : (q.way === "pick" || q.way === "type") && n > 2 ? "order" : "pick" }));
+        if (!puzzle) setList(l => l.concat({ ...q, again: true, hear: false, extra: null, ears: false, first: false, memory: false, bare: false, way: q.back ? n > 2 ? "order" : "type" : (q.way === "pick" || q.way === "type") && n > 2 ? "order" : "pick" }));
       }
     } else {
       if (!q.again) right.current += 1;
@@ -3338,24 +3395,24 @@ function Talk({ save, round, sound, speak, onSay, onEnd, onQuit }) {
     const id = setTimeout(() => addEventListener("keydown", on), 250);
     return () => { clearTimeout(id); removeEventListener("keydown", on); };
   }, [over, last]);
-  const Way = q && { pick: TalkPick, order: TalkOrder, gap: TalkGap, type: TalkType }[q.way];
+  const Way = q && { pick: TalkPick, order: TalkOrder, gap: TalkGap, type: TalkType, fix: TalkFix }[q.way];
   const hidden = heard && !over && !help;
   const link = { color: C.muted, padding: "8px 12px", fontSize: 15 };
   return e("div", { className: "stage" },
     e(GameTop, { onQuit, left: null, mid: e("div", { style: { textAlign: "center", fontWeight: 700, whiteSpace: "nowrap" } }, park.name), right: Math.min(k + 1, list.length) + "/" + list.length, tag: q && q.again ? "Once more" : talk.en }),
     e("div", { className: "talkview" }, e(ParkView, { look: park.look, stage: talksDone(save, park), thief: !!(q && q.stolen) })),
     e("div", { className: "flex items-center gap-3", style: { marginTop: 12, minHeight: 62 } }, e(ParkFace, { who: talk.who }),
-      line && e("button", { key: k + (q && q.back ? "b" : ""), className: "bubble", onClick: () => q && q.stolen && !over ? null : speak(line[0], 0.75), "aria-label": hidden ? "Hear it again" : q && q.stolen && !over ? "A word is missing" : "Hear it again: " + line[0] },
-        hidden ? e("b", null, "👂 Hör zu!", e("small", null, "tap to hear it again")) : e(React.Fragment, null, e("b", { lang: "de" }, q && q.stolen && !over ? withGap(line[0], q.hole) : line[0]), (help || over || last || q.stolen) && e("small", null, line[1]))),
-      !line && e("div", { style: { color: C.muted } }, talk.who === "Kind" ? "The child" : talk.who, " is waiting. You start.")),
+      line && e("button", { key: k + (q && q.back ? "b" : ""), className: "bubble", onClick: () => silent || hidden && q.once ? null : speak(line[0], 0.75), "aria-label": hidden ? q.once ? "Listen, it comes only once" : "Hear it again" : silent ? q.stolen ? "A word is missing" : line[1] : "Hear it again: " + line[0] },
+        hidden ? e("b", null, "👂 Hör zu!", e("small", null, q.once ? "only once" : "tap to hear it again")) : e(React.Fragment, null, silent && q.theirs ? e("b", null, "…") : e("b", { lang: "de" }, silent ? withGap(line[0], q.hole) : line[0]), (help || over || last || q.stolen) && e("small", null, line[1]))),
+      !line && e("div", { style: { color: C.muted } }, FACE_NAMES[talk.who] || talk.who, " is waiting. You start.")),
     e("div", { className: "mid", key: k, style: { gap: 14 } },
-      over && !q.stolen ? e("div", { className: "say", lang: "de", style: { margin: "4px 0 0" } }, q.de, e("small", { lang: "en" }, q.en)) : null,
+      over && !puzzle ? e("div", { className: "say", lang: "de", style: { margin: "4px 0 0" } }, q.de, e("small", { lang: "en" }, q.en)) : null,
       over && q.stolen && e("div", { className: "big", style: { fontSize: 30, margin: "10px 0 0", color: over.r === "wrong" ? C.bad : C.ok } }, q.hole),
-      over && over.r !== "right" && e("div", { style: { alignSelf: q.stolen ? "center" : "flex-end", textAlign: q.stolen ? "center" : "right", marginBottom: "auto", color: over.r === "wrong" ? C.bad : C.warn, lineHeight: 1.45 } }, over.r === "close" ? "Nearly. This is how it's written." : e(React.Fragment, null, "You said: ", e("span", { lang: "de" }, over.said), !q.again && !q.stolen && e("div", { style: { color: C.muted } }, "It comes back at the end."))),
-      !over && q && e(Way, { q, answer })),
+      over && over.r !== "right" && e("div", { style: { alignSelf: puzzle ? "center" : "flex-end", textAlign: puzzle ? "center" : "right", marginBottom: "auto", color: over.r === "wrong" ? C.bad : C.warn, lineHeight: 1.45 } }, over.r === "close" ? "Nearly. This is how it's written." : e(React.Fragment, null, "You said: ", e("span", { lang: "de" }, over.said), !q.again && !puzzle && e("div", { style: { color: C.muted } }, "It comes back at the end."))),
+      !over && q && e(Way, { q, answer, speak, quiet, who: FACE_NAMES[talk.who] || talk.who })),
     over || last ? e("button", { className: "key", onClick: next }, last ? "Tschüss! · bye" : "Weiter · go on")
-      : q.hear && !quiet ? e("button", { onClick: () => setQuiet(true), style: link }, "Can't listen now")
-      : !q.back && !q.stolen && !help && e("button", { onClick: () => setHelp(true), style: link }, "What does that mean?"));
+      : (q.hear || q.ears) && !quiet ? e("button", { onClick: () => setQuiet(true), style: link }, "Can't listen now")
+      : !q.back && !puzzle && !help && e("button", { onClick: () => setHelp(true), style: link }, "What does that mean?"));
 }
 const withGap = (text, word) => text.replace(word, "_".repeat(Math.max(3, Math.min(8, word.length))));
 // one word is missing, in his own reply or in what the raccoon left of theirs
@@ -3373,14 +3430,26 @@ function TalkGap({ q, answer }) {
     } }), b),
     e(Keys, { onKey: typed.onKey, onBack: typed.onBack, onGo: go, ready: !!typed.text, go: "Say it" }));
 }
-function TalkPick({ q, answer }) {
+function TalkPick({ q, answer, speak, quiet }) {
   const [opts] = useState(() => shuffleArr([q.de].concat(q.no)));
+  const [sel, setSel] = useState(null);
+  if (q.ears && !quiet) return e(React.Fragment, null, e(Ask, null, "Tap to hear a reply. Which one fits?"),
+    e("div", { style: { display: "grid", gap: 11 } }, opts.map((o, k) => e("button", { key: o, className: "opt", "aria-pressed": sel === o, style: { minHeight: 52, ...(sel === o ? { borderColor: C.signal } : null) }, onClick: () => { setSel(o); speak(o); } }, "🔊 Reply " + (k + 1)))),
+    e("button", { className: "key", disabled: !sel, onClick: () => answer(sel === q.de ? "right" : "wrong", sel) }, "Say it"));
   return e(React.Fragment, null, e(Ask, null, "Which reply fits?"),
     e("div", { style: { display: "grid", gap: 11 } }, opts.map(o => e("button", { key: o, lang: "de", className: "opt", style: { minHeight: 56 }, onClick: () => answer(o === q.de ? "right" : "wrong", o) }, o))));
 }
-function TalkOrder({ q, answer }) {
+// one word of his reply was swapped: he taps it
+function TalkFix({ q, answer }) {
+  const shown = q.de.replace(q.swap.hole, q.swap.wrong).split(" ");
+  const at = q.de.split(" ").findIndex(w => w.replace(/[.,!?]+$/, "") === q.swap.hole);
+  return e(React.Fragment, null, e(Ask, null, "Say: " + q.en),
+    e("div", { style: { color: C.muted } }, "One word is wrong. Tap it."),
+    e("div", { className: "flex flex-wrap gap-2" }, shown.map((w, k) => e(Tile, { key: k, onClick: () => answer(k === at ? "right" : "wrong", w.replace(/[.,!?]+$/, "")) }, w))));
+}
+function TalkOrder({ q, answer, who }) {
   const [tiles] = useState(() => {
-    const all = q.de.split(" ").map((w, k) => ({ w: w.replace(/[.,!?]+$/, ""), k }));
+    const all = q.de.split(" ").concat(q.extra || []).map((w, k) => ({ w: w.replace(/[.,!?]+$/, ""), k }));
     let s = shuffleArr(all);
     for (let i = 0; i < 8 && s.every((t, j) => t.w === all[j].w); i++) s = shuffleArr(all);
     return s;
@@ -3391,16 +3460,23 @@ function TalkOrder({ q, answer }) {
     setBuilt(now);
   };
   const text = built.map(t => t.w).join(" ");
-  return e(React.Fragment, null, e(Ask, null, "Say: " + q.en),
+  return e(React.Fragment, null, e(Ask, null, q.theirs ? "Say it for " + who.replace("The", "the") + ": " + q.en : q.bare ? q.back ? "What do you say? Put it in order." : "What do you answer? Put it in order." : "Say: " + q.en),
+    q.extra && e("div", { style: { color: C.muted, marginTop: -8 } }, "Two words don't belong."),
     e("div", { className: "rounded-xl p-3 flex flex-wrap gap-2", style: { background: C.panel2, border: "1px solid " + C.edge, minHeight: 64, alignContent: "flex-start" } }, built.map(t => e(Tile, { key: t.k, placed: true, onClick: () => setBuilt(built.filter(x => x !== t)) }, t.w))),
     e("div", { className: "flex flex-wrap gap-2", style: { minHeight: 44 } }, tiles.filter(t => !built.includes(t)).map(t => e(Tile, { key: t.k, onClick: () => put(t) }, t.w))),
-    e("button", { className: "key", disabled: built.length < tiles.length, onClick: () => answer(q.answers.some(a => fold(a) === fold(text)) ? "right" : "wrong", text) }, "Say it"));
+    e("button", { className: "key", disabled: built.length < (q.extra ? 1 : tiles.length), onClick: () => answer(q.answers.some(a => fold(a) === fold(text)) ? "right" : "wrong", text) }, "Say it"));
 }
-function TalkType({ q, answer }) {
+function TalkType({ q, answer, quiet }) {
+  const [read, setRead] = useState(!q.memory);
   const typed = useTyped(t => t.replace(/^\s+/, "").replace(/\s{2,}/g, " ").slice(0, 70));
   const go = () => typed.text.trim() && answer(judgeReply(typed.text, q.answers), typed.text.trim());
-  useEffect(() => { if (typed.ref.current) typed.ref.current.focus(); }, []);
-  return e(React.Fragment, null, e(Ask, null, "Say: " + q.en),
+  useEffect(() => { if (typed.ref.current) typed.ref.current.focus(); }, [read]);
+  if (!read) return e(React.Fragment, null, e(Ask, null, "Say: " + q.en),
+    e("div", { className: "big", lang: "de", style: { fontSize: 26, lineHeight: 1.4, textAlign: "center" } }, q.de),
+    e("div", { style: { color: C.muted, textAlign: "center" } }, "Read it, then type it from memory."),
+    e("button", { className: "key", onClick: () => setRead(true) }, "Ich hab's · hide it"));
+  return e(React.Fragment, null, e(Ask, null, q.theirs && !quiet ? "Write down what you hear" : (q.theirs ? "Write it in German: " : "Say: ") + q.en),
+    q.first && e("div", { lang: "de", style: { fontFamily: MONO, color: C.muted, letterSpacing: 1, margin: "-8px 0 -4px" } }, q.de.replace(/([\p{L}])([\p{L}]*)/gu, (m, a, b) => a + "·".repeat(b.length))),
     e("input", { ...typed.input, className: "order", style: { fontSize: 19 }, lang: "de", "aria-label": "Your reply in German", placeholder: "Auf Deutsch …", onKeyDown: ev => {
       if (ev.key !== "Enter" || ev.nativeEvent.isComposing) return;
       ev.preventDefault();
