@@ -407,6 +407,184 @@
     "Verkehr": {"en": "traffic", "ids": ["b082", "b083", "n53", "n54", "b211", "b212", "b213", "w1212", "w1213"]},
     "Natur": {"en": "nature", "ids": ["b067", "b068", "b069", "b070", "b071", "b072", "b073", "b220", "b222", "b224", "b226", "b216", "b218", "b162", "b163"]}
   },
+  "parks": [
+    {"id":"garten","u":12,"look":"flowers","name":"Bunter Garten","en":"Colours, weather and a dog","em":"🌷", "talks": [
+      {"id": "garten-1", "en": "Talk about the weather", "who": "Paul", "t": [
+        ["Hallo! Das Wetter ist schön!","Hello! The weather is lovely!","Ja, die Sonne ist warm.","Yes, the sun is warm.",["Ja, der Stuhl ist alt.","Nein, das ist mein Fuß."]],
+        ["Ist der Himmel grün?","Is the sky green?","Nein, der Himmel ist blau.","No, the sky is blue.",["Nein, das Brot ist braun.","Ja, die Blume ist rot."]],
+        ["Und der Schnee? Ist er schwarz?","And the snow? Is it black?","Nein, er ist weiß und kalt.","No, it's white and cold.",["Nein, das Haus ist neu.","Ja, er ist mein Bruder."],["Nein, er ist kalt und weiß."]],
+        ["Meine Hand ist kalt! Und du?","My hand is cold! And you?","Meine Hand ist warm.","My hand is warm.",["Mein Haus ist groß.","Meine Katze ist alt."]],
+        ["Ist der Mond klein?","Is the moon small?","Nein, der Mond ist groß und schön.","No, the moon is big and beautiful.",["Nein, die Tür ist gelb und neu.","Ja, der Tee ist warm."],["Nein, der Mond ist schön und groß."]]],
+        "end": ["Ja! Tschüss!","Yes! Bye!"]},
+      {"id": "garten-2", "en": "Pick your colour", "who": "Lena", "t": [
+        ["Hallo! Ist die Blume schön?","Hello! Is the flower beautiful?","Ja, sie ist rot und schön.","Yes, it's red and beautiful.",["Ja, er ist alt und langsam.","Nein, wir trinken Wasser."],["Ja, sie ist schön und rot."]],
+        ["Rot ist meine Farbe. Und du?","Red is my colour. And you?","Meine Farbe ist grün.","My colour is green.",["Mein Tisch ist neu.","Mein Kopf ist warm."],["Grün ist meine Farbe."]],
+        ["Grün? Der Baum ist grün!","Green? The tree is green!","Ja, und er ist groß.","Yes, and it's big.",["Ja, und sie ist meine Schwester.","Nein, das ist die Tür."]],
+        ["Ist der Vogel rot?","Is the bird red?","Nein, er ist gelb und klein.","No, it's yellow and small.",["Nein, das ist ein Haus.","Ja, das Bett ist rot."],["Nein, er ist klein und gelb."]],
+        ["Hier, zwölf Blumen!","Here, twelve flowers!","Danke! Die Blumen sind schön.","Thank you! The flowers are beautiful.",["Danke! Das Fenster ist alt.","Tschüss! Mein Ohr ist kalt."]]],
+        "end": ["Bitte! Tschüss!","You're welcome! Bye!"]},
+      {"id": "garten-3", "en": "Show him your dog", "who": "Paul", "t": [
+        ["Hallo! Ist das ein Pferd?","Hello! Is that a horse?","Nein, das ist mein Hund!","No, that's my dog!",["Nein, das ist mein Stuhl!","Ja, das ist die Sonne!"]],
+        ["Er ist groß! Ist er schnell?","He's big! Is he fast?","Nein, er ist alt und langsam.","No, he's old and slow.",["Nein, das Fenster ist weiß.","Ja, das Zimmer ist klein."],["Nein, er ist langsam und alt."]],
+        ["Meine Katze ist schwarz. Und der Hund?","My cat is black. And the dog?","Mein Hund ist braun.","My dog is brown.",["Mein Kaffee ist schwarz.","Mein Herz ist rot."]],
+        ["Ist die Nase kalt?","Is his nose cold?","Ja, die Nase ist kalt.","Yes, the nose is cold.",["Ja, die Lampe ist gelb.","Nein, der Baum ist alt."]],
+        ["Trinkt er Milch?","Does he drink milk?","Nein, er trinkt Wasser.","No, he drinks water.",["Nein, er ist mein Vater.","Ja, wir essen Fisch."]]],
+        "end": ["Er ist schön! Tschüss!","He's beautiful! Bye!"]}]},
+    {"id":"cafe","u":17,"look":"cafe","name":"Café im Park","en":"Order at the park café","em":"☕", "talks": [
+      {"id": "cafe-1", "en": "Order coffee and cake", "who": "Kellner", "t": [
+        ["Hallo! Was trinkst du?","Hello! What are you drinking?","Ein Kaffee, bitte!","A coffee, please!",["Der Bahnhof ist links.","Ich spiele heute."],["Einen Kaffee, bitte!","Kaffee, bitte!","Ich trinke Kaffee.","Ich trinke einen Kaffee."]],
+        ["Kaffee und Milch?","Coffee and milk?","Ja, Kaffee und Milch, bitte!","Yes, coffee and milk, please!",["Nein, ich bin Max.","Ja, heute ist Montag."],["Ja, bitte!"]],
+        ["Hast du Hunger?","Are you hungry?","Ja, ich esse Kuchen.","Yes, I'm eating cake.",["Ja, ich sehe den Mond.","Nein, der Himmel ist blau."]],
+        ["Hier, bitte! Ist der Kuchen gut?","Here you are! Is the cake good?","Ja, der Kuchen ist lecker!","Yes, the cake is tasty!",["Ja, der Zug ist schnell!","Nein, das Auto ist rot!"]],
+        ["Schön! Kommst du morgen?","Great! Are you coming tomorrow?","Ja, ich komme morgen.","Yes, I'm coming tomorrow.",["Ja, ich komme aus Berlin.","Nein, gestern war Montag."],["Ja, morgen komme ich."]]],
+        "end": ["Danke! Tschüss!","Thank you! Bye!"]},
+      {"id": "cafe-2", "en": "Order for the whole family", "who": "Kellner", "t": [
+        ["Hallo! Zwei Kaffee?","Hello! Two coffees?","Nein, drei Kaffee, bitte!","No, three coffees, please!",["Nein, ich bin der Vater.","Ja, das ist mein Hund."]],
+        ["Drei Kaffee. Und das Kind?","Three coffees. And the child?","Das Kind trinkt Milch.","The child drinks milk.",["Der Hund trinkt Kaffee.","Das Pferd ist ein Tier."]],
+        ["Und der Hund?","And the dog?","Der Hund trinkt Wasser.","The dog drinks water.",["Der Vater trinkt Tee.","Meine Mutter ist hier."]],
+        ["Suppe und Brot?","Soup and bread?","Ja, wir essen Suppe und Brot.","Yes, we're eating soup and bread.",["Ja, er ist mein Bruder.","Nein, wir haben ein Haus."],["Ja, wir essen Brot und Suppe."]],
+        ["Drei Kaffee, Milch, Wasser, Suppe und Brot. Gut?","Three coffees, milk, water, soup and bread. All good?","Ja, das ist gut. Danke!","Yes, that's good. Thank you!",["Nein, ich bin Anna.","Hallo, Familie!"]]],
+        "end": ["Bitte!","You're welcome!"]},
+      {"id": "cafe-3", "en": "Meet Anna on the bench", "who": "Anna", "t": [
+        ["Hallo! Ich bin Anna. Und du?","Hello! I'm Anna. And you?","Hallo, Anna! Ich bin Max.","Hello, Anna! I'm Max.",["Tschüss, Anna! Wir essen Brot.","Ja, das ist Anna."]],
+        ["Ist das ein Hund?","Is that a dog?","Ja, das ist mein Hund.","Yes, that's my dog.",["Ja, das ist mein Vater.","Nein, danke!"]],
+        ["Und wer ist das? Die Mutter?","And who is that? The mother?","Nein, das ist meine Schwester.","No, that's my sister.",["Nein, das ist mein Kaffee.","Ja, der Vogel ist gut."]],
+        ["Trinken wir Tee?","Shall we drink tea?","Ja! Zwei Tee, bitte!","Yes! Two teas, please!",["Ja! Das ist die Maus.","Drei und zwei ist fünf."]],
+        ["Hier, ein Apfel!","Here, an apple!","Danke! Der Apfel ist gut.","Thank you! The apple is good.",["Danke! Der Vater ist gut.","Tschüss! Das Kind trinkt Milch."]]],
+        "end": ["Tschüss, Max!","Bye, Max!"]}]},
+    {"id":"zoo","u":23,"look":"zoo","name":"Zoo im Park","en":"Talk about the animals","em":"🦁", "talks": [
+      {"id": "zoo-1", "en": "Feed the animals", "who": "Paul", "t": [
+        ["Hallo! Der Affe hat Hunger. Was isst er?","Hello! The monkey is hungry. What does he eat?","Er isst eine Banane.","He's eating a banana.",["Er isst ein Fahrrad.","Er kauft eine Hose."]],
+        ["Und das Pferd? Was isst es?","And the horse? What does it eat?","Es isst eine Karotte.","It's eating a carrot.",["Es hat ein Kleid.","Es kauft ein Auto."]],
+        ["Isst der Löwe Salat?","Does the lion eat salad?","Nein, der Löwe isst keinen Salat.","No, the lion doesn't eat salad.",["Nein, die Kuh trinkt kein Bier.","Ja, das Kleid ist rot."]],
+        ["Das Schwein ist laut! Warum?","The pig is loud! Why?","Das Schwein hat Hunger.","The pig is hungry.",["Das Schwein hat ein Auto.","Die Zitrone ist gelb."]],
+        ["Und du? Hast du Hunger?","And you? Are you hungry?","Ja, ich esse einen Apfel.","Yes, I'm eating an apple.",["Ja, ich bin ein Frosch.","Nein, ich kaufe einen Hut."]]],
+        "end": ["Lecker!","Tasty!"]},
+      {"id": "zoo-2", "en": "Guess the animal", "who": "Lena", "t": [
+        ["Das Tier ist groß. Die Nase ist groß! Was ist das?","The animal is big. Its nose is big! What is it?","Das ist der Elefant.","That's the elephant.",["Das ist die Maus.","Das ist der Frosch."]],
+        ["Das Tier ist klein und grün. Was ist das?","The animal is small and green. What is it?","Das ist der Frosch.","That's the frog.",["Das ist der Löwe.","Das ist das Schwein."]],
+        ["Das Tier macht ein Ei. Was ist das?","The animal makes an egg. What is it?","Das ist das Huhn.","That's the chicken.",["Das ist der Affe.","Das ist die Katze."]],
+        ["Das Tier hat keinen Fuß und kein Ohr. Was ist das?","The animal has no foot and no ear. What is it?","Das ist die Schlange.","That's the snake.",["Das ist der Hase.","Das ist das Schaf."]],
+        ["Gut! Und wie ist der Hase?","Good! And what is the rabbit like?","Er ist klein und schnell.","It's small and fast.",["Er ist aus Berlin.","Das ist das Geld."],["Er ist schnell und klein."]]],
+        "end": ["Ja! Du lernst schnell!","Yes! You learn fast!"]},
+      {"id": "zoo-3", "en": "Cheer up a friend", "who": "Anna", "t": [
+        ["Ich bin traurig.","I'm sad.","Warum bist du traurig?","Why are you sad?",["Wo ist der Löffel?","Was kostet der Käse?"]],
+        ["Der Affe ist nicht hier!","The monkey isn't here!","Der Affe schläft jetzt.","The monkey is sleeping now.",["Der Affe kauft eine Jacke.","Der Reis ist weiß."],["Jetzt schläft der Affe."]],
+        ["Und wo ist der Frosch?","And where is the frog?","Der Frosch ist hier, links!","The frog is here, on the left!",["Der Frosch ist neu und teuer!","Der Topf ist groß!"]],
+        ["Ja! Er lacht!","Yes! He's laughing!","Bist du jetzt glücklich?","Are you happy now?",["Bist du jetzt ein Stuhl?","Hast du eine Gabel?"]],
+        ["Ja! Kaufen wir Schokolade?","Yes! Shall we buy chocolate?","Ja, ich bezahle die Schokolade.","Yes, I'll pay for the chocolate.",["Ja, ich koche den Hut.","Nein, die Kartoffel ist warm."]]],
+        "end": ["Du bist nett!","You're nice!"]}]},
+    {"id":"spielplatz","u":30,"look":"play","name":"Spielplatz","en":"Free time, games and seasons","em":"⚽", "talks": [
+      {"id": "spielplatz-1", "en": "Talk about your free time", "who": "Lena", "t": [
+        ["Hallo! Was machst du heute?","Hello! What are you doing today?","Ich spiele heute Gitarre.","I'm playing guitar today.",["Heute ist Dienstag.","Gestern war Sonntag."],["Heute spiele ich Gitarre."]],
+        ["Schön! Ist die Musik laut?","Nice! Is the music loud?","Ja, die Musik ist laut.","Yes, the music is loud.",["Ja, die Seife ist neu.","Nein, der Film ist kurz."]],
+        ["Singst du?","Do you sing?","Nein, ich singe nicht.","No, I don't sing.",["Nein, ich habe kein Handtuch.","Ja, ich wasche das Auto."]],
+        ["Wir schwimmen morgen. Kommst du?","We're swimming tomorrow. Are you coming?","Ja, ich schwimme morgen.","Yes, I'm swimming tomorrow.",["Ja, ich schreibe ein Heft.","Nein, der Stift ist blau."],["Ja, morgen schwimme ich."]],
+        ["Gut! Hast du ein Handtuch?","Good! Do you have a towel?","Ja, mein Handtuch ist blau.","Yes, my towel is blue.",["Ja, mein Finger ist lang.","Nein, mein Lehrer ist nett."]]],
+        "end": ["Schön! Tschüss!","Great! Bye!"]},
+      {"id": "spielplatz-2", "en": "Play with a child", "who": "Kind", "t": [
+        ["Hallo! Hier ist mein Ball. Spielst du?","Hello! Here's my ball. Will you play?","Ja, wir spielen Ball!","Yes, we're playing ball!",["Ja, wir kochen den Ball!","Nein, das Papier ist weiß."]],
+        ["Bist du schnell?","Are you fast?","Nein, ich bin alt und langsam.","No, I'm old and slow.",["Nein, ich bin der Montag.","Ja, der Hut ist bunt."],["Nein, ich bin langsam und alt."]],
+        ["Mein Bein ist schmutzig!","My leg is dirty!","Wir waschen das Bein.","We'll wash the leg.",["Wir essen das Bein.","Wir tanzen und singen."]],
+        ["Danke! Und wo ist der Ball?","Thank you! And where's the ball?","Der Ball ist rechts.","The ball is on the right.",["Der Ball ist traurig.","Der Bauch ist warm."]],
+        ["Ja! Kommst du morgen?","Yes! Are you coming tomorrow?","Ja, ich komme morgen.","Yes, I'm coming tomorrow.",["Ja, ich koche die Tasche.","Nein, gestern war Sonntag."],["Ja, morgen komme ich."]]],
+        "end": ["Schön! Tschüss!","Great! Bye!"]},
+      {"id": "spielplatz-3", "en": "Talk about the seasons", "who": "Paul", "t": [
+        ["Der Herbst ist bunt. Liebst du den Herbst?","Autumn is colourful. Do you love autumn?","Nein, ich liebe den Sommer.","No, I love summer.",["Nein, ich bezahle den Sommer.","Ja, ich wasche den Winter."]],
+        ["Warum?","Why?","Der Sommer ist heiß und lang.","Summer is hot and long.",["Der Teller ist klein und neu.","Der Zahn ist weiß."],["Der Sommer ist lang und heiß."]],
+        ["Der Winter ist kalt. Was trinkst du?","Winter is cold. What do you drink?","Ich trinke eine Tasse Tee.","I drink a cup of tea.",["Ich trinke eine Tasse Salz.","Ich höre den Schnee."]],
+        ["Der Wind ist kalt! Wo ist meine Jacke?","The wind is cold! Where is my jacket?","Hier ist die Jacke.","Here is the jacket.",["Hier ist die Zahnbürste.","Hier ist der Löffel."],["Die Jacke ist hier."]],
+        ["Danke! Die Wolke ist schwarz.","Thank you! The cloud is black.","Der Regen kommt! Wir gehen nach Hause.","The rain is coming! We're going home.",["Der Lehrer kommt! Wir essen das Heft.","Der Montag ist laut! Wir kaufen Schnee."]]],
+        "end": ["Ja! Schnell!","Yes! Quick!"]}]},
+    {"id":"bahnhof","u":35,"look":"stop","name":"Park am Bahnhof","en":"Ask the way and go on a trip","em":"🚏", "talks": [
+      {"id": "bahnhof-1", "en": "Tell someone the way", "who": "Lena", "t": [
+        ["Hallo! Wo ist der Bahnhof?","Hello! Where is the station?","Der Bahnhof ist links.","The station is on the left.",["Der Bahnhof ist Montag.","Der Käse ist lecker."]],
+        ["Gut. Und wann kommt der Zug?","Good. And when is the train coming?","Der Zug kommt jetzt.","The train is coming now.",["Der Zug ist grün.","Ich komme aus Berlin."],["Jetzt kommt der Zug."]],
+        ["Ist das Taxi teuer?","Is the taxi expensive?","Ja, das Taxi kostet dreißig Euro.","Yes, the taxi costs thirty euros.",["Ja, der Strand hat dreißig Finger.","Nein, der Wald ist dunkel."]],
+        ["Und wo ist der Bus?","And where is the bus?","Der Bus ist rechts.","The bus is on the right.",["Der Bus ist gelb.","Heute ist Freitag."]],
+        ["Danke! Ist die Stadt schön?","Thank you! Is the city beautiful?","Ja, die Stadt ist groß und schön.","Yes, the city is big and beautiful.",["Ja, das Ei ist gelb.","Nein, gestern war Montag."],["Ja, die Stadt ist schön und groß."]]],
+        "end": ["Danke! Tschüss!","Thank you! Bye!"]},
+      {"id": "bahnhof-2", "en": "Wait for the bus", "who": "Anna", "t": [
+        ["Hallo! Woher kommst du?","Hello! Where are you from?","Ich komme aus Berlin.","I come from Berlin.",["Ich gehe nach Hause.","Ich habe Hunger."]],
+        ["Was machst du?","What are you doing?","Ich lerne Deutsch.","I'm learning German.",["Ich habe zwei Katzen.","Das Auto ist neu."]],
+        ["Schön! Wann kommt der Bus?","Nice! When is the bus coming?","Der Bus kommt heute nicht.","The bus isn't coming today.",["Der Bus ist gelb und groß.","Das Pferd ist langsam."],["Heute kommt der Bus nicht."]],
+        ["Was machen wir jetzt?","What do we do now?","Wir gehen. Die Sonne ist warm.","We walk. The sun is warm.",["Wir sind zwölf. Der Tee ist grün.","Wir haben ein Haus."]],
+        ["Gut! Hast du Hunger?","Good! Are you hungry?","Ja, ich habe Hunger.","Yes, I'm hungry.",["Ja, ich habe ein Auto.","Nein, die Straße ist alt."]]],
+        "end": ["Ich habe Kuchen!","I have cake!"]},
+      {"id": "bahnhof-3", "en": "Go on a trip", "who": "Paul", "t": [
+        ["Was machst du morgen?","What are you doing tomorrow?","Ich fliege morgen.","I'm flying tomorrow.",["Gestern war Freitag.","Der Stern ist hell."],["Morgen fliege ich."]],
+        ["Schön! Ist das Hotel groß?","Lovely! Is the hotel big?","Nein, das Hotel ist klein und alt.","No, the hotel is small and old.",["Nein, der Fisch ist kalt.","Ja, das Meer ist blau."],["Nein, das Hotel ist alt und klein."]],
+        ["Hast du einen Koffer?","Do you have a suitcase?","Ja, mein Koffer ist schwarz.","Yes, my suitcase is black.",["Ja, mein Zahn ist weiß.","Nein, ich habe keinen Frosch."]],
+        ["Der Strand ist schön! Was machst du?","The beach is beautiful! What will you do?","Ich schwimme und schlafe.","I'll swim and sleep.",["Ich wasche den Berg.","Ich höre den Stein."],["Ich schlafe und schwimme."]],
+        ["Das Taxi ist hier!","The taxi is here!","Danke! Wo ist mein Koffer?","Thank you! Where is my suitcase?",["Danke! Wo ist mein Bauch?","Bitte! Das Feuer ist heiß."]]],
+        "end": ["Er ist hier, rechts! Tschüss!","It's here, on the right! Bye!"]}]},
+    {"id":"picknick","u":40,"look":"picnic","name":"Picknick","en":"Family, food and a thief","em":"🧺", "talks": [
+      {"id": "picknick-1", "en": "Introduce your family", "who": "Lena", "t": [
+        ["Hallo! Ich heiße Lena. Wie heißt du?","Hello! My name is Lena. What's your name?","Ich heiße Max.","My name is Max.",["Er heißt Paul.","Ich habe eine Tante."],["Ich bin Max.","Mein Name ist Max."]],
+        ["Sind das die Eltern?","Are those the parents?","Nein, das sind meine Großeltern.","No, those are my grandparents.",["Nein, das sind meine Schuhe.","Ja, das ist mein Koffer."]],
+        ["Hast du Geschwister?","Do you have brothers or sisters?","Ja, ich habe einen Bruder.","Yes, I have a brother.",["Ja, ich habe einen Mantel.","Nein, ich habe keinen Hunger."]],
+        ["Und wer ist die Frau?","And who is the woman?","Die Frau ist meine Tante.","The woman is my aunt.",["Die Frau ist mein Onkel.","Die Frau ist ein Teppich."],["Das ist meine Tante."]],
+        ["Ist sie nett?","Is she nice?","Ja, sie ist nett und lacht laut.","Yes, she's nice and laughs loudly.",["Ja, der Pullover ist neu.","Nein, sie ist ein Regal."]]],
+        "end": ["Schön! Meine Tante singt laut!","Lovely! My aunt sings loudly!"]},
+      {"id": "picknick-2", "en": "You ask: share the food", "you": true, "who": "Anna", "t": [
+        ["Hast du Hunger?","Are you hungry?","Ja, ich habe Hunger. Was hast du?","Yes, I'm hungry. What do you have?",["Ja, ich habe Schnee. Wo ist er?","Nein, der Berg ist groß."]],
+        ["Ich habe Brötchen, Butter und Käse.","I have bread rolls, butter and cheese.","Lecker! Wo ist das Messer?","Tasty! Where is the knife?",["Lecker! Wo ist der Spiegel?","Schön! Wo ist die Seife?"]],
+        ["Hier, bitte! Was trinkst du?","Here you are! What are you drinking?","Ich trinke ein Glas Wasser.","I'm drinking a glass of water.",["Ich trinke einen Schal.","Das Glas ist neu."]],
+        ["Wer macht den Kuchen?","Who's making the cake?","Mein Onkel macht den Kuchen.","My uncle is making the cake.",["Mein Koffer macht den Kuchen.","Mein Opa schläft auf dem Sofa."]],
+        ["Der Kuchen ist lecker!","The cake is tasty!","Danke! Mein Onkel ist Bäcker.","Thank you! My uncle is a baker.",["Danke! Mein Onkel ist ein Kuchen.","Nein! Der Handschuh ist nass."]]],
+        "end": ["Er ist gut!","He's good!"]},
+      {"id": "picknick-3", "en": "Find the food thief", "who": "Paul", "t": [
+        ["Wo ist die Wurst?","Where is the sausage?","Ich sehe die Wurst nicht.","I don't see the sausage.",["Ich höre das Radio nicht.","Die Wurst heißt Anna."]],
+        ["Der Käse ist nicht hier!","The cheese isn't here!","Der Waschbär hat den Käse!","The raccoon has the cheese!",["Der Fernseher hat den Käse!","Der Käse hat Geschwister!"]],
+        ["Was? Wo ist er?","What? Where is he?","Er ist auf dem Tisch!","He's on the table!",["Er ist jung und falsch!","Er ist mein Rock!"]],
+        ["Was macht er jetzt?","What's he doing now?","Er isst den Käse und lacht.","He's eating the cheese and laughing.",["Er kocht den Käse und fliegt.","Er kauft das Meer."],["Er lacht und isst den Käse."]],
+        ["Und was essen wir?","And what are we eating?","Wir kaufen Brot und Käse.","We're buying bread and cheese.",["Wir waschen Brot und Käse.","Wir schlafen im Wald."],["Wir kaufen Käse und Brot."]]],
+        "end": ["Gut! Und du bezahlst!","Good! And you're paying!"]}]},
+    {"id":"restaurant","u":45,"look":"table","name":"Restaurant im Park","en":"Order, complain and pay","em":"🍽️", "talks": [
+      {"id": "restaurant-1", "en": "Order a meal", "who": "Kellner", "t": [
+        ["Hallo! Hier ist die Speisekarte.","Hello! Here's the menu.","Danke! Ich möchte bestellen.","Thank you! I'd like to order.",["Danke! Ich möchte schlafen.","Bitte! Die Treppe ist lang."]],
+        ["Gut! Was möchtest du essen?","Good! What would you like to eat?","Ich möchte ein Hähnchen, bitte.","I'd like a roast chicken, please.",["Ich möchte einen Balkon, bitte.","Ich mag den Supermarkt."]],
+        ["Mit Pommes?","With chips?","Ja, mit Pommes und Salat.","Yes, with chips and salad.",["Ja, mit Socken und Schal.","Nein, ich bin kein Hähnchen."],["Ja, mit Salat und Pommes."]],
+        ["Und was möchtest du trinken?","And what would you like to drink?","Ich möchte ein Glas Wein.","I'd like a glass of wine.",["Ich möchte ein Glas Butter.","Ich möchte ein Buch malen."]],
+        ["Hähnchen mit Pommes und Salat, ein Glas Wein. Ist das richtig?","Roast chicken with chips and salad, a glass of wine. Is that right?","Ja, das ist richtig. Danke!","Yes, that's right. Thank you!",["Nein, das ist mein Keller.","Ja, das ist die Kirche."]]],
+        "end": ["Gut! Ich bringe das Hähnchen.","Good! I'll bring the chicken."]},
+      {"id": "restaurant-2", "en": "You're the waiter: a cold soup", "you": true, "who": "Lena", "t": [
+        ["Hier ist die Pizza!","Here's the pizza!","Nein, ich möchte die Suppe.","No, I'd like the soup.",["Nein, ich möchte das Dach.","Ja, ich mag den Boden."]],
+        ["Hier ist die Suppe. Ist sie gut?","Here's the soup. Is it good?","Nein, die Suppe ist kalt!","No, the soup is cold!",["Nein, die Suppe ist böse!","Ja, die Brücke ist lang!"]],
+        ["Kalt? Und wie ist das Brötchen?","Cold? And how is the bread roll?","Das Brötchen ist gut.","The bread roll is good.",["Das Brötchen weint.","Das Brötchen sitzt im Park."]],
+        ["Hier ist die Suppe, jetzt heiß! Was möchtest du?","Here's the soup, hot now! What would you like?","Ich möchte einen Löffel, bitte.","I'd like a spoon, please.",["Ich möchte ein Krankenhaus, bitte.","Der Keller ist dunkel."]],
+        ["Hier, bitte! Ist die Suppe jetzt gut?","Here you are! Is the soup good now?","Ja, sie ist heiß und lecker.","Yes, it's hot and tasty.",["Ja, sie ist jung und lustig.","Nein, er ist dick und grau."],["Ja, sie ist lecker und heiß."]]],
+        "end": ["Schön!","Great!"]},
+      {"id": "restaurant-3", "en": "Pay the bill", "who": "Kellner", "t": [
+        ["Möchtest du ein Eis?","Would you like an ice cream?","Nein, danke. Ich möchte bezahlen.","No, thank you. I'd like to pay.",["Nein, danke. Ich möchte weinen.","Ja, das Museum ist schön."]],
+        ["Gut. Eine Pizza, ein Salat und zwei Bier.","Good. One pizza, one salad and two beers.","Was kostet das?","How much is that?",["Wer ist das?","Woher kommt das?"]],
+        ["Das kostet dreißig Euro.","That's thirty euros.","Hier sind vierzig Euro.","Here are forty euros.",["Hier sind vierzig Enten.","Hier ist der Zucker."]],
+        ["Danke! Und wie ist das Restaurant?","Thank you! And what do you think of the restaurant?","Das Restaurant ist gut und nicht teuer.","The restaurant is good and not expensive.",["Das Restaurant ist sauer und dünn.","Das Kino ist dunkel."]],
+        ["Schön! Kommst du morgen?","Lovely! Are you coming tomorrow?","Ja, ich bringe morgen meine Eltern.","Yes, I'm bringing my parents tomorrow.",["Ja, ich bringe morgen die Kirche.","Nein, ich stehe im Kühlschrank."],["Ja, morgen bringe ich meine Eltern."]]],
+        "end": ["Gut! Tschüss!","Good! Bye!"]}]},
+    {"id":"markt","tier":"A1-2","n":2,"look":"market","name":"Weihnachtsmarkt","en":"Presents, meeting up, Christmas","em":"🎄", "talks": [
+      {"id": "markt-1", "en": "Buy a present", "who": "Verkäufer", "t": [
+        ["Hallo! Was möchtest du kaufen?","Hello! What would you like to buy?","Ich möchte ein Geschenk für meine Mutter.","I'd like a present for my mother.",["Ich möchte eine Brücke für meine Mutter.","Der August ist heiß."],["Ich möchte ein Geschenk für meine Mutter kaufen."]],
+        ["Schön! Was mag sie?","Lovely! What does she like?","Sie mag Musik und Tee.","She likes music and tea.",["Sie liegt unter dem Auto.","Sie beginnt im Oktober."],["Sie mag Tee und Musik."]],
+        ["Dort ist ein Radio. Es ist neu.","There's a radio over there. It's new.","Was kostet das Radio?","How much is the radio?",["Was trinkt das Radio?","Wo schläft das Radio?"]],
+        ["Es kostet neunzig Euro.","It costs ninety euros.","Das ist teuer! Hast du eine Tasse?","That's expensive! Do you have a cup?",["Das ist süß! Hast du Geburtstag?","Das ist Papier! Hast du ein Ei?"]],
+        ["Ja, die Tasse kostet acht Euro.","Yes, the cup costs eight euros.","Gut, ich kaufe die Tasse.","Good, I'll buy the cup.",["Gut, ich esse die Tasse.","Gut, ich male die Kirche."]]],
+        "end": ["Danke! Das Geschenk ist schön.","Thank you! The present is lovely."]},
+      {"id": "markt-2", "en": "You ask: find Anna in the crowd", "you": true, "who": "Anna", "t": [
+        ["Hallo! Wo bist du?","Hello! Where are you?","Ich stehe neben dem Baum.","I'm standing next to the tree.",["Ich komme aus Berlin.","Ich bin im März nett."]],
+        ["Ich sehe den Baum nicht. Was siehst du?","I can't see the tree. What can you see?","Ich sehe eine Kirche und ein Kino.","I can see a church and a cinema.",["Ich höre eine Socke und einen Hut.","Ich fliege im November."],["Ich sehe ein Kino und eine Kirche."]],
+        ["Bist du vor dem Kino?","Are you in front of the cinema?","Nein, ich bin hinter dem Kino.","No, I'm behind the cinema.",["Nein, ich bin in der Tasche.","Ja, ich trinke Kaffee ohne Milch."]],
+        ["Ist deine Mütze rot?","Is your hat red?","Ja, und mein Schal ist grün.","Yes, and my scarf is green.",["Ja, und mein Käse ist laut.","Nein, der Juli ist warm."]],
+        ["Jetzt sehe ich dich! Was trinken wir?","Now I can see you! What are we drinking?","Wir trinken Tee mit Honig.","We're drinking tea with honey.",["Wir trinken Seife mit Zucker.","Wir sitzen auf dem Dach."]]],
+        "end": ["Lecker! Ich bezahle.","Tasty! I'm paying."]},
+      {"id": "markt-3", "en": "Plan a Christmas party", "who": "Lena", "t": [
+        ["Wann hast du Geburtstag?","When is your birthday?","Mein Geburtstag ist im April.","My birthday is in April.",["Mein Geburtstag ist lecker.","Mein Geburtstag ist neben dem Bett."],["Ich habe im April Geburtstag.","Im April habe ich Geburtstag."]],
+        ["Und was machst du im Dezember?","And what are you doing in December?","Im Dezember feiern wir Weihnachten.","In December we celebrate Christmas.",["Im Juli schwimmen wir im Meer.","Der Sommer beginnt im Juni."],["Wir feiern im Dezember Weihnachten."]],
+        ["Schön! Wer kommt?","Lovely! Who's coming?","Meine Großeltern und mein Cousin kommen.","My grandparents and my cousin are coming.",["Der Januar und der Februar kommen.","Meine Gabel und mein Löffel kommen."],["Mein Cousin und meine Großeltern kommen."]],
+        ["Was kochst du?","What are you cooking?","Ich koche eine Suppe mit Kartoffeln.","I'm cooking a soup with potatoes.",["Ich koche einen Koffer mit Socken.","Ich schwimme ohne Hose."]],
+        ["Lecker! Und wann beginnt die Party?","Tasty! And when does the party start?","Die Party beginnt morgen.","The party starts tomorrow.",["Die Party liegt im Bett.","Die Party ist für dich."],["Morgen beginnt die Party."]]],
+        "end": ["Gut! Ich bringe ein Geschenk für dich!","Good! I'll bring a present for you!"]}]}
+  ],
   "facts": [
     {"id": "f001", "k": "land", "lv": "A1", "pic": "🦝", "t": "Germany's raccoons began with two pairs, set free at a lake in 1934. Now there may be over a million.", "de": "der Waschbär", "yes": "Germany has wild raccoons.", "no": "There are no wild raccoons in Germany."},
     {"id": "f002", "k": "land", "lv": "A1", "pic": "👑", "t": "The city of Kassel is called the raccoon capital of Europe.", "yes": "Kassel is famous for raccoons.", "no": "Kassel is famous for penguins."},

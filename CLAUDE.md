@@ -219,6 +219,30 @@ or often wrong). Adam asked for these four. The steps differ in time, never by l
   often-missed word could never light up again.
 - Lights only show practice. They never close a building, a game or a gate.
 
+### Parks
+
+A park stands between two buildings and holds three short conversations. It teaches no new words: everything said in it
+comes from the buildings before it, however far back. `parks` in `vocab.json`; no code is needed for a new one that uses an existing `look`.
+
+```jsonc
+{"id": "zoo", "u": 23, "look": "zoo", "name": "Zoo im Park", "en": "...", "em": "🦁", "talks": [   // u: the station it follows,
+  {"id": "zoo-1", "en": "Feed the animals", "who": "Paul", "t": [                                   // or "tier": "A1-2", "n": 2
+    ["he says", "English", "his reply", "English", ["wrong reply", "wrong reply"], ["other right way"]]],
+   "end": ["Lecker!", "Tasty!"]}]}
+```
+
+- Adam's rules: the first park comes right after "Im Park" (station 12), then one every 4 to 8 buildings, at a spot that fits what
+  the lessons before it taught (a café once he can order, a zoo after the animals). Never at random.
+- `validate-vocab.mjs` fails on a word that isn't taught before the park. Say it with other words; don't loosen the check.
+- After A1-1 the buildings are cut by position and shift when words are added, so place a park by `tier` and `n`, with words that don't depend on the cut.
+- Each park adds one way to talk (`PARK_NEW`, `talkTurns()`) and keeps the older ones. A new park at the end of the list needs a new way
+  too. A conversation played again counts two parks harder.
+- A wrong reply must be correct German that clearly doesn't fit. Any other natural way to say the right one goes in the last list.
+- `"you": true` swaps the roles: he says the first column and hears the reply.
+- A miss dims only the words his answer lacked (`onSay`), and comes back once at the end.
+- `save.parks[park][conversation]` counts how often each was finished. Never change an `id`. Three stages: lamps, leaves and flowers, people.
+- A park never blocks anything. A day's run ends in one instead of a game while someone in an open park is still waiting (`talkDue()`).
+
 ### The Words screen
 
 Words are listed in the same buildings as the city (`UNITS`), never by `tp`: a topic is far bigger than the
