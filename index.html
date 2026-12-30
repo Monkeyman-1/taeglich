@@ -2964,7 +2964,7 @@ function Pane({ x, y, light, delay }) {
   const at = { x, y, width: 16, height: 19, rx: 1.5 };
   return e("g", null, e("rect", { ...at, fill: "var(--pane)" }), light > 0 && e("rect", { ...at, width: light === 1 ? 7 : 16, className: delay !== undefined ? "lamp-on" : light === 2 ? "win rusty" : "", style: delay === undefined ? null : { animationDelay: delay + "ms" }, fill: "var(--lamp)" }));
 }
-const LightIcon = ({ light }) => e("svg", { width: 16, height: 19, viewBox: "0 0 16 19", style: { flex: "none", display: "block" }, role: "img", "aria-label": "Light " + LIGHT_NAMES[light] }, e("rect", { x: 0.5, y: 0.5, width: 15, height: 18, rx: 1.5, fill: "none", stroke: "var(--edge)" }), e(Pane, { x: 0, y: 0, light }));
+const LightIcon = ({ light }) => e("svg", { width: 16, height: 19, viewBox: "0 0 16 19", style: { flex: "none", display: "block" }, role: "img", "aria-label": "Light " + LIGHT_NAMES[light] }, e(Pane, { x: 0, y: 0, light }), light < 2 && e("rect", { x: 0.5, y: 0.5, width: 15, height: 18, rx: 1.5, fill: "none", stroke: C.muted, strokeOpacity: 0.6 }));
 // one building up close, after its lights were fixed: what was dark comes on one by one
 function FixedHouse({ unit, was, save }) {
   const w = 3 * 34 + 14, rows = Math.ceil(unit.items.length / 3), h = rows * 34 + 22;
@@ -3869,10 +3869,10 @@ function Finish({ result, news, save, onBag, onMore, onHome, onFight, onShop }) 
   const failed = r.kind === "test" && !(r.right / r.total >= TEST_PASS);
   const pct = r.goal ? r.right / r.goal : r.total ? r.right / r.total : 1;
   const later = r.day ? nextUnlocks(save).find(x => x.away) : null;
-  const title = r.day && r.kind !== "gate" ? r.day === 1 ? "Today is done!" : "Extra run done!" : r.kind === "fix" ? still ? fixed ? "Mehr Licht!" : "Noch dunkel" : "Alles hell!" : r.kind === "blackout" ? "Das Licht ist an!" : r.kind === "endless" ? r.record ? "Neuer Rekord!" : r.score >= 10 ? "Good run!" : "Run over" : r.kind === "skip" ? r.right ? r.right + (r.right === 1 ? " word" : " words") + " skipped!" : "Not these yet" : r.kind === "gate" ? r.won ? r.gate.district ? r.gate.district.from.name + " is yours!" : "Raccoon beaten!" : "The raccoon got away" : failed ? "Not yet" : cleared ? "Level " + r.glv + " cleared!" : r.glv && pct >= 0.5 ? "So close!" : (r.kind === "boss" || r.kind === "chase") && !cleared ? "The raccoon got away" : r.kind === "test" ? r.lv + " passed!" : r.lesson && pct === 1 ? "Perfect ride!" : pct >= 0.7 ? "Good ride!" : "Ride done";
-  const gate = r.kind === "gate" ? null : gateOf(save, open);
   const fixed = r.kind === "fix" ? r.unit.items.filter(it => r.was[it.id] !== undefined && lightOf(it, save) > r.was[it.id]).length : 0;
   const still = r.kind === "fix" ? dimIn(r.unit, save).length : 0;
+  const title = r.day && r.kind !== "gate" ? r.day === 1 ? "Today is done!" : "Extra run done!" : r.kind === "fix" ? still ? fixed ? "Mehr Licht!" : "Noch dunkel" : "Alles hell!" : r.kind === "blackout" ? "Das Licht ist an!" : r.kind === "endless" ? r.record ? "Neuer Rekord!" : r.score >= 10 ? "Good run!" : "Run over" : r.kind === "skip" ? r.right ? r.right + (r.right === 1 ? " word" : " words") + " skipped!" : "Not these yet" : r.kind === "gate" ? r.won ? r.gate.district ? r.gate.district.from.name + " is yours!" : "Raccoon beaten!" : "The raccoon got away" : failed ? "Not yet" : cleared ? "Level " + r.glv + " cleared!" : r.glv && pct >= 0.5 ? "So close!" : (r.kind === "boss" || r.kind === "chase") && !cleared ? "The raccoon got away" : r.kind === "test" ? r.lv + " passed!" : r.lesson && pct === 1 ? "Perfect ride!" : pct >= 0.7 ? "Good ride!" : "Ride done";
+  const gate = r.kind === "gate" ? null : gateOf(save, open);
   const again = r.kind === "gate" ? r.won ? "See what's inside" : "Practise and try again" : r.day ? "One more?" : r.kind === "fix" ? still ? "Fix the rest" : "Los! A new lesson" : r.kind === "skip" ? "Carry on" : r.glv ? next > r.glv ? "Play level " + next : "Try level " + next + " again" : "One more";
   const lit = (r.words || []).filter(it => LEARN_ITEMS.includes(it));
   return e("div", { className: "stage" },
@@ -5890,7 +5890,7 @@ function Learn({ save, speak, onFix }) {
   const mine = useMemo(() => LEARN_ITEMS.filter(it => touched(it, save)), [save.prog, save.skills, save.miss, save.feed]);
   const q = fold(find.trim().replace(/^(der|die|das)\s+/i, ""));
   const flat = !!q || kind !== "all";
-  const fits = it => (view === "all" ? level === "All" || it.lv === level : view === "log" ? log.has(it.id) : touched(it, save)) && (kind === "all" || kind.includes(it.t)) && (!q || fold(it.de).includes(q) || it.en.toLowerCase().includes(find.trim().toLowerCase()));
+  const fits = it => (q ? true : view === "all" ? level === "All" || it.lv === level : view === "log" ? log.has(it.id) : touched(it, save)) && (kind === "all" || kind.includes(it.t)) && (!q || fold(it.de).includes(q) || it.en.toLowerCase().includes(find.trim().toLowerCase()));
   const rows = useMemo(() => flat ? UNITS.reduce((a, u) => a.concat(u.items.filter(fits)), []) : UNITS.map(u => [u, u.items.filter(fits)]).filter(x => x[1].length), [view, level, kind, find, save.prog, save.skills]);
   useEffect(() => {
     if (!end.current || shown >= rows.length) return;
@@ -5912,14 +5912,14 @@ function Learn({ save, speak, onFix }) {
     pills(KINDS, kind, setKind),
     view === "all" && pills(["All"].concat(USED_LEVELS).map(l => [l, l === "All" ? "Every level" : l]), level, setLevel),
     e("div", { style: { color: C.muted, lineHeight: 1.5 } }, flat ? rows.length + (rows.length === 1 ? " word" : " words") : blurb),
-    !rows.length && e("div", { className: "card" }, q ? "No word like that here." : view === "log" ? "Nothing saved for later." : view === "mine" && !flat ? "Your first ride fills this page." : "None yet."),
+    !rows.length && e("div", { className: "card" }, q ? "No word like that in the app." : view === "log" ? "Nothing saved for later." : view === "mine" && !flat ? "Your first ride fills this page." : "None yet."),
     flat ? e("div", { style: { display: "grid", gap: 8 } }, rows.slice(0, shown).map(word))
       : e("div", { style: { display: "grid", gridTemplateColumns: "minmax(0,1fr)", gap: 8 } }, rows.slice(0, shown).map(([u, list]) => {
         const met = metIn(u, save), on = house === u.id;
         return e("section", { key: u.id, style: { display: "grid", gridTemplateColumns: "minmax(0,1fr)", gap: 8 } },
           e("button", { className: "card flex items-center gap-3", "aria-expanded": on, onClick: () => setHouse(on ? null : u.id), style: { padding: "12px 14px", textAlign: "left", border: "2px solid " + (on ? C.signal : "transparent") } },
             e("span", { style: { fontSize: 28, width: 36, textAlign: "center", flex: "none" } }, u.em || "🏠"),
-            e("span", { className: "flex-1 min-w-0" }, e("b", { style: { display: "block", fontSize: 17 } }, u.name), e("span", { style: { color: C.muted, fontSize: 14 } }, u.en ? u.en + ", " : "", met.length === u.items.length ? "all " + u.items.length + " words met" : met.length + " of " + u.items.length + " words met")),
+            e("span", { className: "flex-1 min-w-0" }, e("b", { style: { display: "block", fontSize: 17 } }, u.name), e("span", { style: { color: C.muted, fontSize: 14 } }, u.en ? u.en + ", " : "", met.length === u.items.length ? "all " + u.items.length + " met" : met.length + " of " + u.items.length + " met")),
             e("span", { style: { display: "grid", gridTemplateColumns: "repeat(5,16px)", gap: 3, flex: "none" } }, u.items.map(it => e("span", { key: it.id, style: { opacity: isSeen(it, save.prog) ? 1 : 0.35 } }, e(LightIcon, { light: lightOf(it, save) }))))),
           on && u.items.filter(it => list.includes(it) || view === "mine").map(word),
           on && met.length > 0 && e("button", { className: "key" + (dimIn(u, save).length ? "" : " soft"), style: { margin: "4px 0 14px" }, onClick: () => onFix(u) }, dimIn(u, save).length ? "Licht an! · fix the lights" : "Üben · practise these"));
