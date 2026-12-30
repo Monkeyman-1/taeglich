@@ -5887,10 +5887,11 @@ function WordRow({ it, save, speak, open, onOpen }) {
   return e("div", { className: "card", style: { padding: "10px 14px" } },
     e("div", { className: "flex items-center gap-3" },
       e("button", { className: "flex-1 min-w-0 flex items-center gap-3", style: { textAlign: "left", padding: 0 }, "aria-expanded": open, onClick: onOpen },
-        e("span", { style: { fontSize: 28, width: 36, flexShrink: 0, display: "flex", justifyContent: "center" } }, it.em || (met ? e(LightIcon, { light: lightOf(it, save) }) : "")),
+        e("span", { style: { fontSize: 28, width: 36, flexShrink: 0, display: "flex", justifyContent: "center" } }, it.em),
         e("span", { className: "min-w-0" }, e("b", { style: { display: "block", fontSize: 17 } }, e(De, { it })), e("span", { style: { color: C.muted, fontSize: 15 } }, it.en, it.pl && it.pl !== it.de && ", plural " + it.pl))),
-      met && it.em && e(LightIcon, { light: lightOf(it, save) }),
-      touched(it, save) ? e("div", { title: "How well it sits" }, e(SkillDots, { it, save })) : e("small", { style: { color: C.muted, whiteSpace: "nowrap" } }, "not yet"),
+      met && e(LightIcon, { light: lightOf(it, save) }),
+      touched(it, save) ? e("div", { title: "How well it sits", style: { minWidth: 42 } }, // room for five bars, so the light keeps its place on every row
+        e(SkillDots, { it, save })) : e("small", { style: { color: C.muted, whiteSpace: "nowrap" } }, "not yet"),
       e("button", { onClick: () => speak(fullDe(it)), "aria-label": "Hear " + it.de, style: { color: C.link, width: 44, height: 44, display: "flex", alignItems: "center", justifyContent: "center", marginRight: -8 } }, e(Icon, { d: "sound" }))),
     open && e("div", { style: { display: "grid", gap: 8, borderTop: "1px solid " + C.edge, marginTop: 10, padding: "12px 0 4px" } }, skillsOf(it).map(k => e(SkillRow, { key: k, name: SKILL_NAME[k], part: skillScore(it, k, save) / 4 }))),
     open && it.s && e("button", { onClick: () => speak(it.s[0]), style: { textAlign: "left", display: "block", borderTop: "1px solid " + C.edge, width: "100%", marginTop: 10, padding: "10px 0 2px", lineHeight: 1.5 } }, e("div", null, it.s[0]), e("div", { style: { color: C.muted } }, it.s[1])));
