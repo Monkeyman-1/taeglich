@@ -3064,7 +3064,7 @@ function House({ save, unit, speak, onFix, onBack }) {
     met.length > 0 ? e(React.Fragment, null,
       e("div", { className: "flex flex-wrap items-center justify-center", style: { gap: "8px 16px", fontWeight: 600, fontSize: 15 } }, [3, 2, 1, 0].map(l => [l, met.filter(it => lightOf(it, save) === l).length]).filter(x => x[1]).map(([l, n]) => e("span", { key: l, className: "flex items-center gap-2" }, e(LightIcon, { light: l }), n + " " + LIGHT_NAMES[l]))),
       e("button", { className: "key" + (dim ? "" : " soft"), onClick: onFix }, dim ? "Licht an! · fix the lights" : "Üben · practise these")) : e("div", { style: { textAlign: "center", color: C.muted, lineHeight: 1.5 } }, areaOpen(save, unit) ? "Its lights come on as you learn its words." : "The raccoon still has the keys to this one."),
-    e("div", { style: { display: "grid", gridTemplateColumns: "minmax(0,1fr)", gap: 8 } }, unit.items.map(it => e("div", { key: it.id, id: "w-" + it.id }, e(WordRow, { it, save, speak, open: row === it.id, onOpen: () => setRow(row === it.id ? null : it.id) })))));
+    e("div", { style: { display: "grid", gridTemplateColumns: "minmax(0,1fr)", gap: 8 } }, unit.items.map(it => e("div", { key: it.id, id: "w-" + it.id }, e(WordRow, { it, save, speak, light: true, open: row === it.id, onOpen: () => setRow(row === it.id ? null : it.id) })))));
 }
 
 /* ---------- home ---------- */
@@ -5882,14 +5882,14 @@ const ROWS = 50; // the list draws this many at a time and adds more on the way 
 const KINDS = [["all", "All kinds"], ["v", "Verbs"], ["n", "Nouns"], ["a", "Adjectives"], ["dk", "Small words"], ["p", "Phrases"]];
 // anything he has answered: met in a lesson or game, or only seen in the feed so far
 const touched = (it, save) => isSeen(it, save.prog) || !!save.skills[it.id] || !!save.miss[it.id] || !!((save.feed || {}).w || {})[it.id];
-function WordRow({ it, save, speak, open, onOpen }) {
+function WordRow({ it, save, speak, open, onOpen, light }) {
   const met = isSeen(it, save.prog);
   return e("div", { className: "card", style: { padding: "10px 14px" } },
     e("div", { className: "flex items-center gap-3" },
       e("button", { className: "flex-1 min-w-0 flex items-center gap-3", style: { textAlign: "left", padding: 0 }, "aria-expanded": open, onClick: onOpen },
         e("span", { style: { fontSize: 28, width: 36, flexShrink: 0, display: "flex", justifyContent: "center" } }, it.em),
         e("span", { className: "min-w-0" }, e("b", { style: { display: "block", fontSize: 17 } }, e(De, { it })), e("span", { style: { color: C.muted, fontSize: 15 } }, it.en, it.pl && it.pl !== it.de && ", plural " + it.pl))),
-      met && e(LightIcon, { light: lightOf(it, save) }),
+      light && met && e(LightIcon, { light: lightOf(it, save) }),
       touched(it, save) ? e("div", { title: "How well it sits", style: { minWidth: 42 } }, // room for five bars, so the light keeps its place on every row
         e(SkillDots, { it, save })) : e("small", { style: { color: C.muted, whiteSpace: "nowrap" } }, "not yet"),
       e("button", { onClick: () => speak(fullDe(it)), "aria-label": "Hear " + it.de, style: { color: C.link, width: 44, height: 44, display: "flex", alignItems: "center", justifyContent: "center", marginRight: -8 } }, e(Icon, { d: "sound" }))),
@@ -5942,10 +5942,9 @@ function Learn({ save, speak, onFix }) {
         return e("section", { key: u.id, style: { display: "grid", gridTemplateColumns: "minmax(0,1fr)", gap: 8 } },
           e("button", { className: "card flex items-center gap-3", "aria-expanded": on, onClick: () => setHouse(on ? null : u.id), style: { padding: "12px 14px", textAlign: "left", border: "2px solid " + (on ? C.signal : "transparent") } },
             e("span", { style: { fontSize: 28, width: 36, textAlign: "center", flex: "none" } }, u.em || "🏠"),
-            e("span", { className: "flex-1 min-w-0" }, e("b", { style: { display: "block", fontSize: 17 } }, u.name), e("span", { style: { color: C.muted, fontSize: 14 } }, u.en ? u.en + ", " : "", met.length === u.items.length ? "all " + u.items.length + " met" : met.length + " of " + u.items.length + " met")),
-            e("span", { style: { display: "grid", gridTemplateColumns: "repeat(5,16px)", gap: 3, flex: "none" } }, u.items.map(it => e("span", { key: it.id, style: { opacity: isSeen(it, save.prog) ? 1 : 0.35 } }, e(LightIcon, { light: lightOf(it, save) }))))),
+            e("span", { className: "flex-1 min-w-0" }, e("b", { style: { display: "block", fontSize: 17 } }, u.name), e("span", { style: { color: C.muted, fontSize: 14 } }, u.en ? u.en + ", " : "", met.length === u.items.length ? "all " + u.items.length + " met" : met.length + " of " + u.items.length + " met"))),
           on && u.items.filter(it => list.includes(it) || view === "mine").map(word),
-          on && met.length > 0 && e("button", { className: "key" + (dimIn(u, save).length ? "" : " soft"), style: { margin: "4px 0 14px" }, onClick: () => onFix(u) }, dimIn(u, save).length ? "Licht an! · fix the lights" : "Üben · practise these"));
+          on && met.length > 0 && e("button", { className: "key soft", style: { margin: "4px 0 14px" }, onClick: () => onFix(u) }, "Üben · practise these"));
       })),
     e("div", { ref: end }));
 }
