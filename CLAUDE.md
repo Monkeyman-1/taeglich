@@ -208,7 +208,8 @@ share these scores. The learner asked for these rules, so don't undo them:
 
 A window is one word, and its light says how fresh that word is (`lightOf()`): 3 on, 2 flickering
 between on and faded (not refreshed lately or missed once), 1 flickering between faded and off, 0 off (long overdue
-or often wrong). Adam asked for these four. The steps differ in time, never by lighting half a window.
+or often wrong). Adam asked for these four. The steps differ in time, never by lighting half a window. He likes the first flicker
+(`.rusty`) exactly as it is: don't change its look or timing.
 
 - "How late" is measured against the word's own review interval, so a well-known word stays lit for longer.
 - The home screen stays bare: one tap picks a building, a second tap opens it (`House`) with its lights, its words and
