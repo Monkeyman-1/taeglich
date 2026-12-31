@@ -238,8 +238,14 @@ comes from the buildings before it, however far back. `parks` in `vocab.json`; n
   `vocab.json`, form first, so the check and the lights both know it.
 - After A1-1 the buildings are cut by position and shift when words are added, so place a park by `tier` and `n`, with words that don't depend on the cut.
 - Each park adds one way to talk (`PARK_NEW`, `talkTurns()`) and keeps the older ones. A new park at the end of the list needs a new way
-  too: from the ninth park on, one name in `PARK_WAYS` and what it does in `talkTurns()`. A conversation played again counts two parks harder.
-- A wrong reply must be correct German that clearly doesn't fit. Any other natural way to say the right one goes in the last list.
+  too: from the ninth park on, one name in `PARK_WAYS` and what it does in `talkTurns()`.
+- Adam's rule for doing one again: the basic version always stays, exactly as it was, and comes first; then the harder one
+  (`hardTurns()`). There all three choices are the same reply, and the wrong ones have one mistake in grammar, a word or the
+  spelling, with the reason shown after a miss. From the second time on, two of the five are typed. `save.talks` counts them.
+- The wrong ones are made from the reply by `grammarSlips()`, `spellSlips()` and `wordSlips()`. After adding conversations, print what
+  they make and read it: a "wrong" one that is good German goes in `REAL_WORDS`, and a verb with odd forms in `IRREGULAR`.
+- A conversation left alone too long (`TALK_REST` days) makes the park's lamp flicker, until he has it again either way.
+- A wrong reply in the basic version must be correct German that clearly doesn't fit. Any other natural way to say the right one goes in the last list.
 - `"you": true` swaps the roles: he says the first column and hears the reply.
 - A miss dims only the words his answer lacked (`onSay`), and comes back once at the end.
 - `save.parks[park][conversation]` counts how often each was finished. Never change an `id`. Three stages: lamps, leaves and flowers, people.
