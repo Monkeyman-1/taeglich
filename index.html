@@ -815,6 +815,7 @@ const DEFAULT_SAVE = {
   fight: null, // how strong the raccoon is and how fast he answers, see fightOf
   gateTries: 0, // fights lost at the current gate; each one makes him weaker
   parks: {}, // park id -> { conversation id: times finished }
+  talks: {}, // conversation id -> { at: last finished, hard: times the harder version was finished }
   shop: { pfand: 10, bag: {}, day: null, stock: [], clue: {}, gone: {}, size: 0 }, // pfand: bottles to spend; bag: item id -> how many; gone: item id -> day it was missed
   run: { day: null, at: 0, n: 0, total: 0 }, // the 5-minute day: next stop, runs finished today and ever
   newAuto: true, // new words a day follow the minutes really played, until a number is picked
@@ -1088,6 +1089,16 @@ function talkDue(save, only) {
   const park = (only ? [only] : PARKS).find(p => talksDone(save, p) < p.talks.length && !parkAway(save, p));
   return park ? { park, talk: park.talks.find(t => !((save.parks || {})[park.id] || {})[t.id]) } : null;
 }
+/* A conversation left alone for too long makes the lamp of its park flicker. Each time he comes
+   back it stays bright for longer. Conversations from before this was saved count from that day. */
+const TALK_REST = [5, 12, 30, 60];
+function talkOld(save, park, talk) {
+  const times = ((save.parks || {})[park.id] || {})[talk.id] || 0;
+  if (!times) return false;
+  const at = ((save.talks || {})[talk.id] || {}).at || Date.UTC(2026, 11, 31);
+  return Date.now() - at > TALK_REST[Math.min(times, TALK_REST.length) - 1] * DAY;
+}
+const parkOld = (save, p) => p.talks.some(t => talkOld(save, p, t));
 const cardsOf = it => CARDS_OF[it.id] || [];
 const isSeen = (it, prog) => cardsOf(it).some(c => prog[c.id]);
 // "lit" = answered right at least once; it is what switches a window on in the city
@@ -1752,6 +1763,9 @@ function finishRound(s0, r) {
   if (r.kind === "park") {
     const had = talksDone(s, r.park), was = (s.parks || {})[r.park.id] || {};
     s = { ...s, parks: { ...s.parks, [r.park.id]: { ...was, [r.talk.id]: (was[r.talk.id] || 0) + 1 } } };
+    const told = (s.talks || {})[r.talk.id] || {};
+    s = { ...s, talks: { ...s.talks, [r.talk.id]: { at: Date.now(), hard: (told.hard || 0) + (r.hard ? 1 : 0) } } };
+    r.redo = !!was[r.talk.id];
     r.stage = talksDone(s, r.park);
     r.grew = r.stage > had;
     if (r.grew && r.stage === r.park.talks.length) bag(r.park.name + " is full of life");
@@ -2615,15 +2629,15 @@ function App() {
     setGame({ key, run: Date.now(), round, teach: true });
     (how || nav)("game");
   }
-  function startTalk(park, talk, how) {
-    setGame({ key: "park", run: Date.now(), round: { key: "park", fresh: [], park, talk } });
+  function startTalk(park, talk, how, hard) {
+    setGame({ key: "park", run: Date.now(), round: { key: "park", fresh: [], park, talk, hard } });
     (how || nav)("game");
   }
-  function openTalk(park, talk, how) {
+  function openTalk(park, talk, how, hard) {
     inRun.current = null;
     xpAtStart.current = saveRef.current.xp;
     skillsAtStart.current = saveRef.current.skills;
-    startTalk(park, talk, how);
+    startTalk(park, talk, how, hard);
   }
   function startGame(round, how, packed) {
     // gear from the shop is chosen first, if there is any
@@ -2822,6 +2836,7 @@ function App() {
     if (kind === "gate" && !ended.result.won && ended.result.missed.length) return begin(buildRescue(saveRef.current, ended.result.missed), navReplace);
     if (kind === "aster") return play(kind, navReplace, false, true);
     if (kind === "park") {
+      if (ended.result.redo && !ended.result.hard) return openTalk(ended.result.park, ended.result.talk, navReplace, true);
       const due = talkDue(saveRef.current, ended.result.park);
       return due ? openTalk(due.park, due.talk, navReplace) : play("lesson", navReplace);
     }
@@ -2870,7 +2885,7 @@ function App() {
   }), at === "park" && e(Park, {
     save,
     park: house,
-    onTalk: talk => openTalk(house, talk),
+    onTalk: (talk, hard) => openTalk(house, talk, nav, hard),
     onBack: navBack
   }), at === "study" && e(Lesson, {
     key: lesson.id,
@@ -3121,7 +3136,7 @@ function City({ save, open, unit, sel, onSelect, onShop }) {
           const away = parkAway(save, p), stage = talksDone(save, p);
           return e("g", { key: p.id, transform: "translate(" + x + " " + GROUND + ")", onClick: () => onSelect(p), role: "button", tabIndex: 0, "aria-label": p === sel ? "Open " + p.name : p.name, onKeyDown: ev => ev.key === "Enter" && onSelect(p), style: { cursor: "pointer" } },
             e("rect", { x: 0, y: -128, width: PARK_W, height: 128, rx: 10, fill: "transparent", stroke: p === sel ? "var(--signal)" : "none", strokeWidth: 3 }),
-            e("g", { opacity: away ? 0.5 : 1 }, e(ParkShape, { look: p.look, stage })),
+            e("g", { opacity: away ? 0.5 : 1 }, e(ParkShape, { look: p.look, stage, old: parkOld(save, p) })),
             !away && stage < p.talks.length && e("g", { className: "hop" }, e(TalkMark, { x: PARK_W / 2 - 17, y: -132 })));
         }),
         plan.locked && e("g", { opacity: 0.55 }, e("path", { d: "M" + plan.lx + " " + GROUND + "v-90h34v-34h36v60h30v64z", fill: "var(--far)", stroke: "var(--edge)", strokeDasharray: "5 5" }), e("text", { x: plan.lx + 50, y: GROUND - 30, textAnchor: "middle", fontSize: 13, fill: "var(--muted)" }, plan.locked.lv)),
@@ -3192,7 +3207,7 @@ const PARK_LOOKS = {
   fest: on => [e("path", { key: "t", d: "M46 0v-36h62V0z", fill: "var(--white)" }), e("path", { key: "s", d: "M46 0v-36h12V0zM71 0v-36h12V0zM96 0v-36h12V0z", fill: "var(--bad)" }), e("path", { key: "r", d: "M40 -36l37-32 37 32z", fill: "var(--signal)" }), e("path", { key: "d", d: "M69 0v-22h16V0z", fill: on ? "var(--lamp)" : "var(--pane)" }), e("path", { key: "p", d: "M77 -68v-14", stroke: "var(--rail)", strokeWidth: 3 }), e("path", { key: "f", d: "M78 -84l14 5-14 5z", fill: "var(--die)" })],
   tower: on => [e("path", { key: "s", d: "M72 0l4-66h4l4 66z", fill: "var(--bld3)" }), e("path", { key: "a", d: "M78 -80v-24", stroke: "var(--bad)", strokeWidth: 3 }), e("circle", { key: "b", cx: 78, cy: -72, r: 13, fill: "var(--white)" }), e("path", { key: "w", d: "M66 -72h24", stroke: on ? "var(--lamp)" : "var(--pane)", strokeWidth: 5 }), e("path", { key: "h", d: "M58 0v-12h40V0z", fill: "var(--bld2)" })]
 };
-function ParkShape({ look, stage, fresh }) {
+function ParkShape({ look, stage, fresh, old }) {
   const lamps = stage > 0, green = stage > 1, people = stage > 2;
   const leaf = green ? "var(--leaf)" : "var(--bld2)", leaf2 = green ? "var(--leaf2)" : "var(--bld1)";
   const pop = n => fresh === n ? { className: "lamp-on", style: { animationDelay: "500ms" } } : null;
@@ -3201,18 +3216,18 @@ function ParkShape({ look, stage, fresh }) {
     e("g", pop(2), e("circle", { cx: 16, cy: -58, r: 20, fill: leaf }), e("circle", { cx: 26, cy: -44, r: 13, fill: leaf2 }), e("circle", { cx: 133, cy: -66, r: 19, fill: leaf }), e("circle", { cx: 124, cy: -50, r: 13, fill: leaf2 })),
     PARK_LOOKS[look](lamps, green),
     e("path", { d: "M39 0v-60h3V0z", fill: "var(--rail)" }),
-    e("g", pop(1), lamps && e("circle", { cx: 40.5, cy: -64, r: 15, fill: "var(--lamp)", opacity: 0.25 }), e("circle", { cx: 40.5, cy: -64, r: 6, fill: lamps ? "var(--lamp)" : "var(--pane)" })),
+    e("g", old ? { className: "win rusty" } : pop(1), lamps && e("circle", { cx: 40.5, cy: -64, r: 15, fill: "var(--lamp)", opacity: 0.25 }), e("circle", { cx: 40.5, cy: -64, r: 6, fill: lamps ? "var(--lamp)" : "var(--pane)" })),
     e("rect", { x: 0, y: -4, width: PARK_W, height: 4, rx: 2, fill: leaf2 }),
     green && e("g", pop(2), [6, 28, 120, 144].map((x, k) => e("circle", { key: x, cx: x, cy: -7, r: 3.5, fill: k % 2 ? "var(--die)" : "var(--signal)" }))),
     people && e("g", pop(3), e(ParkPerson, { x: 29, fill: "var(--der)", size: 0.9 }), e(ParkPerson, { x: 113, fill: "var(--lamp)", size: 0.9 }), e(ParkPerson, { x: 126, fill: "var(--die)", size: 0.65 })));
 }
 // the park up close, in front of the same skyline as the city
-function ParkView({ look, stage, fresh, thief }) {
+function ParkView({ look, stage, fresh, thief, old }) {
   return e("svg", { viewBox: "0 0 360 190", preserveAspectRatio: "xMidYMax slice", "aria-hidden": true },
     [[26, 28], [92, 14], [150, 40], [214, 18], [318, 30], [344, 58]].map(([x, y], k) => e("circle", { key: k, cx: x, cy: y, r: k % 3 ? 1.2 : 1.9, fill: "var(--fur2)", opacity: 0.75 })),
     e("path", { fill: "var(--far)", d: "M0 180V94h26V74h24v24h34V62h28v30h30V78h22v22h34V56l10-12 10 12v40h36V74h30v24h34V60h24v30h18v90z" }),
     e("rect", { y: 178, width: 360, height: 12, fill: "var(--rail)" }),
-    e("g", { transform: "translate(60 178) scale(1.6)" }, e(ParkShape, { look, stage, fresh })),
+    e("g", { transform: "translate(60 178) scale(1.6)" }, e(ParkShape, { look, stage, fresh, old })),
     thief && e("g", { className: "hop" }, e("g", { transform: "translate(302 134) scale(.38)" }, e(RaccoonShape, { mood: 0 }))));
 }
 // who he is talking to: a coat, and hair or a hat
@@ -3230,27 +3245,35 @@ const PARK_STEPS = ["The lamps come on.", "The leaves and flowers come back.", "
 function Park({ save, park, onTalk, onBack }) {
   const away = parkAway(save, park), stage = talksDone(save, park), mine = (save.parks || {})[park.id] || {};
   const next = park.talks.find(t => !mine[t.id]);
+  const [open, setOpen] = useState(null); // the finished conversation he tapped, to pick basic or harder
   return e("div", { style: { padding: "12px 18px 40px", display: "grid", gridTemplateColumns: "minmax(0,1fr)", gap: 14 } },
     e("button", { onClick: onBack, style: { justifySelf: "start", color: C.muted, minHeight: 44, padding: "0 12px 0 0", fontSize: 16 } }, "← Back"),
-    e("div", { className: "talkview", style: { height: 190, margin: "0 -18px" } }, e(ParkView, { look: park.look, stage })),
+    e("div", { className: "talkview", style: { height: 190, margin: "0 -18px" } }, e(ParkView, { look: park.look, stage, old: parkOld(save, park) })),
     e("div", { style: { textAlign: "center" } }, e("div", { className: "big", style: { fontSize: "clamp(26px,8vw,36px)" } }, park.em, " ", park.name), e("div", { style: { color: C.muted, marginTop: 4, lineHeight: 1.45 } }, park.en, ". No new words here.")),
     e("div", { style: { textAlign: "center", lineHeight: 1.45 } }, e("b", { style: { color: C.link } }, "New in this park: "), PARK_NEW[Math.min(PARKS.indexOf(park), PARK_NEW.length - 1)]),
     away ? e("div", { className: "card", style: { textAlign: "center", lineHeight: 1.5 } }, "Learn " + away + " more " + (away === 1 ? "word" : "words") + " and you can say everything here.")
       : e(React.Fragment, null,
-        e("div", { style: { display: "grid", gap: 10 } }, park.talks.map((t, k) => e("button", { key: t.id, className: "card flex items-center gap-3", onClick: () => onTalk(t), style: { textAlign: "left", padding: "12px 14px", border: "2px solid " + (t === next ? C.signal : "transparent") } },
-          e(ParkFace, { who: t.who }),
-          e("span", { className: "flex-1 min-w-0" }, e("b", { style: { display: "block", fontSize: 17, lineHeight: 1.3 } }, t.en), e("span", { style: { color: C.muted, fontSize: 15 } }, mine[t.id] ? "Done. Again is a little harder" : PARK_STEPS[k] || "")),
-          mine[t.id] && e("b", { style: { color: C.ok, fontSize: 22 } }, "✓")))),
+        e("div", { style: { display: "grid", gap: 10 } }, park.talks.map((t, k) => {
+          const old = talkOld(save, park, t), hard = ((save.talks || {})[t.id] || {}).hard || 0;
+          return e("div", { key: t.id, className: "card", style: { padding: 0, border: "2px solid " + (t === next || t === open ? C.signal : "transparent") } },
+            e("button", { className: "flex items-center gap-3", onClick: () => mine[t.id] ? setOpen(t === open ? null : t) : onTalk(t), "aria-expanded": mine[t.id] ? t === open : undefined, style: { textAlign: "left", padding: "12px 14px", width: "100%" } },
+              e(ParkFace, { who: t.who }),
+              e("span", { className: "flex-1 min-w-0" }, e("b", { style: { display: "block", fontSize: 17, lineHeight: 1.3 } }, t.en), e("span", { style: { color: old ? C.warn : C.muted, fontSize: 15 } }, !mine[t.id] ? PARK_STEPS[k] || "" : old ? "The lamp flickers. Talk again" : hard ? "Harder one done" : "Done. Try the harder one")),
+              mine[t.id] && e("b", { style: { color: C.ok, fontSize: 22 } }, hard ? "✓✓" : "✓")),
+            t === open && e("div", { className: "flex gap-2", style: { padding: "0 14px 14px" } },
+              e("button", { className: "key soft", style: { flex: 1, padding: "10px 6px" }, onClick: () => onTalk(t) }, "Basic", e("small", { style: { display: "block", fontWeight: 400, fontSize: 13 } }, "as before")),
+              e("button", { className: "key", style: { flex: 1, padding: "10px 6px" }, onClick: () => onTalk(t, true) }, "Harder", e("small", { style: { display: "block", fontWeight: 400, fontSize: 13 } }, "grammar, spelling"))));
+        })),
         next && e("button", { className: "key", onClick: () => onTalk(next) }, stage ? "Weiter · next conversation" : "Los! · start talking")));
 }
 /* Every park adds one new way to talk and keeps the older ones. A conversation he has had
-   before counts two parks harder, so coming back is never the same. */
+   before can be had again the same way, or harder (hardTurns). */
 const PARK_NEW = ["You pick the reply that fits.", "You put your reply in order.", "Sometimes you only hear them.", "You type a missing word.", "You type a whole reply.", "You ask the questions too.", "You hear them, then you type.", "The raccoon takes words out of what they say.",
   "Two of the words don't belong in your reply.", "One word in your reply is wrong. Find it.", "You see only the first letters.", "You write down what they say.", "You choose a reply by ear.", "You read your reply once, then type it.", "You build your reply with no English.", "They say it only once.", "You speak for both of you."];
 // from the ninth park on, the way that each park adds
 const PARK_WAYS = ["extra", "fix", "first", "write", "ears", "memory", "bare", "once", "both"];
 function talkTurns(save, park, talk) {
-  const step = Math.min(PARK_NEW.length - 1, PARKS.indexOf(park) + 2 * (((save.parks || {})[park.id] || {})[talk.id] || 0));
+  const step = Math.min(PARK_NEW.length - 1, PARKS.indexOf(park));
   const fresh = PARK_WAYS[step - 8], older = PARK_WAYS[step - 9] || "type", oldest = PARK_WAYS[step - 10] || "order";
   const mix = step < 1 ? ["pick"] : step < 2 ? ["pick", "order"] : step < 3 ? ["order", "pick*"] : step < 4 ? ["pick*", "gap", "order"] : step < 6 ? ["type", "order*", "gap"]
     : step < 8 ? ["type*", "order*", "type"] : [fresh, "type*", older, fresh, oldest];
@@ -3299,6 +3322,129 @@ function talkTurns(save, park, talk) {
   });
   return out;
 }
+/* The harder version: every choice is the same reply, and only one is right. The others have one
+   thing wrong: the grammar, a word or the spelling. They are made from the reply itself, by
+   changes that are always wrong. From the second time on he types some of them. */
+const IRREGULAR = { sein: "bin bist ist sind seid", haben: "habe hast hat haben habt", "möchten": "möchte möchtest möchte möchten möchtet", "können": "kann kannst kann können könnt", "müssen": "muss musst muss müssen müsst", wollen: "will willst will wollen wollt", "dürfen": "darf darfst darf dürfen dürft", sollen: "soll sollst soll sollen sollt", "mögen": "mag magst mag mögen mögt", wissen: "weiß weißt weiß wissen wisst", sehen: "sehe siehst sieht sehen seht", essen: "esse isst isst essen esst", sprechen: "spreche sprichst spricht sprechen sprecht", fahren: "fahre fährst fährt fahren fahrt", schlafen: "schlafe schläfst schläft schlafen schlaft", nehmen: "nehme nimmst nimmt nehmen nehmt", helfen: "helfe hilfst hilft helfen helft", treffen: "treffe triffst trifft treffen trefft", waschen: "wasche wäschst wäscht waschen wascht", gefallen: "gefalle gefällst gefällt gefallen gefallt" };
+const MODALS = ["können", "müssen", "möchten", "wollen", "dürfen", "sollen"];
+const baseVerb = it => it.de.replace(/^sich /, "").split(" ")[0].replace(SPLIT, "");
+function formsOfVerb(inf) {
+  if (IRREGULAR[inf]) return IRREGULAR[inf].split(" ");
+  const stem = inf.replace(/e?n$/, ""), soft = /([td]|chn|[bdfgkpt][mn])$/.test(stem) ? "e" : "";
+  return [stem + "e", stem + (/[sßzx]$/.test(stem) ? "t" : soft + "st"), stem + soft + "t", inf, stem + soft + "t"];
+}
+const verbOf = w => {
+  const low = w.toLowerCase(), odd = Object.keys(IRREGULAR).find(v => IRREGULAR[v].split(" ").includes(low));
+  if (odd) return odd;
+  const it = FORMS[low];
+  return it && it.t === "v" && formsOfVerb(baseVerb(it)).includes(low) ? baseVerb(it) : null;
+};
+const sameCase = (w, like) => /^\p{Lu}/u.test(like) ? w[0].toUpperCase() + w.slice(1) : w;
+const PERSONS = { ich: 0, du: 1, er: 2, es: 2, wir: 3, ihr: 4 };
+const ENDINGS = { der: { der: ["den", "das"], den: ["der", "das"], dem: ["den", "das"], "": ["e", "en"], en: ["", "e"] }, die: { die: ["der", "das"], der: ["die", "das"], e: ["", "en"] }, das: { das: ["der", "den"], dem: ["der", "den"], "": ["e", "en"] } };
+// real words a changed letter could make by accident
+const REAL_WORDS = ["miene", "wien", "hieß", "hieße", "hießen", "hießt", "blieben", "schriebe", "unterschrieben", "auswies", "umstiegen", "mochte", "mochtest", "mochten", "kien", "gans", "halo", "mus", "net"];
+function grammarSlips(text) {
+  const words = text.split(" "), bare = words.map(w => w.replace(/[^\p{L}-]/gu, "")), out = [];
+  const put = (k, w, why, it) => out.push({ text: words.map((x, i) => i === k ? x.replace(bare[k], sameCase(w, bare[k])) : x).join(" "), why, it });
+  const modal = bare.find(w => MODALS.includes(verbOf(w)));
+  bare.forEach((w, k) => {
+    const low = w.toLowerCase(), verb = w && (k === 0 || /[.!?]$/.test(words[k - 1] || "") || w === low) && !(FORMS[w] && FORMS[w].t !== "v" && !IRREGULAR[verbOf(w)]) && verbOf(w), it = verb && (FORMS[low] || FORMS[verb]);
+    if (verb) {
+      const f = formsOfVerb(verb);
+      if (modal && low === verb && !MODALS.includes(verb)) {
+        const at = bare.findIndex(x => x === modal);
+        [f[2], f[0]].forEach(x => put(k, x, "After " + modal.toLowerCase() + " the other verb keeps its basic form: " + verb + ".", it));
+        if (at < 0) return;
+      } else {
+        // whose verb is it: the word before or after, if the form fits it
+        const near = [/[,.!?]$/.test(words[k - 1] || "") ? "" : bare[k - 1], /[,.!?]$/.test(words[k]) ? "" : bare[k + 1]].filter(Boolean);
+        const pron = near.find(x => PERSONS[x.toLowerCase()] !== undefined && f[PERSONS[x.toLowerCase()]] === low);
+        const they = !pron && near.find(x => x.toLowerCase() === "sie" && (f[2] === low || f[3] === low));
+        let no;
+        if (pron) no = f.filter((x, i) => PERSONS[pron.toLowerCase()] !== 2 || i !== 0);
+        else if (verb === "wissen") no = []; // weiß is also a colour
+        else if (they) no = [f[1]].concat(they === "Sie" && bare.indexOf("Sie") > 0 && !/[.!?]$/.test(words[bare.indexOf("Sie") - 1]) ? f[2] : []);
+        else no = f[2] === low ? [f[1], f[3]] : f[3] === low ? [f[1], f[2]] : [];
+        if (/ (Euro|Cent)\b/.test(text) && low === "sind") no = [f[1]]; // "Das ist zehn Euro" is said too
+        no.filter((x, i) => x !== low && no.indexOf(x) === i).forEach(x => put(k, x, "ich " + f[0] + ", du " + f[1] + ", er " + f[2] + ", wir " + f[3], it));
+      }
+    }
+    // the article in front of a noun
+    const noun = !/[,.!?]$/.test(words[k]) && FORMS[bare[k + 1]];
+    if (noun && noun.t === "n" && noun.de === bare[k + 1]) {
+      const m = low.match(/^(ein|kein|mein|dein|sein|unser)(e|en)?$/), key = m ? m[2] || "" : low, list = (ENDINGS[noun.art] || {})[key];
+      if (list && (m || /^(der|die|das|den|dem)$/.test(low))) list.forEach(x => {
+        const bad = m ? m[1] + x : x;
+        const moved = noun.art === "der" && (/en$/.test(low) !== /en$/.test(bad)) && /^(der|den|)$/.test(key + "") | /^en$/.test(key);
+        put(k, bad, low === "dem" ? "Where something is: der and das turn into dem." : moved && noun.art === "der" && (key === "den" || key === "en") && (x === "der" || x === "") ? "der turns into den when it's what you buy, eat, see or have." : (key === "der" && x === "den" || key === "" && x === "en") && noun.art === "der" ? "den and einen are only for what you buy, eat, see or have." : noun.de + (noun.pl === noun.de && noun.art === "die" ? " is always plural: " : " is a " + noun.art + " word: ") + low + " " + noun.de + ".", noun);
+      });
+    }
+  });
+  // the word order: verb second, and nicht after the verb
+  let from = 0;
+  words.forEach((w, k) => {
+    if (!/[,.!?]$/.test(w)) return;
+    const part = bare.slice(from, k + 1), ask = /\?$/.test(w), v = part.findIndex(x => verbOf(x)), start = from;
+    from = k + 1;
+    if (ask || v < 0) return;
+    const who = part[v + 1] && ["ich", "wir", "du"].includes(part[v + 1]) && v > 0;
+    const move = (a, b, why) => {
+      const all = words.slice(start, k + 1).map(x => x.replace(/[,.!?]+$/, "")), x = all.splice(a, 1)[0];
+      all.splice(b, 0, x);
+      all[0] = sameCase(all[0], words[start]);
+      out.push({ text: words.slice(0, start).concat(all.join(" ") + w.match(/[,.!?]+$/)[0], words.slice(k + 1)).join(" "), why, it: FORMS[part[v].toLowerCase()] || null });
+    };
+    if (who) move(v + 1, v, "The verb always comes second.");
+    if (part.length > 2 && part[part.length - 1] === "nicht" && v > 0) move(part.length - 1, v, "nicht comes after the verb.");
+  });
+  return out;
+}
+const SLIPS = [[/ü/, "u"], [/ö/, "o"], [/ä/, "e"], [/ie/, "ei"], [/ei/, "ie"], [/sch/, "sh"], [/ß/, "s"], [/ck/, "k"], [/([lmnprstf])\1/, "$1"], [/eu/, "oi"], [/Sch/, "Sh"], [/(?<![sS])ch/, "sh"], [/tz/, "z"], [/z/, "s"], [/ah/, "a"], [/eh/, "e"], [/uh/, "u"], [/oh/, "o"], [/v/, "w"], [/^V/, "F"], [/^Z/, "S"], [/d$/, "t"], [/(?<=...)er$/, "a"], [/ee/, "e"], [/(?<![aeiouäöü])([aeiou])([lmnt])e/, "$1$2$2e"]];
+function spellSlips(text) {
+  const out = [];
+  (text.match(/[\p{L}-]+/gu) || []).forEach(w => {
+    const it = FORMS[w] || FORMS[w.toLowerCase()];
+    // only words worth spelling: Adam laughed at "iene". For einen and friends the grammar is the test
+    if (w.length < 5 || /^(Berlin|Stein|bitte|danke|Hallo)$/i.test(w) || /^([mdsk]|uns)?(ein|er)(e[nmr]?)?$/i.test(w) || it && ["d", "k"].includes(it.t) && w.length < 7) return;
+    SLIPS.forEach(([a, b]) => {
+      const bad = w.replace(a, b), low = bad.toLowerCase();
+      if (bad === w || FORMS[bad] || FORMS[low] || FORMS[low[0].toUpperCase() + low.slice(1)] || REAL_WORDS.includes(low)) return;
+      out.push({ text: text.replace(new RegExp("(?<!\\p{L})" + w + "(?!\\p{L})", "u"), bad), why: "It's spelled " + w + ".", it, w });
+    });
+  });
+  return out;
+}
+function wordSlips(text, en, park, save) {
+  const words = text.match(/[\p{L}-]+/gu) || [], says = en.toLowerCase(), out = [];
+  const pool = UNITS.slice(0, UNITS.indexOf(park.after) + 1).flatMap(u => u.items).filter(x => isSeen(x, save.prog) && !/\s/.test(x.de) && !(x.t === "a" && /te$/.test(x.de)) && !words.includes(x.de));
+  words.forEach((w, k) => {
+    const it = FORMS[w];
+    if (!it || it.de !== w || it.t === "n" && it.pl === w || !["n", "a"].includes(it.t) || it.t === "a" && /^\p{Lu}/u.test(words[k + 1] || "")) return;
+    const fits = pool.filter(x => x.t === it.t && x.art === it.art && x.pl !== x.de && !x.en.toLowerCase().split(/[,;(]/).some(g => g.trim() && says.includes(g.trim().replace(/^(to|the|a) /, ""))));
+    const close = fits.filter(x => x.tp === it.tp);
+    shuffleArr(close.length > 1 ? close : fits).slice(0, 2).forEach(x => out.push({ text: text.replace(new RegExp("(?<!\\p{L})" + w + "(?!\\p{L})", "u"), x.de), why: x.de + " means " + x.en + ".", it, w }));
+  });
+  return out;
+}
+const HARD_SKILLS = { grammar: ["use"], spelling: ["spell"], words: ["mean"] };
+function hardTurns(save, park, talk) {
+  const times = ((save.talks || {})[talk.id] || {}).hard || 0, late = PARKS.indexOf(park) > 1;
+  const out = [];
+  talk.t.forEach(([a, aEn, b, bEn, , alt], k) => {
+    const [ask, askEn, de, en] = talk.you ? [null, null, a, aEn] : [a, aEn, b, bEn];
+    const base = { ask, askEn, de, en, answers: [de].concat(talk.you ? [] : alt || []), back: talk.you ? [b, bEn] : null, hear: late && !talk.you && k % 2 === 1 };
+    if (times && k % 2 === 1 && de.split(" ").length < 8) return out.push({ ...base, way: "type", no: [] });
+    const made = { grammar: grammarSlips(de), spelling: spellSlips(de), words: wordSlips(de, en, park, save) };
+    // the kinds take turns; a reply too short for one borrows from the next
+    const kinds = ["grammar", "spelling", "words"], order = [0, 1, 2].map(i => kinds[(k + times + i) % 3]).filter(x => made[x].length);
+    const picks = [], fair = x => x.text !== de && !base.answers.some(o => fold(o) === fold(x.text) && o !== de) && !picks.some(y => y.text === x.text);
+    order.forEach(x => shuffleArr(made[x]).forEach(y => picks.length < 2 && fair(y) && picks.push(y)));
+    if (picks.length < 2) return out.push({ ...base, way: "type", no: [] });
+    out.push({ ...base, way: "pick", near: picks, kind: order[0], no: picks.map(x => x.text) });
+  });
+  return out;
+}
 /* One word of a reply swapped for another of the same kind that he has met. Only a noun with
    the same article or a verb in its basic form, so the sentence stays good German and the
    English is what gives the wrong word away. */
@@ -3327,8 +3473,8 @@ function judgeReply(text, answers) {
   }) ? "close" : "wrong";
 }
 function Talk({ save, round, sound, speak, onSay, onEnd, onQuit }) {
-  const { park, talk } = round;
-  const [turns] = useState(() => talkTurns(save, park, talk));
+  const { park, talk, hard } = round;
+  const [turns] = useState(() => (hard ? hardTurns : talkTurns)(save, park, talk));
   const [list, setList] = useState(turns); // a missed reply is asked once more at the end, in an easier way
   const [k, setK] = useState(0);
   const [over, setOver] = useState(null); // { r: right | close | wrong, said }
@@ -3358,17 +3504,18 @@ function Talk({ save, round, sound, speak, onSay, onEnd, onQuit }) {
     if (q.back) reply.current = setTimeout(() => speak(q.back[0]), 1300 + q.de.length * 55);
     sound.play(r === "wrong" ? "miss" : "success", Math.min(10, right.current));
     const met = text => wordsOf(text).filter(it => isSeen(it, save.prog));
-    const skills = q.theirs === "write" && heard ? ["hear", "spell"] : { pick: ["use", "mean"], order: ["use"], gap: ["use", "spell"], type: ["use", "spell"], fix: ["use", "mean"] }[q.way];
+    const skills = q.near ? HARD_SKILLS[q.kind] : q.theirs === "write" && heard ? ["hear", "spell"] : { pick: ["use", "mean"], order: ["use"], gap: ["use", "spell"], type: ["use", "spell"], fix: ["use", "mean"] }[q.way];
     const words = met(q.hole || q.de);
     if (r === "wrong") {
       // only the words his answer was missing get dimmer; the rest keep their light
       const had = q.way === "fix" ? words.filter(it => it !== FORMS[q.swap.hole]) : fold(said).split(" ").map(w => FORMS[w] || w && FORMS[w[0].toUpperCase() + w.slice(1)]).concat(wordsOf(said));
-      const gone = words.filter(it => !had.includes(it)).slice(0, 3);
+      const slip = q.near && q.near.find(x => x.text === said);
+      const gone = slip ? met(slip.it ? slip.it.de : "") : words.filter(it => !had.includes(it)).slice(0, 3);
       if (!q.again) {
         missed.current.push(...gone.filter(it => !missed.current.includes(it)));
         onSay(gone.map(it => [it, 0]), skills);
         const n = q.de.split(" ").length;
-        if (!puzzle) setList(l => l.concat({ ...q, again: true, hear: false, extra: null, ears: false, first: false, memory: false, bare: false, way: q.back ? n > 2 ? "order" : "type" : (q.way === "pick" || q.way === "type") && n > 2 ? "order" : "pick" }));
+        if (!puzzle) setList(l => l.concat({ ...q, again: true, hear: false, extra: null, ears: false, first: false, memory: false, bare: false, way: q.near ? "pick" : q.back ? n > 2 ? "order" : "type" : (q.way === "pick" || q.way === "type") && n > 2 ? "order" : "pick" }));
       }
     } else {
       if (!q.again) right.current += 1;
@@ -3378,7 +3525,7 @@ function Talk({ save, round, sound, speak, onSay, onEnd, onQuit }) {
   };
   const next = () => {
     clearTimeout(reply.current);
-    if (last) return end({ park, talk, right: right.current, total: turns.length, missed: missed.current, score: right.current, bonus: 15 });
+    if (last) return end({ park, talk, right: right.current, total: turns.length, missed: missed.current, score: right.current, bonus: hard ? 25 : 15, hard });
     setOver(null);
     setK(k + 1);
   };
@@ -3399,7 +3546,7 @@ function Talk({ save, round, sound, speak, onSay, onEnd, onQuit }) {
   const hidden = heard && !over && !help;
   const link = { color: C.muted, padding: "8px 12px", fontSize: 15 };
   return e("div", { className: "stage" },
-    e(GameTop, { onQuit, left: null, mid: e("div", { style: { textAlign: "center", fontWeight: 700, whiteSpace: "nowrap" } }, park.name), right: Math.min(k + 1, list.length) + "/" + list.length, tag: q && q.again ? "Once more" : talk.en }),
+    e(GameTop, { onQuit, left: null, mid: e("div", { style: { textAlign: "center", fontWeight: 700, whiteSpace: "nowrap" } }, park.name), right: Math.min(k + 1, list.length) + "/" + list.length, tag: q && q.again ? "Once more" : (hard ? "Harder: " : "") + talk.en }),
     e("div", { className: "talkview" }, e(ParkView, { look: park.look, stage: talksDone(save, park), thief: !!(q && q.stolen) })),
     e("div", { className: "flex items-center gap-3", style: { marginTop: 12, minHeight: 62 } }, e(ParkFace, { who: talk.who }),
       line && e("button", { key: k + (q && q.back ? "b" : ""), className: "bubble", onClick: () => silent || hidden && q.once ? null : speak(line[0], 0.75), "aria-label": hidden ? q.once ? "Listen, it comes only once" : "Hear it again" : silent ? q.stolen ? "A word is missing" : line[1] : "Hear it again: " + line[0] },
@@ -3408,7 +3555,7 @@ function Talk({ save, round, sound, speak, onSay, onEnd, onQuit }) {
     e("div", { className: "mid", key: k, style: { gap: 14 } },
       over && !puzzle ? e("div", { className: "say", lang: "de", style: { margin: "4px 0 0" } }, q.de, e("small", { lang: "en" }, q.en)) : null,
       over && q.stolen && e("div", { className: "big", style: { fontSize: 30, margin: "10px 0 0", color: over.r === "wrong" ? C.bad : C.ok } }, q.hole),
-      over && over.r !== "right" && e("div", { style: { alignSelf: puzzle ? "center" : "flex-end", textAlign: puzzle ? "center" : "right", marginBottom: "auto", color: over.r === "wrong" ? C.bad : C.warn, lineHeight: 1.45 } }, over.r === "close" ? "Nearly. This is how it's written." : e(React.Fragment, null, "You said: ", e("span", { lang: "de" }, over.said), !q.again && !puzzle && e("div", { style: { color: C.muted } }, "It comes back at the end."))),
+      over && over.r !== "right" && e("div", { style: { alignSelf: puzzle ? "center" : "flex-end", textAlign: puzzle ? "center" : "right", marginBottom: "auto", color: over.r === "wrong" ? C.bad : C.warn, lineHeight: 1.45 } }, over.r === "close" ? "Nearly. This is how it's written." : e(React.Fragment, null, "You said: ", e("span", { lang: "de" }, over.said), q.near && e("div", { style: { color: C.paper } }, (q.near.find(x => x.text === over.said) || {}).why), !q.again && !puzzle && e("div", { style: { color: C.muted } }, "It comes back at the end."))),
       !over && q && e(Way, { q, answer, speak, quiet, who: FACE_NAMES[talk.who] || talk.who })),
     over || last ? e("button", { className: "key", onClick: next }, last ? "Tschüss! · bye" : "Weiter · go on")
       : (q.hear || q.ears) && !quiet ? e("button", { onClick: () => setQuiet(true), style: link }, "Can't listen now")
@@ -3436,7 +3583,8 @@ function TalkPick({ q, answer, speak, quiet }) {
   if (q.ears && !quiet) return e(React.Fragment, null, e(Ask, null, "Tap to hear a reply. Which one fits?"),
     e("div", { style: { display: "grid", gap: 11 } }, opts.map((o, k) => e("button", { key: o, className: "opt", "aria-pressed": sel === o, style: { minHeight: 52, ...(sel === o ? { borderColor: C.signal } : null) }, onClick: () => { setSel(o); speak(o); } }, "🔊 Reply " + (k + 1)))),
     e("button", { className: "key", disabled: !sel, onClick: () => answer(sel === q.de ? "right" : "wrong", sel) }, "Say it"));
-  return e(React.Fragment, null, e(Ask, null, "Which reply fits?"),
+  return e(React.Fragment, null, e(Ask, null, q.near ? "Say: " + q.en : "Which reply fits?"),
+    q.near && e("div", { style: { color: C.muted, marginTop: -8 } }, "Only one is right. Look closely."),
     e("div", { style: { display: "grid", gap: 11 } }, opts.map(o => e("button", { key: o, lang: "de", className: "opt", style: { minHeight: 56 }, onClick: () => answer(o === q.de ? "right" : "wrong", o) }, o))));
 }
 // one word of his reply was swapped: he taps it
@@ -3470,7 +3618,7 @@ function TalkType({ q, answer, quiet }) {
   const [read, setRead] = useState(!q.memory);
   const typed = useTyped(t => t.replace(/^\s+/, "").replace(/\s{2,}/g, " ").slice(0, 70));
   const go = () => typed.text.trim() && answer(judgeReply(typed.text, q.answers), typed.text.trim());
-  useEffect(() => { if (typed.ref.current) typed.ref.current.focus(); }, [read]);
+  useEffect(() => { if (typed.ref.current) typed.ref.current.focus(); }, [read, quiet]);
   if (!read) return e(React.Fragment, null, e(Ask, null, "Say: " + q.en),
     e("div", { className: "big", lang: "de", style: { fontSize: 26, lineHeight: 1.4, textAlign: "center" } }, q.de),
     e("div", { style: { color: C.muted, textAlign: "center" } }, "Read it, then type it from memory."),
@@ -4326,7 +4474,7 @@ function Finish({ result, news, save, onBag, onMore, onHome, onFight, onShop }) 
   const still = r.kind === "fix" ? dimIn(r.unit, save).length : 0;
   const title = r.day && r.kind !== "gate" ? r.day === 1 ? "Today is done!" : "Extra run done!" : r.kind === "park" ? r.right === r.total ? "Perfekt!" : r.right * 2 >= r.total ? "Gut gemacht!" : "Geschafft!" : r.kind === "fix" ? still ? fixed ? "Mehr Licht!" : "Noch dunkel" : "Alles hell!" : r.kind === "blackout" ? "Das Licht ist an!" : r.kind === "endless" ? r.record ? "Neuer Rekord!" : r.score >= 10 ? "Good run!" : "Run over" : r.kind === "skip" ? r.right ? r.right + (r.right === 1 ? " word" : " words") + " skipped!" : "Not these yet" : r.kind === "gate" ? r.won ? r.gate.district ? r.gate.district.from.name + " is yours!" : "Raccoon beaten!" : "The raccoon got away" : failed ? "Not yet" : cleared ? "Level " + r.glv + " cleared!" : r.glv && pct >= 0.5 ? "So close!" : (r.kind === "boss" || r.kind === "chase") && !cleared ? "The raccoon got away" : r.kind === "test" ? r.lv + " passed!" : r.lesson && pct === 1 ? "Perfect ride!" : pct >= 0.7 ? "Good ride!" : "Ride done";
   const gate = r.kind === "gate" ? null : gateOf(save, open);
-  const again = r.kind === "park" && !r.day ? talkDue(save, r.park) ? "Next conversation" : "Los! A new lesson" : r.kind === "gate" ? r.won ? "See what's inside" : "Practise and try again" : r.day ? "One more?" : r.kind === "fix" ? still ? "Fix the rest" : "Los! A new lesson" : r.kind === "skip" ? "Carry on" : r.glv ? next > r.glv ? "Play level " + next : "Try level " + next + " again" : "One more";
+  const again = r.kind === "park" && !r.day ? r.redo && !r.hard ? "Now the harder one" : talkDue(save, r.park) ? "Next conversation" : "Los! A new lesson" : r.kind === "gate" ? r.won ? "See what's inside" : "Practise and try again" : r.day ? "One more?" : r.kind === "fix" ? still ? "Fix the rest" : "Los! A new lesson" : r.kind === "skip" ? "Carry on" : r.glv ? next > r.glv ? "Play level " + next : "Try level " + next + " again" : "One more";
   const lit = (r.words || []).filter(it => LEARN_ITEMS.includes(it));
   return e("div", { className: "stage" },
     e("div", { className: "mid" },
