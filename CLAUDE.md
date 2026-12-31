@@ -243,7 +243,7 @@ comes from the buildings before it, however far back. `parks` in `vocab.json`; n
   (`hardTurns()`). There all three choices are the same reply, and the wrong ones have one mistake in grammar, a word or the
   spelling, with the reason shown after a miss. From the second time on, two of the five are typed. `save.talks` counts them.
 - The wrong ones are made from the reply by `grammarSlips()`, `spellSlips()` and `wordSlips()`. After adding conversations, print what
-  they make and read it: a "wrong" one that is good German goes in `REAL_WORDS`, and a verb with odd forms in `IRREGULAR`.
+  they make and read it (small words like einen are never misspelled, Adam found that silly; their endings are the test): a "wrong" one that is good German goes in `REAL_WORDS`, and a verb with odd forms in `IRREGULAR`.
 - A conversation left alone too long (`TALK_REST` days) makes the park's lamp flicker, until he has it again either way.
 - A wrong reply in the basic version must be correct German that clearly doesn't fit. Any other natural way to say the right one goes in the last list.
 - `"you": true` swaps the roles: he says the first column and hears the reply.

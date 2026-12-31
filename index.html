@@ -3400,12 +3400,13 @@ function grammarSlips(text) {
   });
   return out;
 }
-const SLIPS = [[/ü/, "u"], [/ö/, "o"], [/ä/, "e"], [/ie/, "ei"], [/ei/, "ie"], [/sch/, "sh"], [/ß/, "s"], [/ck/, "k"], [/([lmnprstf])\1/, "$1"], [/eu/, "oi"], [/(?<!s)ch/, "sh"], [/tz/, "z"], [/z/, "s"], [/ah/, "a"], [/eh/, "e"], [/uh/, "u"], [/oh/, "o"], [/v/, "w"], [/^V/, "F"], [/^Z/, "S"], [/d$/, "t"], [/(?<=...)er$/, "a"], [/ee/, "e"], [/(?<![aeiouäöü])([aeiou])([lmnt])e/, "$1$2$2e"]];
+const SLIPS = [[/ü/, "u"], [/ö/, "o"], [/ä/, "e"], [/ie/, "ei"], [/ei/, "ie"], [/sch/, "sh"], [/ß/, "s"], [/ck/, "k"], [/([lmnprstf])\1/, "$1"], [/eu/, "oi"], [/Sch/, "Sh"], [/(?<![sS])ch/, "sh"], [/tz/, "z"], [/z/, "s"], [/ah/, "a"], [/eh/, "e"], [/uh/, "u"], [/oh/, "o"], [/v/, "w"], [/^V/, "F"], [/^Z/, "S"], [/d$/, "t"], [/(?<=...)er$/, "a"], [/ee/, "e"], [/(?<![aeiouäöü])([aeiou])([lmnt])e/, "$1$2$2e"]];
 function spellSlips(text) {
   const out = [];
   (text.match(/[\p{L}-]+/gu) || []).forEach(w => {
     const it = FORMS[w] || FORMS[w.toLowerCase()];
-    if (w.length < 4 || !it && /^(Berlin|Anna|Lena|Paul|Stein|Berg)$/.test(w)) return;
+    // only words worth spelling: Adam laughed at "iene". For einen and friends the grammar is the test
+    if (w.length < 5 || /^(Berlin|Stein|bitte|danke|Hallo)$/i.test(w) || /^([mdsk]|uns)?(ein|er)(e[nmr]?)?$/i.test(w) || it && ["d", "k"].includes(it.t) && w.length < 7) return;
     SLIPS.forEach(([a, b]) => {
       const bad = w.replace(a, b), low = bad.toLowerCase();
       if (bad === w || FORMS[bad] || FORMS[low] || FORMS[low[0].toUpperCase() + low.slice(1)] || REAL_WORDS.includes(low)) return;
@@ -3439,6 +3440,7 @@ function hardTurns(save, park, talk) {
     const kinds = ["grammar", "spelling", "words"], order = [0, 1, 2].map(i => kinds[(k + times + i) % 3]).filter(x => made[x].length);
     const picks = [], fair = x => x.text !== de && !base.answers.some(o => fold(o) === fold(x.text) && o !== de) && !picks.some(y => y.text === x.text);
     order.forEach(x => shuffleArr(made[x]).forEach(y => picks.length < 2 && fair(y) && picks.push(y)));
+    if (picks.length < 2) return out.push({ ...base, way: "type", no: [] });
     out.push({ ...base, way: "pick", near: picks, kind: order[0], no: picks.map(x => x.text) });
   });
   return out;
